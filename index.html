@@ -263,7 +263,7 @@
   <!-- FOOTER -->
   <footer class="border-t py-4 px-4 text-center text-xs" style="border-color: var(--border); color: var(--muted);">
     <div class="font-semibold" style="color: var(--arcana);">Dr. Huda Ibrahim · 2ND YEAR TEAM LEADER · ARCANA</div>
-    <div class="mt-0.5">4th Year Semester 7 Study Tracker · MNU (G Building) · 100 Lectures &amp; 41 Cross-Linked OSCE Stations</div>
+    <div class="mt-0.5">4th Year Semester 7 Study Tracker · MNU (G Building) · 101 Lectures &amp; 41 Cross-Linked OSCE Stations</div>
   </footer>
 
   <!-- BACKUP / RESTORE MODAL -->
@@ -377,6 +377,7 @@ const MODULES = {
       { id:'C-L4', branch:'Cardio', wk:'W4', title:'Hypertension', links:['S1','C2'], target:'13 Dec', iso:'2026-12-13' },
       { id:'C-L5', branch:'Cardio', wk:'W5', title:'Heart failure', links:['C3','C4'], target:'14 Dec', iso:'2026-12-14' },
       { id:'C-L6', branch:'Cardio', wk:'W6', title:'Acute heart failure syndromes', links:['C3','C5'], target:'14 Dec', iso:'2026-12-14' },
+      { id:'C-L6b', branch:'Cardio', wk:'W6', title:'Infective endocarditis', links:['S2','S3','C5'], target:'14 Dec', iso:'2026-12-14' },
       { id:'C-L7', branch:'Cardio', wk:'W7', title:'ECG 1', links:['S4'], target:'15 Dec', iso:'2026-12-15' },
       { id:'C-L8', branch:'Cardio', wk:'W8', title:'Mitral & Tricuspid valves diseases', links:['S2','S3','C5'], target:'16 Dec', iso:'2026-12-16' },
       { id:'C-L9', branch:'Cardio', wk:'W9', title:'Aortic & Pulmonary valve diseases', links:['S2','S3','C5'], target:'16 Dec', iso:'2026-12-16' },
@@ -412,14 +413,14 @@ const MODULES = {
     ],
     practicals: [
       { id:'S1', type:'Skill Lab', title:'Cardio: Blood Pressure', links:['C-L4','E-L10'], target:'22 Dec', iso:'2026-12-22' },
-      { id:'S2', type:'Skill Lab', title:'Cardio: Cardiac auscultation & heart sounds', links:['C-L1','C-L8','C-L9'], target:'22 Dec', iso:'2026-12-22' },
-      { id:'S3', type:'Skill Lab', title:'Cardio: Abnormal heart sounds', links:['C-L1','C-L8','C-L9'], target:'22 Dec', iso:'2026-12-22' },
+      { id:'S2', type:'Skill Lab', title:'Cardio: Cardiac auscultation & heart sounds', links:['C-L1','C-L6b','C-L8','C-L9'], target:'22 Dec', iso:'2026-12-22' },
+      { id:'S3', type:'Skill Lab', title:'Cardio: Abnormal heart sounds', links:['C-L1','C-L6b','C-L8','C-L9'], target:'22 Dec', iso:'2026-12-22' },
       { id:'S4', type:'Skill Lab', title:'Cardio: ECG', links:['C-L7','C-L10','C-L11'], target:'22 Dec', iso:'2026-12-22' },
       { id:'C1', type:'Clinical', title:'Cardio: History taking', links:['C-L2','C-L3','C-L5'], target:'23 Dec', iso:'2026-12-23' },
       { id:'C2', type:'Clinical', title:'Cardio: Pulse & blood pressure', links:['C-L4','C-L10'], target:'23 Dec', iso:'2026-12-23' },
       { id:'C3', type:'Clinical', title:'Cardio: Edema & JVP', links:['C-L5','C-L6'], target:'23 Dec', iso:'2026-12-23' },
       { id:'C4', type:'Clinical', title:'Cardio: Local cardiac exam 1 (Inspection & palpation)', links:['C-L1','C-L5'], target:'23 Dec', iso:'2026-12-23' },
-      { id:'C5', type:'Clinical', title:'Cardio: Heart sounds & murmurs', links:['C-L8','C-L9'], target:'23 Dec', iso:'2026-12-23' },
+      { id:'C5', type:'Clinical', title:'Cardio: Heart sounds & murmurs', links:['C-L6b','C-L8','C-L9'], target:'23 Dec', iso:'2026-12-23' },
       { id:'N-C1', type:'Clinical', title:'Neuro: History taking', links:['N-L1','N-L5','N-L10','N-L11'], target:'24 Dec', iso:'2026-12-24' },
       { id:'N-C2', type:'Clinical', title:'Neuro: Cranial nerve examination', links:['N-L2','N-L3','N-L4','N-L6'], target:'24 Dec', iso:'2026-12-24' },
       { id:'N-C3', type:'Clinical', title:'Neuro: Motor examination', links:['N-L1','N-L3','N-L8','N-L12','N-L14'], target:'24 Dec', iso:'2026-12-24' },
