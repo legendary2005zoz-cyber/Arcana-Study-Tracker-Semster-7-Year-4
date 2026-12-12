@@ -177,6 +177,31 @@
       animation: slideIn 0.2s ease-out;
     }
     @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Upgraded v3: Persistent Media Docks, Q-Bank & Topic Link Badges */
+    #persistentQuranBar { transition: transform .25s ease, opacity .25s ease; }
+    #persistentYtDock.yt-pip {
+      position: fixed; right: 16px; bottom: 82px; width: 320px; max-width: calc(100vw - 32px);
+      z-index: 45; box-shadow: 0 18px 40px rgba(0,0,0,0.35); border-radius: 14px; overflow: hidden;
+    }
+    #persistentYtDock.yt-inline {
+      position: relative; width: 100%; border-radius: 14px; overflow: hidden; margin-top: 12px;
+    }
+    .qb-opt { transition: all .15s; text-align: left; }
+    .qb-opt:hover:not(:disabled) { border-color: var(--arcana); background: var(--arcana-soft); }
+    .qb-opt.correct { background: rgba(22,163,74,0.14); border-color: #16A34A; color: #15803D; }
+    .dark .qb-opt.correct { color: #86EFAC; }
+    .qb-opt.wrong { background: rgba(220,38,38,0.14); border-color: #DC2626; color: #B91C1C; }
+    .dark .qb-opt.wrong { color: #FCA5A5; }
+    .tg-link-pill {
+      display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700; text-decoration: none;
+      background: rgba(14,165,233,0.12); color: #0284C7; border: 1px solid rgba(14,165,233,0.28);
+      transition: all .15s; white-space: nowrap;
+    }
+    .dark .tg-link-pill { color: #38BDF8; background: rgba(56,189,248,0.14); }
+    .tg-link-pill:hover { background: #0284C7; color: #fff; }
+    body.has-quran-bar { padding-bottom: 76px; }
   </style>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#633D8B" />
@@ -214,6 +239,11 @@
           <span id="headerAdhkarText">أذكار الصباح</span>
         </button>
 
+        <button id="emailSyncBtn" title="Sync Progress Across Devices by Email" class="p-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1" style="border-color: var(--border); color: var(--arcana);">
+          <i data-lucide="cloud" class="w-4 h-4"></i>
+          <span class="hidden sm:inline" id="emailSyncBtnLabel">Email Sync</span>
+        </button>
+
         <button id="backupBtn" title="Backup / Restore Progress" class="p-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1" style="border-color: var(--border); color: var(--muted);">
           <i data-lucide="download" class="w-4 h-4"></i>
           <span class="hidden md:inline">Backup</span>
@@ -234,10 +264,12 @@
     <div class="border-t" style="border-color: var(--border);">
       <nav class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex items-center gap-1.5 overflow-x-auto">
         <button class="nav-btn active" data-nav="dashboard"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</button>
+        <a href="https://t.me/Arcana_MNU/571" target="_blank" rel="noopener" class="nav-btn" style="color: #0284C7; border: 1px solid rgba(14,165,233,0.35); background: rgba(14,165,233,0.08);" title="Open Year 4 Big Data on Telegram"><i data-lucide="send" class="w-4 h-4"></i> Big Data ↗</a>
         <button class="nav-btn" data-nav="med2"><i data-lucide="heart-pulse" class="w-4 h-4"></i> Medicine II</button>
         <button class="nav-btn" data-nav="obs1"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="4.5" r="2.2"/><path d="M9.5 9.2c-1.2.4-2 1.5-2 2.8v3.5h2.2V21h2.8v-4.2h1.2c2.1 0 3.6-1.5 3.6-3.4 0-1.6-1-2.9-2.4-3.3-.6-1-1.7-1.6-3-1.6-.9 0-1.7.3-2.4.7z"/></svg> Obstetrics I</button>
         <button class="nav-btn" data-nav="peds1"><i data-lucide="baby" class="w-4 h-4"></i> Pediatrics I</button>
-        <button class="nav-btn" data-nav="flashcards"><i data-lucide="layers" class="w-4 h-4"></i> Flashcards</button>
+        <button class="nav-btn" data-nav="qbank"><i data-lucide="brain" class="w-4 h-4"></i> Q-Bank <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 font-extrabold">1,759</span></button>
+        <button class="nav-btn" data-nav="flashcards"><i data-lucide="layers" class="w-4 h-4"></i> Flashcards <span id="navFcBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 font-extrabold">0</span></button>
         <button class="nav-btn font-arabic" data-nav="islamic"><i data-lucide="book-open" class="w-4 h-4"></i> الورد والصلوات</button>
       </nav>
     </div>
@@ -258,13 +290,113 @@
   </div>
 
   <!-- MAIN CONTENT -->
-  <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-5"></main>
+  <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-5">
+    <section id="pane-dashboard" class="app-pane"></section>
+    <section id="pane-med2" class="app-pane hidden"></section>
+    <section id="pane-obs1" class="app-pane hidden"></section>
+    <section id="pane-peds1" class="app-pane hidden"></section>
+    <section id="pane-qbank" class="app-pane hidden"></section>
+    <section id="pane-flashcards" class="app-pane hidden"></section>
+    <section id="pane-islamic" class="app-pane hidden"></section>
+  </main>
+
+  <!-- PERSISTENT GLOBAL QURAN AUDIO ENGINE + FLOATING MINI-PLAYER (NEVER STOPS ON TAB SWITCH) -->
+  <audio id="globalQuranAudio" preload="none"></audio>
+  <div id="persistentQuranBar" class="hidden fixed bottom-0 inset-x-0 z-40 border-t shadow-lg backdrop-blur-md" style="background: var(--surface); border-color: var(--border);">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2" dir="rtl">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="miniQuranPlayBtn" class="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm" style="background: var(--islamic);" title="تشغيل / إيقاف مؤقت">▶</button>
+        <div class="min-w-0 font-arabic">
+          <div id="miniQuranTitle" class="text-xs sm:text-sm font-bold truncate" style="color: var(--islamic);">سورة الفاتحة · الشيخ مشاري العفاسي</div>
+          <div id="miniQuranTime" class="text-[11px]" style="color: var(--muted);">00:00 / 00:00</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-1 max-w-md min-w-[160px]" dir="ltr">
+        <input id="miniQuranSeek" type="range" min="0" max="100" value="0" class="w-full accent-teal-700 cursor-pointer" />
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="miniQuranPrevBtn" class="px-2 py-1 rounded-lg border text-xs font-bold" style="border-color: var(--border);" title="السورة السابقة">⏮</button>
+        <button id="miniQuranNextBtn" class="px-2 py-1 rounded-lg border text-xs font-bold" style="border-color: var(--border);" title="السورة التالية">⏭</button>
+        <button id="miniQuranJumpBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold font-arabic border" style="border-color: var(--islamic); color: var(--islamic);">المصحف</button>
+        <button id="miniQuranCloseBtn" class="px-2 py-1 rounded-lg text-xs font-bold" style="color: var(--muted);" title="إيقاف وإغلاق">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PERSISTENT YOUTUBE QURAN DOCK (NEVER RELOADS ON TAB SWITCH) -->
+  <div id="persistentYtDock" class="hidden card border" style="border-color: var(--border);">
+    <div class="px-3 py-1.5 flex items-center justify-between text-xs font-arabic text-white" dir="rtl" style="background: linear-gradient(135deg, #0F766E, #115E59);">
+      <span class="font-bold truncate">🎧 تلاوة الشيخ مشاري العفاسي (YouTube)</span>
+      <div class="flex items-center gap-1.5">
+        <button id="ytDockCloseBtn" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 font-bold">إغلاق ✕</button>
+      </div>
+    </div>
+    <div class="relative w-full bg-black" style="padding-top: 56.25%;">
+      <iframe id="persistentYtIframe" class="absolute inset-0 w-full h-full" src="" title="Sheikh Mishary Alafasy - The Holy Quran" referrerpolicy="strict-origin-when-cross-origin" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
+  </div>
 
   <!-- FOOTER -->
   <footer class="border-t py-4 px-4 text-center text-xs" style="border-color: var(--border); color: var(--muted);">
     <div class="font-semibold" style="color: var(--arcana);">Dr. Huda Ibrahim · 2ND YEAR TEAM LEADER · ARCANA</div>
-    <div class="mt-0.5">4th Year Semester 7 Study Tracker · MNU (G Building) · 102 Lectures &amp; 41 Cross-Linked OSCE Stations</div>
+    <div class="mt-0.5">4th Year Semester 7 Study Tracker · MNU (G Building) · 101 Lectures &amp; 41 Cross-Linked OSCE Stations</div>
   </footer>
+
+  <!-- EMAIL CROSS-DEVICE SYNC MODAL -->
+  <div id="emailSyncModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="card max-w-md w-full p-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="cloud" class="w-4 h-4" style="color:var(--arcana);"></i> Email Cross-Device Sync</h3>
+        <button id="closeEmailSyncModal" class="p-1 rounded-lg" style="color: var(--muted);"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs mb-3" style="color: var(--muted);">Enter your email address to tie your lectures, OSCE stations, Q-Bank answers, flashcards, and RPG XP to your profile across devices. Your existing local progress is preserved automatically.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-bold block mb-1">Student Email Address</label>
+          <input id="syncEmailInput" type="email" placeholder="e.g. ziad@mnu.edu.eg" class="w-full px-3 py-2 rounded-xl border text-sm bg-transparent" style="border-color: var(--border);" />
+        </div>
+        <div class="flex gap-2">
+          <button id="saveEmailSyncBtn" class="flex-1 py-2 rounded-xl text-white text-xs font-bold" style="background: var(--arcana);">Save &amp; Sync Email</button>
+          <button id="pullEmailSyncBtn" class="px-3 py-2 rounded-xl border text-xs font-bold" style="border-color: var(--border);">Pull Cloud</button>
+        </div>
+        <div id="emailSyncStatusBox" class="text-xs p-2.5 rounded-xl border" style="border-color: var(--border); background: var(--arcana-soft); color: var(--arcana);">Not signed in yet — saving locally on this device.</div>
+        <details class="text-xs border rounded-xl p-2.5" style="border-color: var(--border);">
+          <summary class="font-bold cursor-pointer" style="color: var(--muted);">Cloud Backend Setup (Supabase Free Tier)</summary>
+          <div class="mt-2.5 space-y-2">
+            <p class="text-[11px]" style="color: var(--muted);">Optional: paste your Supabase Project URL &amp; Anon Key (run <code>supabase_setup.sql</code> once) for automatic live cloud sync across phone &amp; laptop.</p>
+            <input id="syncSupaUrlInput" type="url" placeholder="https://xxxx.supabase.co" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-transparent" style="border-color: var(--border);" />
+            <input id="syncSupaKeyInput" type="text" placeholder="Supabase anon public key" class="w-full px-2.5 py-1.5 rounded-lg border text-xs bg-transparent" style="border-color: var(--border);" />
+            <button id="saveSupaConfigBtn" class="w-full py-1.5 rounded-lg text-white text-xs font-bold bg-emerald-600">Save Cloud Keys</button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- TELEGRAM TOPIC LINKS MANAGER MODAL -->
+  <div id="topicLinksModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="card max-w-2xl w-full p-5 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <h3 class="font-bold text-base">📡 Telegram Big Data Topic Links</h3>
+          <p class="text-xs" style="color: var(--muted);">Every topic defaults to <a href="https://t.me/Arcana_MNU/571" target="_blank" rel="noopener" class="underline font-semibold" style="color:#0284C7;">t.me/Arcana_MNU/571</a>. Paste any specific post URL below to link that lecture directly.</p>
+        </div>
+        <button id="closeTopicLinksModal" class="p-1 rounded-lg" style="color: var(--muted);"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex items-center gap-2 my-2">
+        <select id="topicLinksModFilter" class="px-3 py-1.5 rounded-lg border text-xs font-bold bg-transparent" style="border-color: var(--border);">
+          <option value="med2">Medicine II (39 Lectures)</option>
+          <option value="obs1">Obstetrics I (28 Lectures)</option>
+          <option value="peds1">Pediatrics I (34 Lectures)</option>
+        </select>
+        <input id="topicLinksSearch" type="text" placeholder="Filter lecture..." class="flex-1 px-3 py-1.5 rounded-lg border text-xs bg-transparent" style="border-color: var(--border);" />
+      </div>
+      <div id="topicLinksList" class="flex-1 overflow-y-auto space-y-2 pr-1 my-2"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t" style="border-color: var(--border);">
+        <button id="saveTopicLinksBtn" class="px-4 py-2 rounded-xl text-white text-xs font-bold" style="background: var(--arcana);">Save All Links</button>
+      </div>
+    </div>
+  </div>
 
   <!-- BACKUP / RESTORE MODAL -->
   <div id="backupModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -321,8 +453,21 @@ const EGYPTIAN_BOOSTS = [
   { key:'eg_boost_2', text:'بطل والله! كل محاضرة بتخلصها بتقربك من الامتياز، استمر يا دكتور!' },
   { key:'eg_boost_3', text:'ما تقفش دلوقتي يا دكتور، إنت قدها وقدود، استعن بالله وكمّل!' },
   { key:'eg_boost_4', text:'وحش الأوسكي! كده هتدخل اللجنة واثق في نفسك بإذن الله، عاش بجد!' },
-  { key:'eg_boost_5', text:'خد نفس عميق، استغفر ربنا، وارجع أقوى، اللي جاي أسهل بإذن الله.' }
+  { key:'eg_boost_5', text:'خد نفس عميق، استغفر ربنا، وارجع أقوى، اللي جاي أسهل بإذن الله.' },
+  { key:'eg_boost_1', text:'شد حيلك يا دكتور.. التعب بتاع النهارده هو الراحة والهيبة بتاعة بكرة!' },
+  { key:'eg_boost_2', text:'يا عم ده إنت عديت نص الطريق.. هتيجي عند الفينيش وتهدّي؟ دوس يا وحش!' },
+  { key:'eg_boost_3', text:'كوباية شاي بلبن أو قهوة مظبوطة وارجع افرم الشابتر ده، إنت قدها!' },
+  { key:'eg_boost_4', text:'الامتياز مش مستحيل، الامتياز مستني اللي بيكمّل حتى وهو مكسّل!' },
+  { key:'eg_boost_5', text:'افتكر فرحة أهلك يوم النتيجة.. ساعة تركيز دلوقتي بتساوي دهب!' },
+  { key:'eg_boost_1', text:'والله ما في معلومة بتتعب فيها وبتروح هدر.. ربنا شايف سعيك ومش هيضيعه!' },
+  { key:'eg_boost_2', text:'كل سؤال بتغلط فيه دلوقتي في الـ Q-Bank معناه درجة مضمونة في الفاينال!' },
+  { key:'eg_boost_3', text:'سنة رابعة عايزة نفس طويل، وإنت نفسك أطول منها بإذن الله.. كمّل يا بطل!' },
+  { key:'eg_boost_4', text:'لو الشابتر تقيل، قسّمه حتت صغيرة وكل حتة تخلصها كافئ نفسك.. هيتقفل والله!' },
+  { key:'eg_boost_5', text:'سمّي بالله وابدأ في اللي بعده.. البركة في الاستمرار مش في الكمال!' }
 ];
+
+const DEFAULT_TG_BIG_DATA = 'https://t.me/Arcana_MNU/571';
+const DEFAULT_SYNC_CONFIG = { url: '', anonKey: '' };
 
 const RPG_LEVELS = [
   { lvl:1, xp:0,    en:'Apprentice Clerk',       ar:'مبتدئ إكلينيكي',     icon:'🩺' },
@@ -377,13 +522,13 @@ const MODULES = {
       { id:'C-L4', branch:'Cardio', wk:'W4', title:'Hypertension', links:['S1','C2'], target:'13 Dec', iso:'2026-12-13' },
       { id:'C-L5', branch:'Cardio', wk:'W5', title:'Heart failure', links:['C3','C4'], target:'14 Dec', iso:'2026-12-14' },
       { id:'C-L6', branch:'Cardio', wk:'W6', title:'Acute heart failure syndromes', links:['C3','C5'], target:'14 Dec', iso:'2026-12-14' },
-      { id:'C-L7', branch:'Cardio', wk:'W6', title:'Infective endocarditis', links:['S2','S3','C5'], target:'14 Dec', iso:'2026-12-14' },
-      { id:'C-L8', branch:'Cardio', wk:'W7', title:'ECG 1', links:['S4'], target:'15 Dec', iso:'2026-12-15' },
-      { id:'C-L9', branch:'Cardio', wk:'W8', title:'Mitral & Tricuspid valves diseases', links:['S2','S3','C5'], target:'16 Dec', iso:'2026-12-16' },
-      { id:'C-L10', branch:'Cardio', wk:'W9', title:'Aortic & Pulmonary valve diseases', links:['S2','S3','C5'], target:'16 Dec', iso:'2026-12-16' },
-      { id:'C-L11', branch:'Cardio', wk:'W10', title:'Arrhythmia', links:['S4','C2'], target:'17 Dec', iso:'2026-12-17' },
-      { id:'C-L12', branch:'Cardio', wk:'W11', title:'ECG 2', links:['S4'], target:'18 Dec', iso:'2026-12-18' },
-      { id:'C-L13', branch:'Cardio', wk:'W12', title:'Cardiac investigations', links:['S4'], target:'18 Dec', iso:'2026-12-18' },
+      { id:'C-L6b', branch:'Cardio', wk:'W6', title:'Infective endocarditis', links:['S2','S3','C5'], target:'14 Dec', iso:'2026-12-14' },
+      { id:'C-L7', branch:'Cardio', wk:'W7', title:'ECG 1', links:['S4'], target:'15 Dec', iso:'2026-12-15' },
+      { id:'C-L8', branch:'Cardio', wk:'W8', title:'Mitral & Tricuspid valves diseases', links:['S2','S3','C5'], target:'16 Dec', iso:'2026-12-16' },
+      { id:'C-L9', branch:'Cardio', wk:'W9', title:'Aortic & Pulmonary valve diseases', links:['S2','S3','C5'], target:'16 Dec', iso:'2026-12-16' },
+      { id:'C-L10', branch:'Cardio', wk:'W10', title:'Arrhythmia', links:['S4','C2'], target:'17 Dec', iso:'2026-12-17' },
+      { id:'C-L11', branch:'Cardio', wk:'W11', title:'ECG 2', links:['S4'], target:'18 Dec', iso:'2026-12-18' },
+      { id:'C-L12', branch:'Cardio', wk:'W12', title:'Cardiac investigations', links:['S4'], target:'18 Dec', iso:'2026-12-18' },
       { id:'E-L1', branch:'Endo', wk:'W1', title:'DM', links:['E-C1','E-C3'], target:'11 Dec', iso:'2026-12-11' },
       { id:'E-L2', branch:'Endo', wk:'W2', title:'Chronic complications of DM', links:['E-C3'], target:'12 Dec', iso:'2026-12-12' },
       { id:'E-L3', branch:'Endo', wk:'W3', title:'Acute complications of DM', links:['E-C1','E-C3'], target:'12 Dec', iso:'2026-12-12' },
@@ -413,14 +558,14 @@ const MODULES = {
     ],
     practicals: [
       { id:'S1', type:'Skill Lab', title:'Cardio: Blood Pressure', links:['C-L4','E-L10'], target:'22 Dec', iso:'2026-12-22' },
-      { id:'S2', type:'Skill Lab', title:'Cardio: Cardiac auscultation & heart sounds', links:['C-L1','C-L7','C-L9','C-L10'], target:'22 Dec', iso:'2026-12-22' },
-      { id:'S3', type:'Skill Lab', title:'Cardio: Abnormal heart sounds', links:['C-L1','C-L7','C-L9','C-L10'], target:'22 Dec', iso:'2026-12-22' },
-      { id:'S4', type:'Skill Lab', title:'Cardio: ECG', links:['C-L8','C-L11','C-L12'], target:'22 Dec', iso:'2026-12-22' },
+      { id:'S2', type:'Skill Lab', title:'Cardio: Cardiac auscultation & heart sounds', links:['C-L1','C-L6b','C-L8','C-L9'], target:'22 Dec', iso:'2026-12-22' },
+      { id:'S3', type:'Skill Lab', title:'Cardio: Abnormal heart sounds', links:['C-L1','C-L6b','C-L8','C-L9'], target:'22 Dec', iso:'2026-12-22' },
+      { id:'S4', type:'Skill Lab', title:'Cardio: ECG', links:['C-L7','C-L10','C-L11'], target:'22 Dec', iso:'2026-12-22' },
       { id:'C1', type:'Clinical', title:'Cardio: History taking', links:['C-L2','C-L3','C-L5'], target:'23 Dec', iso:'2026-12-23' },
-      { id:'C2', type:'Clinical', title:'Cardio: Pulse & blood pressure', links:['C-L4','C-L11'], target:'23 Dec', iso:'2026-12-23' },
+      { id:'C2', type:'Clinical', title:'Cardio: Pulse & blood pressure', links:['C-L4','C-L10'], target:'23 Dec', iso:'2026-12-23' },
       { id:'C3', type:'Clinical', title:'Cardio: Edema & JVP', links:['C-L5','C-L6'], target:'23 Dec', iso:'2026-12-23' },
       { id:'C4', type:'Clinical', title:'Cardio: Local cardiac exam 1 (Inspection & palpation)', links:['C-L1','C-L5'], target:'23 Dec', iso:'2026-12-23' },
-      { id:'C5', type:'Clinical', title:'Cardio: Heart sounds & murmurs', links:['C-L7','C-L9','C-L10'], target:'23 Dec', iso:'2026-12-23' },
+      { id:'C5', type:'Clinical', title:'Cardio: Heart sounds & murmurs', links:['C-L6b','C-L8','C-L9'], target:'23 Dec', iso:'2026-12-23' },
       { id:'N-C1', type:'Clinical', title:'Neuro: History taking', links:['N-L1','N-L5','N-L10','N-L11'], target:'24 Dec', iso:'2026-12-24' },
       { id:'N-C2', type:'Clinical', title:'Neuro: Cranial nerve examination', links:['N-L2','N-L3','N-L4','N-L6'], target:'24 Dec', iso:'2026-12-24' },
       { id:'N-C3', type:'Clinical', title:'Neuro: Motor examination', links:['N-L1','N-L3','N-L8','N-L12','N-L14'], target:'24 Dec', iso:'2026-12-24' },
@@ -525,33 +670,32 @@ const MODULES = {
       { id:'P-L13', branch:'Neonatal', wk:'W5', title:'Neonatal jaundice', links:['S2'], target:'12 Jan', iso:'2027-01-12' },
       { id:'P-L14', branch:'Neonatal', wk:'W5', title:'Neonatal respiratory distress & cyanosis', links:['S2'], target:'12 Jan', iso:'2027-01-12' },
       { id:'P-L15', branch:'Neonatal', wk:'W5', title:'Neonatal infection', links:['S1'], target:'13 Jan', iso:'2027-01-13' },
-      { id:'P-L16', branch:'Neonatal', wk:'W5', title:'Newborn screening', links:['S2'], target:'13 Jan', iso:'2027-01-13' },
-      { id:'P-L17', branch:'Neonatal', wk:'W6', title:'Birth injuries and Neonatal seizures', links:['S5'], target:'13 Jan', iso:'2027-01-13' },
-      { id:'P-L18', branch:'Neonatal', wk:'W6', title:'Neonatal hematologic disorders', links:['S2'], target:'13 Jan', iso:'2027-01-13' },
-      { id:'P-L19', branch:'Neonatal', wk:'W6', title:'Perinatal asphyxia', links:['S5'], target:'13 Jan', iso:'2027-01-13' },
-      { id:'P-L20', branch:'Neuro', wk:'W7', title:'Acute flaccid paralysis', links:['S5'], target:'13 Jan', iso:'2027-01-13' },
-      { id:'P-L21', branch:'Neuro', wk:'W7', title:'Disorders of head size', links:['S2','S5'], target:'13 Jan', iso:'2027-01-13' },
-      { id:'P-L22', branch:'Neonatal', wk:'W7', title:'Neonatal hypoglycemia', links:['S1'], target:'13 Jan', iso:'2027-01-13' },
-      { id:'P-L23', branch:'Neuro', wk:'W8', title:'Disorders of motor development in children', links:['S5'], target:'14 Jan', iso:'2027-01-14' },
-      { id:'P-L24', branch:'Endo', wk:'W8', title:'Congenital hypothyroidism', links:['S2'], target:'14 Jan', iso:'2027-01-14' },
-      { id:'P-L25', branch:'Neuro', wk:'W8', title:'Childhood epileptic seizures', links:['S5'], target:'14 Jan', iso:'2027-01-14' },
-      { id:'P-L26', branch:'Endo', wk:'W9', title:'DM', links:['S1'], target:'14 Jan', iso:'2027-01-14' },
-      { id:'P-L27', branch:'Endo', wk:'W9', title:'Hypocalcemia', links:['S3'], target:'14 Jan', iso:'2027-01-14' },
-      { id:'P-L28', branch:'Neuro', wk:'W9', title:'Behavioural disorders in children', links:['S1'], target:'14 Jan', iso:'2027-01-14' },
-      { id:'P-L29', branch:'Endo', wk:'W10', title:'Normal & abnormal puberty', links:['S2'], target:'14 Jan', iso:'2027-01-14' },
-      { id:'P-L30', branch:'Endo', wk:'W10', title:'Short stature', links:['S2'], target:'15 Jan', iso:'2027-01-15' },
-      { id:'P-L31', branch:'Nephro', wk:'W10', title:'Acute glomerulonephritis', links:['S2'], target:'15 Jan', iso:'2027-01-15' },
-      { id:'P-L32', branch:'Nephro', wk:'W11', title:'Nephrotic syndrome', links:['S2'], target:'15 Jan', iso:'2027-01-15' },
-      { id:'P-L33', branch:'Nephro', wk:'W11', title:'UTI', links:['S1'], target:'15 Jan', iso:'2027-01-15' },
-      { id:'P-L34', branch:'Nephro', wk:'W11', title:'AKI', links:['S1'], target:'15 Jan', iso:'2027-01-15' },
-      { id:'P-L35', branch:'Neonatal', wk:'W12', title:'Neonatal resuscitation', links:['S2'], target:'15 Jan', iso:'2027-01-15' },
+      { id:'P-L16', branch:'Neonatal', wk:'W6', title:'Birth injuries and Neonatal seizures', links:['S5'], target:'13 Jan', iso:'2027-01-13' },
+      { id:'P-L17', branch:'Neonatal', wk:'W6', title:'Neonatal hematologic disorders', links:['S2'], target:'13 Jan', iso:'2027-01-13' },
+      { id:'P-L18', branch:'Neonatal', wk:'W6', title:'Perinatal asphyxia', links:['S5'], target:'13 Jan', iso:'2027-01-13' },
+      { id:'P-L19', branch:'Neuro', wk:'W7', title:'Acute flaccid paralysis', links:['S5'], target:'13 Jan', iso:'2027-01-13' },
+      { id:'P-L20', branch:'Neuro', wk:'W7', title:'Disorders of head size', links:['S2','S5'], target:'13 Jan', iso:'2027-01-13' },
+      { id:'P-L21', branch:'Neonatal', wk:'W7', title:'Neonatal hypoglycemia', links:['S1'], target:'13 Jan', iso:'2027-01-13' },
+      { id:'P-L22', branch:'Neuro', wk:'W8', title:'Disorders of motor development in children', links:['S5'], target:'14 Jan', iso:'2027-01-14' },
+      { id:'P-L23', branch:'Endo', wk:'W8', title:'Congenital hypothyroidism', links:['S2'], target:'14 Jan', iso:'2027-01-14' },
+      { id:'P-L24', branch:'Neuro', wk:'W8', title:'Childhood epileptic seizures', links:['S5'], target:'14 Jan', iso:'2027-01-14' },
+      { id:'P-L25', branch:'Endo', wk:'W9', title:'DM', links:['S1'], target:'14 Jan', iso:'2027-01-14' },
+      { id:'P-L26', branch:'Endo', wk:'W9', title:'Hypocalcemia', links:['S3'], target:'14 Jan', iso:'2027-01-14' },
+      { id:'P-L27', branch:'Neuro', wk:'W9', title:'Behavioural disorders in children', links:['S1'], target:'14 Jan', iso:'2027-01-14' },
+      { id:'P-L28', branch:'Endo', wk:'W10', title:'Normal & abnormal puberty', links:['S2'], target:'14 Jan', iso:'2027-01-14' },
+      { id:'P-L29', branch:'Endo', wk:'W10', title:'Short stature', links:['S2'], target:'15 Jan', iso:'2027-01-15' },
+      { id:'P-L30', branch:'Nephro', wk:'W10', title:'Acute glomerulonephritis', links:['S2'], target:'15 Jan', iso:'2027-01-15' },
+      { id:'P-L31', branch:'Nephro', wk:'W11', title:'Nephrotic syndrome', links:['S2'], target:'15 Jan', iso:'2027-01-15' },
+      { id:'P-L32', branch:'Nephro', wk:'W11', title:'UTI', links:['S1'], target:'15 Jan', iso:'2027-01-15' },
+      { id:'P-L33', branch:'Nephro', wk:'W11', title:'AKI', links:['S1'], target:'15 Jan', iso:'2027-01-15' },
+      { id:'P-L34', branch:'Neonatal', wk:'W12', title:'Neonatal resuscitation', links:['S2'], target:'15 Jan', iso:'2027-01-15' },
     ],
     practicals: [
       { id:'S1', type:'Skill Lab', title:'History taking', links:['P-L1','P-L2','P-L3','P-L5'], target:'18 Jan', iso:'2027-01-18' },
-      { id:'S2', type:'Skill Lab', title:'General examination', links:['P-L2','P-L4','P-L11','P-L13','P-L16','P-L30'], target:'18 Jan', iso:'2027-01-18' },
-      { id:'S3', type:'Skill Lab', title:'Rickets', links:['P-L6','P-L27'], target:'18 Jan', iso:'2027-01-18' },
+      { id:'S2', type:'Skill Lab', title:'General examination', links:['P-L2','P-L4','P-L11','P-L13','P-L29'], target:'18 Jan', iso:'2027-01-18' },
+      { id:'S3', type:'Skill Lab', title:'Rickets', links:['P-L6','P-L26'], target:'18 Jan', iso:'2027-01-18' },
       { id:'S4', type:'Skill Lab', title:'Down syndrome', links:['P-L7','P-L8','P-L9'], target:'19 Jan', iso:'2027-01-19' },
-      { id:'S5', type:'Skill Lab', title:'Neurological examination', links:['P-L17','P-L20','P-L21','P-L23','P-L25'], target:'19 Jan', iso:'2027-01-19' },
+      { id:'S5', type:'Skill Lab', title:'Neurological examination', links:['P-L16','P-L19','P-L20','P-L22','P-L24'], target:'19 Jan', iso:'2027-01-19' },
     ]
   }
 };
@@ -730,7 +874,13 @@ function defaultState() {
     lastLevel: 1,
     focusSessions: 0,
     boostIdx: 0,
-    tasbih: { label: 'سبحان الله', target: 33, count: 0, rounds: 0, total: 0 }
+    tasbih: { label: 'سبحان الله', target: 33, count: 0, rounds: 0, total: 0 },
+    syncEmail: '',
+    syncConfig: { url: DEFAULT_SYNC_CONFIG.url, anonKey: DEFAULT_SYNC_CONFIG.anonKey },
+    lastSyncedAt: null,
+    topicLinks: {},
+    qbankAnswers: {},
+    savedFlashcards: []
   };
 }
 
@@ -757,6 +907,10 @@ function loadState() {
       state.quran = Object.assign(defaultState().quran, parsed.quran || {});
       state.tasbih = Object.assign(defaultState().tasbih, parsed.tasbih || {});
       if (!Array.isArray(state.studyDays)) state.studyDays = [];
+      if (!state.topicLinks || typeof state.topicLinks !== 'object') state.topicLinks = {};
+      if (!state.qbankAnswers || typeof state.qbankAnswers !== 'object') state.qbankAnswers = {};
+      if (!Array.isArray(state.savedFlashcards)) state.savedFlashcards = [];
+      state.syncConfig = Object.assign({ url: DEFAULT_SYNC_CONFIG.url, anonKey: DEFAULT_SYNC_CONFIG.anonKey }, parsed.syncConfig || {});
     }
     const qRaw = localStorage.getItem(QURAN_CACHE_KEY);
     if (qRaw) quranCache = JSON.parse(qRaw);
@@ -772,8 +926,19 @@ function loadState() {
   }
 }
 
+let _cloudSyncTimer = null;
 function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  try {
+    const serialized = JSON.stringify(state);
+    localStorage.setItem(STORAGE_KEY, serialized);
+    if (state.syncEmail) {
+      localStorage.setItem('arcana_y4_s7_email_' + state.syncEmail.toLowerCase(), serialized);
+      if (state.syncConfig && state.syncConfig.url && state.syncConfig.anonKey) {
+        clearTimeout(_cloudSyncTimer);
+        _cloudSyncTimer = setTimeout(() => pushCloudSync(true), 1800);
+      }
+    }
+  } catch (e) {}
 }
 function saveQuranCache() {
   try { localStorage.setItem(QURAN_CACHE_KEY, JSON.stringify(quranCache)); } catch (e) {}
@@ -906,6 +1071,7 @@ function computeStreak() {
 
 function computeRpgStats() {
   let xp = (state.focusSessions || 0) * 25;
+  xp += Object.keys(state.qbankAnswers || {}).length * 5;
   Object.values(state.lectures).forEach(st => {
     if (st.w) xp += 20;
     if (st.s) xp += 10;
@@ -1131,28 +1297,53 @@ function getAdhkarDoneCount(mode) {
 }
 
 // ==================== 6. RENDERERS ====================
-function renderApp() {
+const _renderedPanes = {};
+function renderApp(options = {}) {
+  const switchOnly = !!options.switchOnly;
   document.documentElement.classList.toggle('dark', state.theme === 'dark');
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.nav === state.activeNav);
   });
 
-  const main = document.getElementById('appMain');
-  if (state.activeNav === 'dashboard') {
-    main.innerHTML = renderDashboard();
-    initDashboardChart();
-    bindDashboardEvents();
-  } else if (MODULES[state.activeNav]) {
-    main.innerHTML = renderModuleView(state.activeNav);
-    bindModuleEvents(state.activeNav);
-  } else if (state.activeNav === 'flashcards') {
-    main.innerHTML = renderFlashcardsView();
-    bindFlashcardsEvents();
-  } else if (state.activeNav === 'islamic') {
-    main.innerHTML = renderIslamicView();
-    bindIslamicEvents();
+  // Update Flashcards badge in nav
+  const fcBadge = document.getElementById('navFcBadge');
+  if (fcBadge) {
+    const fcCount = getFlashcardDeck().length;
+    fcBadge.textContent = fcCount;
+    fcBadge.classList.toggle('hidden', fcCount === 0);
   }
 
+  // Toggle visibility across persistent panes without wiping other tabs
+  document.querySelectorAll('.app-pane').forEach(p => {
+    p.classList.toggle('hidden', p.id !== 'pane-' + state.activeNav);
+  });
+
+  const pane = document.getElementById('pane-' + state.activeNav);
+  const needsRender = !switchOnly || !_renderedPanes[state.activeNav] || state.activeNav === 'dashboard' || state.activeNav === 'flashcards';
+
+  if (pane && needsRender) {
+    if (state.activeNav === 'dashboard') {
+      pane.innerHTML = renderDashboard();
+      initDashboardChart();
+      bindDashboardEvents();
+    } else if (MODULES[state.activeNav]) {
+      pane.innerHTML = renderModuleView(state.activeNav);
+      bindModuleEvents(state.activeNav);
+    } else if (state.activeNav === 'qbank') {
+      pane.innerHTML = renderQBankView();
+      bindQBankEvents();
+    } else if (state.activeNav === 'flashcards') {
+      pane.innerHTML = renderFlashcardsView();
+      bindFlashcardsEvents();
+    } else if (state.activeNav === 'islamic') {
+      pane.innerHTML = renderIslamicView();
+      bindIslamicEvents();
+    }
+    _renderedPanes[state.activeNav] = true;
+  }
+
+  syncPersistentMediaDocks();
+  updateEmailSyncHeaderUI();
   updateHeaderWidgets();
   if (window.lucide) lucide.createIcons();
 
@@ -1824,39 +2015,62 @@ function bindModuleEvents(modId) {
   if (notesEl) notesEl.addEventListener('input', e => { state.notes[modId] = e.target.value; saveState(); });
 }
 
-// ==================== 7B. FLASHCARD DRILL (ERROR LOG + RED/AMBER) ====================
+// ==================== 7B. FLASHCARD DRILL (SAVED Q-BANK + ERROR LOG + RED/AMBER + SM-2) ====================
 function getFlashcardDeck() {
   const deck = [];
-  ['med2','obs1','peds1'].forEach(modId => {
-    if (fcState.modFilter !== 'all' && fcState.modFilter !== modId) return;
-    const mod = MODULES[modId];
-    (state.errors[modId] || []).forEach((err, idx) => {
-      if (!err.fixed) {
-        deck.push({
-          kind: 'error', modId, modTitle: mod.title, color: mod.color, idx,
-          badge: `Error Log · ${err.source}`,
-          front: err.wrong || 'Review this logged mistake',
-          back: err.right || 'No explanation saved yet'
-        });
-      }
-    });
-    mod.lectures.forEach(l => {
-      const st = getLecState(modId, l.id);
-      if (st.conf === 'r' || st.conf === 'a') {
-        deck.push({
-          kind: 'lec', modId, modTitle: mod.title, color: mod.color, lecId: l.id,
-          badge: `${l.id} · ${st.conf==='r'?'Red (Weak)':'Amber (Shaky)'}`,
-          front: `${l.title} (${l.branch} · ${l.wk})`,
-          back: `Paired OSCE Stations: ${l.links.length ? l.links.join(', ') : 'Theory only'} · Target: ${l.target}. Recall key pathophysiology, diagnostic criteria, and first-line management.`
-        });
-      }
+  const now = Date.now();
+  // 1. Saved Q-Bank Flashcards (from "+ Save to Flashcards" button)
+  (state.savedFlashcards || []).forEach(fc => {
+    if (fcState.modFilter !== 'all' && fcState.modFilter !== 'qbank' && fcState.modFilter !== 'med2') return;
+    if (fc.nextReview && fc.nextReview > now && !fcState.showAllScheduled) return;
+    deck.push({
+      kind: 'qbank',
+      id: fc.id,
+      modId: 'med2',
+      modTitle: `Q-Bank · ${fc.subjectName || 'Medicine II'}`,
+      color: '#633D8B',
+      badge: `${fc.type || 'MCQ'} · ${fc.chapter || ''}`,
+      front: fc.front,
+      back: fc.back,
+      explanation: fc.explanation || '',
+      intervalDays: fc.intervalDays || 1
     });
   });
+
+  // 2. Existing Error Log + Red/Amber Lectures
+  if (fcState.modFilter !== 'qbank') {
+    ['med2','obs1','peds1'].forEach(modId => {
+      if (fcState.modFilter !== 'all' && fcState.modFilter !== modId) return;
+      const mod = MODULES[modId];
+      (state.errors[modId] || []).forEach((err, idx) => {
+        if (!err.fixed) {
+          deck.push({
+            kind: 'error', modId, modTitle: mod.title, color: mod.color, idx,
+            badge: `Error Log · ${err.source}`,
+            front: err.wrong || 'Review this logged mistake',
+            back: err.right || 'No explanation saved yet'
+          });
+        }
+      });
+      mod.lectures.forEach(l => {
+        const st = getLecState(modId, l.id);
+        if (st.conf === 'r' || st.conf === 'a') {
+          deck.push({
+            kind: 'lec', modId, modTitle: mod.title, color: mod.color, lecId: l.id,
+            badge: `${l.id} · ${st.conf==='r'?'Red (Weak)':'Amber (Shaky)'}`,
+            front: `${l.title} (${l.branch} · ${l.wk})`,
+            back: `Paired OSCE Stations: ${l.links.length ? l.links.join(', ') : 'Theory only'} · Target: ${l.target}. Recall key pathophysiology, diagnostic criteria, and first-line management.`
+          });
+        }
+      });
+    });
+  }
   return deck;
 }
 
 function renderFlashcardsView() {
   const deck = getFlashcardDeck();
+  const totalSavedQ = (state.savedFlashcards || []).length;
   if (fcState.idx >= deck.length) fcState.idx = 0;
   const card = deck[fcState.idx];
 
@@ -1864,15 +2078,18 @@ function renderFlashcardsView() {
     <div class="rounded-2xl p-4 sm:p-5 text-white mb-4 shadow-sm" style="background: linear-gradient(135deg, var(--arcana-dark), var(--arcana)); border-bottom: 4px solid var(--gold);">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-xl font-extrabold">Rapid-Fire Flashcard Drill</h2>
-          <p class="text-xs sm:text-sm opacity-90 mt-0.5">Auto-built from your unfixed Error Log traps &amp; Red/Amber lectures across all 3 modules.</p>
+          <h2 class="text-xl font-extrabold">Rapid-Fire Flashcard Drill &amp; SM-2 Review</h2>
+          <p class="text-xs sm:text-sm opacity-90 mt-0.5">Includes your saved Q-Bank questions (${totalSavedQ} saved), unfixed Error Log traps &amp; Red/Amber lectures.</p>
         </div>
-        <span class="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-bold">${deck.length} cards to drill</span>
+        <div class="flex items-center gap-2">
+          <button id="fcToggleSchedBtn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">${fcState.showAllScheduled ? 'Showing All Cards' : 'Due Now Only'}</button>
+          <span class="px-3 py-1.5 rounded-xl bg-white/15 text-xs font-bold">${deck.length} cards to drill</span>
+        </div>
       </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-2 mb-4">
-      ${[['all','All Modules'],['med2','Medicine II'],['obs1','Obstetrics I'],['peds1','Pediatrics I']].map(([k,lbl]) => `
+      ${[['all','All Cards'],['qbank',`Saved Q-Bank (${totalSavedQ})`],['med2','Medicine II'],['obs1','Obstetrics I'],['peds1','Pediatrics I']].map(([k,lbl]) => `
         <button class="fc-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold border ${fcState.modFilter===k?'text-white':''}" data-fmod="${k}" style="${fcState.modFilter===k?'background:var(--arcana);border-color:var(--arcana);':'border-color:var(--border);'}">${lbl}</button>
       `).join('')}
     </div>
@@ -1884,26 +2101,40 @@ function renderFlashcardsView() {
           <span>Tap card to flip</span>
         </div>
         <div id="fcFlipBox" class="card p-6 sm:p-8 min-h-[240px] flex flex-col justify-between cursor-pointer transition hover:shadow-md" style="border-top: 5px solid ${card.color};">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="px-2.5 py-1 rounded-lg text-xs font-bold text-white" style="background:${card.color};">${escapeHtml(card.modTitle)}</span>
             <span class="text-xs font-bold" style="color:${card.color};">${escapeHtml(card.badge)}</span>
           </div>
           <div class="my-6 text-center">
-            <div class="text-xs uppercase font-bold tracking-wider mb-2" style="color:var(--muted);">${fcState.flipped ? 'Answer / Recall Guide' : 'Question / Weak Topic'}</div>
-            <div class="text-lg sm:text-xl font-bold leading-relaxed">${escapeHtml(fcState.flipped ? card.back : card.front)}</div>
+            <div class="text-xs uppercase font-bold tracking-wider mb-2" style="color:var(--muted);">${fcState.flipped ? 'Answer / Explanation' : 'Question / Weak Topic'}</div>
+            <div class="text-base sm:text-lg font-bold leading-relaxed whitespace-pre-line">${escapeHtml(fcState.flipped ? card.back : card.front)}</div>
+            ${fcState.flipped && card.explanation ? `<div class="mt-3 text-xs sm:text-sm p-3 rounded-xl text-left border" style="border-color:var(--border); background:var(--arcana-soft);">${escapeHtml(card.explanation)}</div>` : ''}
           </div>
           <div class="text-center text-xs font-semibold" style="color:var(--arcana);">${fcState.flipped ? 'Tap to show front' : 'Tap to reveal answer'}</div>
         </div>
-        <div class="flex gap-2.5 mt-4">
-          <button id="fcNextBtn" class="flex-1 py-2.5 rounded-xl text-sm font-bold border" style="border-color:var(--border);">Review Again →</button>
-          <button id="fcMasterBtn" class="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600">Got It! Mark Mastered ✓</button>
-        </div>
+        ${card.kind === 'qbank' ? `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4">
+            <button class="fc-sm2-btn py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600" data-days="1">Again · 1d</button>
+            <button class="fc-sm2-btn py-2.5 rounded-xl text-xs font-bold text-white bg-amber-600" data-days="3">Hard · 3d</button>
+            <button class="fc-sm2-btn py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600" data-days="7">Good · 7d</button>
+            <button class="fc-sm2-btn py-2.5 rounded-xl text-xs font-bold text-white bg-sky-600" data-days="14">Easy · 14d</button>
+          </div>
+          <div class="flex justify-between items-center mt-2">
+            <button id="fcNextBtn" class="text-xs font-bold px-3 py-1.5 rounded-lg border" style="border-color:var(--border);">Skip →</button>
+            <button id="fcRemoveQBtn" class="text-xs font-bold px-3 py-1.5 rounded-lg text-rose-600 hover:underline">Remove from Flashcards</button>
+          </div>
+        ` : `
+          <div class="flex gap-2.5 mt-4">
+            <button id="fcNextBtn" class="flex-1 py-2.5 rounded-xl text-sm font-bold border" style="border-color:var(--border);">Review Again →</button>
+            <button id="fcMasterBtn" class="flex-1 py-2.5 rounded-xl text-sm font-bold text-white bg-emerald-600">Got It! Mark Mastered ✓</button>
+          </div>
+        `}
       </div>
     ` : `
       <div class="card p-8 text-center max-w-xl mx-auto">
         <div class="text-4xl mb-2">✨</div>
-        <h3 class="font-bold text-base mb-1">No Red/Amber cards or unfixed errors right now!</h3>
-        <p class="text-xs" style="color:var(--muted);">Mark any shaky lecture as Red or Amber, or add a wrong MCQ to a module's Error Log, and it will appear here automatically for rapid pre-exam drilling.</p>
+        <h3 class="font-bold text-base mb-1">No due flashcards right now!</h3>
+        <p class="text-xs" style="color:var(--muted);">Click <strong>+ Save to Flashcards</strong> on any Q-Bank question, mark any shaky lecture as Red or Amber, or add a wrong MCQ to a module's Error Log — it will appear here automatically.</p>
       </div>
     `}
   `;
@@ -1913,6 +2144,8 @@ function bindFlashcardsEvents() {
   document.querySelectorAll('.fc-filter-btn').forEach(btn => {
     btn.addEventListener('click', () => { fcState.modFilter = btn.dataset.fmod; fcState.idx = 0; fcState.flipped = false; renderApp(); });
   });
+  const togSch = document.getElementById('fcToggleSchedBtn');
+  if (togSch) togSch.addEventListener('click', () => { fcState.showAllScheduled = !fcState.showAllScheduled; fcState.idx = 0; fcState.flipped = false; renderApp(); });
   const box = document.getElementById('fcFlipBox');
   if (box) box.addEventListener('click', () => { fcState.flipped = !fcState.flipped; renderApp(); });
   const nxt = document.getElementById('fcNextBtn');
@@ -1920,6 +2153,34 @@ function bindFlashcardsEvents() {
     const deck = getFlashcardDeck();
     fcState.idx = deck.length ? (fcState.idx + 1) % deck.length : 0;
     fcState.flipped = false;
+    renderApp();
+  });
+  document.querySelectorAll('.fc-sm2-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const deck = getFlashcardDeck();
+      const card = deck[fcState.idx];
+      if (!card || card.kind !== 'qbank') return;
+      const days = Number(btn.dataset.days) || 1;
+      const target = (state.savedFlashcards || []).find(x => x.id === card.id);
+      if (target) {
+        target.intervalDays = days;
+        target.nextReview = Date.now() + days * 86400000;
+      }
+      fcState.flipped = false;
+      recordStudyDay(); saveState(); checkLevelUp();
+      showToast(`Scheduled next review in ${days} day${days>1?'s':''} ✓`);
+      renderApp();
+    });
+  });
+  const remBtn = document.getElementById('fcRemoveQBtn');
+  if (remBtn) remBtn.addEventListener('click', () => {
+    const deck = getFlashcardDeck();
+    const card = deck[fcState.idx];
+    if (!card || card.kind !== 'qbank') return;
+    state.savedFlashcards = (state.savedFlashcards || []).filter(x => x.id !== card.id);
+    fcState.flipped = false;
+    saveState();
+    showToast('Removed from Flashcards');
     renderApp();
   });
   const mst = document.getElementById('fcMasterBtn');
@@ -2185,16 +2446,16 @@ function renderQuranSub() {
             <a href="https://youtu.be/C3v5ScU6ufM" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg text-xs font-bold text-white" style="background:#DC2626;">فتح على YouTube ↗</a>
           </div>
         </div>
-        <div class="p-3 rounded-xl border mb-2 flex flex-wrap items-center gap-3" dir="rtl" style="border-color:var(--border); background:var(--islamic-soft);">
-          <span class="text-xs font-bold font-arabic" style="color:var(--islamic);">▶ تلاوة سورة ${curMeta[1]} (الشيخ مشاري العفاسي):</span>
-          <audio id="surahAudioPlayer" controls preload="none" class="flex-1 h-9 min-w-[220px]" src="https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${q.surah}.mp3"></audio>
-        </div>
-        ${q.showVideo ? `
-          <div class="mt-3 relative w-full overflow-hidden rounded-xl border" style="padding-top: 42%; min-height: 220px; border-color:var(--border);">
-            <iframe class="absolute inset-0 w-full h-full" src="https://www.youtube.com/embed/C3v5ScU6ufM?rel=0" title="Sheikh Mishary Alafasy - The Holy Quran" referrerpolicy="strict-origin-when-cross-origin" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        <div class="p-3 rounded-xl border mb-2 flex flex-wrap items-center justify-between gap-3" dir="rtl" style="border-color:var(--border); background:var(--islamic-soft);">
+          <div class="flex items-center gap-2.5 font-arabic">
+            <button id="quranPlayMainBtn" class="px-4 py-2 rounded-xl text-white text-xs font-bold shadow-sm" style="background:var(--islamic);">${isGlobalQuranPlayingSurah(q.surah) ? '⏸ إيقاف مؤقت' : '▶ تشغيل سورة ' + curMeta[1]}</button>
+            <div>
+              <div class="text-xs font-bold" style="color:var(--islamic);">تلاوة مستمرة في الخلفية (الشيخ مشاري العفاسي)</div>
+              <div class="text-[11px]" style="color:var(--muted);">التلاوة مش هتقف أبداً لما تتنقل للـ Dashboard أو الـ Q-Bank أو أي تاب تاني!</div>
+            </div>
           </div>
-          <div class="text-[11px] mt-1.5 font-arabic" dir="rtl" style="color:var(--muted);">ملاحظة: يوتيوب يطلب نطاق موقع (مثل GitHub Pages) لتشغيل الفيديو المضمّن — يمكنك استخدام المشغّل الصوتي المباشر أعلاه أو زر «فتح على YouTube» في أي وقت.</div>
-        ` : ''}
+        </div>
+        <div id="quranYtSlot"></div>
       </div>
 
       <!-- DAILY WIRD + SURAH CONTROLS -->
@@ -2405,6 +2666,8 @@ function bindIslamicEvents() {
   if (jBm) jBm.addEventListener('click', () => {
     if (state.quran.bookmark) { state.quran.surah = state.quran.bookmark.surah; saveState(); renderApp(); }
   });
+  const qPlayMain = document.getElementById('quranPlayMainBtn');
+  if (qPlayMain) qPlayMain.addEventListener('click', () => toggleGlobalQuranSurah(state.quran.surah));
   const tYt = document.getElementById('toggleYtVideoBtn');
   if (tYt) tYt.addEventListener('click', () => { state.quran.showVideo = !state.quran.showVideo; saveState(); renderApp(); });
   const rSur = document.getElementById('retrySurahBtn');
@@ -2507,7 +2770,7 @@ function triggerPrayerBanner(msg) {
 
 // ==================== 10. GLOBAL SHELL EVENTS & INIT ====================
 document.querySelectorAll('.nav-btn').forEach(btn => {
-  btn.addEventListener('click', () => { state.activeNav = btn.dataset.nav; saveState(); renderApp(); });
+  btn.addEventListener('click', () => { state.activeNav = btn.dataset.nav; saveState(); renderApp({ switchOnly: true }); });
 });
 document.getElementById('themeToggleBtn').addEventListener('click', () => {
   state.theme = state.theme === 'dark' ? 'light' : 'dark';
@@ -2598,6 +2861,722 @@ document.getElementById('resetProgressBtn').addEventListener('click', () => {
     saveState(); renderApp();
     showToast('Study progress reset');
   });
+});
+
+// ==================== 11. UPGRADE v3: INTERACTIVE Q-BANK (1,759 Qs), EMAIL SYNC, TOPIC LINKS & PERSISTENT MEDIA ====================
+window.__ARCANA_INLINE_QBANKS__ = null;
+
+const QBANK_META = {
+  cardio: { name: 'Cardiology', color: '#7D2337', icon: '❤️' },
+  endo:   { name: 'Endocrinology', color: '#B45309', icon: '🧬' },
+  neuro:  { name: 'Neurology', color: '#1E4D7B', icon: '🧠' }
+};
+
+const qbCache = {};
+let qbState = {
+  subject: 'cardio',
+  chapterIdx: 0,
+  typeFilter: 'all',
+  statusFilter: 'all',
+  search: '',
+  page: 0,
+  pageSize: 15,
+  examMode: false,
+  examQuestions: [],
+  examIdx: 0,
+  examTimerSec: 0,
+  examTimerInt: null,
+  loading: false
+};
+
+async function ensureQBankLoaded(subj) {
+  if (qbCache[subj]) return qbCache[subj];
+  if (window.__ARCANA_INLINE_QBANKS__ && window.__ARCANA_INLINE_QBANKS__[subj]) {
+    qbCache[subj] = window.__ARCANA_INLINE_QBANKS__[subj];
+    return qbCache[subj];
+  }
+  qbState.loading = true;
+  try {
+    const res = await fetch(`./qbanks/${subj}.json`);
+    if (res.ok) qbCache[subj] = await res.json();
+  } catch (e) {}
+  qbState.loading = false;
+  return qbCache[subj] || null;
+}
+
+function flattenSubjectQuestions(subj) {
+  const data = qbCache[subj];
+  if (!data || !Array.isArray(data.chapters)) return [];
+  const out = [];
+  data.chapters.forEach((ch, chIdx) => {
+    (ch.questions || []).forEach((q, qIdx) => {
+      out.push(Object.assign({}, q, {
+        _uid: `${subj}_c${chIdx}_q${qIdx}`,
+        _subj: subj,
+        _subjName: QBANK_META[subj].name,
+        _chIdx: chIdx,
+        _chTitle: ch.title || `Chapter ${chIdx + 1}`
+      }));
+    });
+  });
+  return out;
+}
+
+function isQuestionSavedToFlashcards(uid) {
+  return (state.savedFlashcards || []).some(fc => fc.id === uid);
+}
+
+function toggleSaveQuestionToFlashcard(q) {
+  if (!Array.isArray(state.savedFlashcards)) state.savedFlashcards = [];
+  const idx = state.savedFlashcards.findIndex(fc => fc.id === q._uid);
+  if (idx >= 0) {
+    state.savedFlashcards.splice(idx, 1);
+    saveState();
+    showToast('Removed question from Flashcards');
+  } else {
+    const isMcq = q.type === 'MCQ' || (Array.isArray(q.options) && q.options.length > 0);
+    let backTxt = '';
+    if (isMcq && Array.isArray(q.options)) {
+      const ansIdx = typeof q.answer_index === 'number' ? q.answer_index : -1;
+      const ansLetter = ansIdx >= 0 ? String.fromCharCode(65 + ansIdx) : (q.answer || '');
+      const ansText = ansIdx >= 0 && q.options[ansIdx] ? q.options[ansIdx] : '';
+      backTxt = `Correct Answer: ${ansLetter}${ansText ? ' — ' + ansText : ''}`;
+    } else {
+      backTxt = q.answer || q.model_answer || 'Review model answer';
+    }
+    state.savedFlashcards.unshift({
+      id: q._uid,
+      subjectName: q._subjName,
+      chapter: q._chTitle,
+      type: isMcq ? 'MCQ' : 'SAQ',
+      front: q.stem || q.question || '',
+      back: backTxt,
+      explanation: q.explanation || '',
+      intervalDays: 1,
+      nextReview: Date.now()
+    });
+    saveState();
+    playSoftChime();
+    showToast('Saved to Flashcards tab ✓');
+  }
+  renderApp();
+}
+
+function renderQBankView() {
+  const data = qbCache[qbState.subject];
+  if (!data) {
+    ensureQBankLoaded(qbState.subject).then(() => {
+      if (state.activeNav === 'qbank') renderApp();
+    });
+    return `<div class="card p-10 text-center"><div class="text-2xl mb-2">⏳</div><div class="font-bold text-sm">Loading ${QBANK_META[qbState.subject].name} Question Bank...</div></div>`;
+  }
+
+  const chapters = data.chapters || [];
+  const allSubjQs = flattenSubjectQuestions(qbState.subject);
+  const solvedCount = allSubjQs.filter(q => state.qbankAnswers && state.qbankAnswers[q._uid]).length;
+  const correctMcq = allSubjQs.filter(q => state.qbankAnswers && state.qbankAnswers[q._uid] && state.qbankAnswers[q._uid].correct === true).length;
+  const attemptedMcq = allSubjQs.filter(q => state.qbankAnswers && state.qbankAnswers[q._uid] && typeof state.qbankAnswers[q._uid].correct === 'boolean').length;
+  const accPct = attemptedMcq ? Math.round((correctMcq / attemptedMcq) * 100) : 0;
+
+  let filtered = qbState.search.trim()
+    ? allSubjQs
+    : allSubjQs.filter(q => qbState.chapterIdx === -1 || q._chIdx === qbState.chapterIdx);
+
+  if (qbState.typeFilter !== 'all') {
+    filtered = filtered.filter(q => {
+      const isMcq = q.type === 'MCQ' || (Array.isArray(q.options) && q.options.length > 0);
+      return qbState.typeFilter === 'mcq' ? isMcq : !isMcq;
+    });
+  }
+  if (qbState.statusFilter === 'unsolved') {
+    filtered = filtered.filter(q => !(state.qbankAnswers && state.qbankAnswers[q._uid]));
+  } else if (qbState.statusFilter === 'wrong') {
+    filtered = filtered.filter(q => state.qbankAnswers && state.qbankAnswers[q._uid] && state.qbankAnswers[q._uid].correct === false);
+  } else if (qbState.statusFilter === 'saved') {
+    filtered = filtered.filter(q => isQuestionSavedToFlashcards(q._uid));
+  }
+  if (qbState.search.trim()) {
+    const needle = qbState.search.trim().toLowerCase();
+    filtered = filtered.filter(q =>
+      (q.stem || q.question || '').toLowerCase().includes(needle) ||
+      (q.explanation || '').toLowerCase().includes(needle) ||
+      (q._chTitle || '').toLowerCase().includes(needle)
+    );
+  }
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / qbState.pageSize));
+  if (qbState.page >= totalPages) qbState.page = 0;
+  const pageItems = qbState.examMode
+    ? qbState.examQuestions.slice(qbState.examIdx, qbState.examIdx + 1)
+    : filtered.slice(qbState.page * qbState.pageSize, (qbState.page + 1) * qbState.pageSize);
+
+  window.__QB_RENDERED_ITEMS__ = pageItems;
+
+  return `
+    <div class="rounded-2xl p-4 sm:p-5 text-white mb-4 shadow-sm" style="background: linear-gradient(135deg, var(--arcana-dark), var(--arcana)); border-bottom: 4px solid var(--gold);">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold">Arcana Medicine II Interactive Q-Bank</h2>
+          <p class="text-xs sm:text-sm opacity-90 mt-0.5">1,759 verified questions · Cardiology (593) · Endocrinology (665) · Neurology (501) · Click <strong>+ Save to Flashcards</strong> on any question.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="qbDrillWeakBtn" class="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold">🎯 Drill Weak 15</button>
+          <button id="qbExamToggleBtn" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-900 text-xs font-bold">${qbState.examMode ? 'Exit Exam Mode' : '⏱ 20-Q Timed Exam'}</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mt-3 text-xs">
+        <div class="rounded-xl bg-white/10 px-3 py-2"><div class="opacity-75">Solved (${QBANK_META[qbState.subject].name})</div><div class="font-extrabold text-sm">${solvedCount} / ${allSubjQs.length}</div></div>
+        <div class="rounded-xl bg-white/10 px-3 py-2"><div class="opacity-75">MCQ Accuracy</div><div class="font-extrabold text-sm">${accPct}%</div></div>
+        <div class="rounded-xl bg-white/10 px-3 py-2"><div class="opacity-75">Saved to Flashcards</div><div class="font-extrabold text-sm">${(state.savedFlashcards || []).length}</div></div>
+      </div>
+    </div>
+
+    <!-- Subject Switcher -->
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+      ${Object.entries(QBANK_META).map(([k, m]) => `
+        <button class="qb-subj-btn px-3.5 py-2 rounded-xl text-xs font-bold border ${qbState.subject===k?'text-white':''}" data-subj="${k}" style="${qbState.subject===k?`background:${m.color};border-color:${m.color};`:'border-color:var(--border);'}">${m.icon} ${m.name}</button>
+      `).join('')}
+
+    </div>
+
+    <!-- Filters -->
+    ${!qbState.examMode ? `
+    <div class="card p-3 mb-4 flex flex-wrap items-center gap-2">
+      <select id="qbChapterSel" class="px-2.5 py-1.5 rounded-lg border text-xs font-bold bg-transparent max-w-xs" style="border-color:var(--border);">
+        <option value="-1" ${qbState.chapterIdx===-1?'selected':''}>All Chapters (${allSubjQs.length} Qs)</option>
+        ${chapters.map((ch, idx) => `<option value="${idx}" ${qbState.chapterIdx===idx?'selected':''}>${idx+1}. ${escapeHtml(ch.title)} (${(ch.questions||[]).length})</option>`).join('')}
+      </select>
+      <select id="qbTypeSel" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold bg-transparent" style="border-color:var(--border);">
+        <option value="all" ${qbState.typeFilter==='all'?'selected':''}>MCQ + SAQ</option>
+        <option value="mcq" ${qbState.typeFilter==='mcq'?'selected':''}>MCQs Only</option>
+        <option value="saq" ${qbState.typeFilter==='saq'?'selected':''}>Written / SAQ Only</option>
+      </select>
+      <select id="qbStatusSel" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold bg-transparent" style="border-color:var(--border);">
+        <option value="all" ${qbState.statusFilter==='all'?'selected':''}>All Status</option>
+        <option value="unsolved" ${qbState.statusFilter==='unsolved'?'selected':''}>Unsolved</option>
+        <option value="wrong" ${qbState.statusFilter==='wrong'?'selected':''}>Wrong Only</option>
+        <option value="saved" ${qbState.statusFilter==='saved'?'selected':''}>Saved to Flashcards</option>
+      </select>
+      <input id="qbSearchInput" type="text" value="${escapeHtml(qbState.search)}" placeholder="Search 1,759 questions..." class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border text-xs bg-transparent" style="border-color:var(--border);" />
+      <span class="text-xs font-bold" style="color:var(--muted);">${filtered.length} Qs</span>
+    </div>
+    ${filtered.length > 0 ? `
+    <div class="card p-3 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <span class="text-xs font-bold" style="color:var(--muted);">Jump to any question (solve in any order — skipped questions are never counted wrong):</span>
+        <div class="flex items-center gap-1.5">
+          <input id="qbJumpNumInput" type="number" min="1" max="${filtered.length}" placeholder="Q#" class="w-16 px-2 py-1 rounded-lg border text-xs text-center bg-transparent" style="border-color:var(--border);" />
+          <button id="qbJumpNumBtn" class="px-2.5 py-1 rounded-lg text-white text-xs font-bold" style="background:var(--arcana);">Go</button>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
+        ${filtered.map((fq, fIdx) => {
+          const st = state.qbankAnswers && state.qbankAnswers[fq._uid];
+          const onCurPage = Math.floor(fIdx / qbState.pageSize) === qbState.page;
+          let bg = 'background:transparent;border-color:var(--border);';
+          if (st && st.correct === true) bg = 'background:rgba(22,163,74,0.18);border-color:#16A34A;color:#15803D;';
+          else if (st && st.correct === false) bg = 'background:rgba(220,38,38,0.16);border-color:#DC2626;color:#B91C1C;';
+          else if (st && st.revealed) bg = 'background:rgba(99,61,139,0.16);border-color:var(--arcana);color:var(--arcana);';
+          return `<button class="qb-jump-pill min-w-[30px] h-7 px-1.5 rounded-lg border text-[11px] font-bold ${onCurPage?'ring-1 ring-purple-500':''}" data-fidx="${fIdx}" style="${bg}" title="Jump to Q${fIdx+1}">${fIdx+1}</button>`;
+        }).join('')}
+      </div>
+    </div>
+    ` : ''}
+    ` : `
+    <div class="card p-3 mb-4 bg-amber-50 dark:bg-amber-950/30" style="border-color:var(--gold);">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <div class="text-xs font-bold">⏱ Timed Exam Mode · Q${qbState.examIdx + 1} of ${qbState.examQuestions.length} <span class="font-normal opacity-80">(skip freely — unanswered Qs stay neutral)</span></div>
+        <div class="flex items-center gap-2">
+          <span id="qbExamClock" class="font-mono font-extrabold text-sm">${Math.floor(qbState.examTimerSec/60)}:${String(qbState.examTimerSec%60).padStart(2,'0')}</span>
+          <button id="qbExamPrev" class="px-2.5 py-1 rounded-lg border text-xs font-bold" style="border-color:var(--border);">← Prev</button>
+          <button id="qbExamNext" class="px-2.5 py-1 rounded-lg text-white text-xs font-bold" style="background:var(--arcana);">Next →</button>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-1">
+        ${qbState.examQuestions.map((eq, eIdx) => {
+          const st = state.qbankAnswers && state.qbankAnswers[eq._uid];
+          let bg = 'background:transparent;border-color:var(--border);';
+          if (st && st.correct === true) bg = 'background:rgba(22,163,74,0.18);border-color:#16A34A;color:#15803D;';
+          else if (st && st.correct === false) bg = 'background:rgba(220,38,38,0.16);border-color:#DC2626;color:#B91C1C;';
+          return `<button class="qb-exam-jump min-w-[30px] h-7 px-1.5 rounded-lg border text-[11px] font-bold ${eIdx===qbState.examIdx?'ring-2 ring-purple-600':''}" data-eidx="${eIdx}" style="${bg}">${eIdx+1}</button>`;
+        }).join('')}
+      </div>
+    </div>
+    `}
+
+    <!-- Question Cards -->
+    <div class="space-y-3">
+      ${pageItems.length ? pageItems.map((q, idx) => {
+        const ansState = (state.qbankAnswers || {})[q._uid];
+        const saved = isQuestionSavedToFlashcards(q._uid);
+        const isMcq = q.type === 'MCQ' || (Array.isArray(q.options) && q.options.length > 0);
+        const correctIdx = typeof q.answer_index === 'number' ? q.answer_index : -1;
+        const globalNum = qbState.examMode ? (qbState.examIdx + 1) : (qbState.page * qbState.pageSize + idx + 1);
+        return `
+        <div id="qb-card-${globalNum}" class="card p-4" style="border-left: 4px solid ${QBANK_META[q._subj].color};">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold border" style="border-color:var(--border);">Q${globalNum}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold text-white" style="background:${QBANK_META[q._subj].color};">${isMcq ? 'MCQ' : 'SAQ'}</span>
+              <span class="text-xs font-semibold" style="color:var(--muted);">${escapeHtml(q._chTitle)}</span>
+              ${q.tier ? `<span class="text-[10px] px-1.5 py-0.5 rounded border font-bold" style="border-color:var(--border);">${escapeHtml(q.tier)}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${ansState ? `<button class="qb-retry-btn px-2 py-1 rounded-lg text-xs font-bold border" data-idx="${idx}" style="border-color:var(--border);color:var(--muted);" title="Clear answer and retry this question">↺ Retry</button>` : ''}
+              <button class="qb-save-fc-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition ${saved ? 'text-white' : ''}" data-idx="${idx}" style="${saved ? 'background:var(--arcana);border-color:var(--arcana);' : 'border-color:var(--arcana);color:var(--arcana);'}">
+                ${saved ? '✓ Saved in Flashcards' : '+ Save to Flashcards'}
+              </button>
+            </div>
+          </div>
+          <div class="text-sm sm:text-[15px] font-semibold leading-relaxed mb-3 whitespace-pre-line">${escapeHtml(q.stem || q.question || '')}</div>
+          ${isMcq && Array.isArray(q.options) ? `
+            <div class="space-y-1.5">
+              ${q.options.map((opt, oIdx) => {
+                let cls = '';
+                if (ansState) {
+                  if (oIdx === correctIdx) cls = 'correct';
+                  else if (ansState.chosen === oIdx) cls = 'wrong';
+                }
+                return `<button class="qb-opt w-full px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium flex items-start gap-2 ${cls}" data-qidx="${idx}" data-oidx="${oIdx}" style="border-color:var(--border);" ${ansState ? 'disabled' : ''}>
+                  <span class="font-extrabold shrink-0">${String.fromCharCode(65 + oIdx)}.</span>
+                  <span>${escapeHtml(opt)}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          ` : `
+            <div>
+              ${!ansState ? `
+                <button class="qb-saq-reveal px-3.5 py-2 rounded-xl text-white text-xs font-bold" data-qidx="${idx}" style="background:var(--arcana);">Reveal Model Answer</button>
+              ` : `
+                <div class="p-3 rounded-xl border text-xs sm:text-sm whitespace-pre-line" style="border-color:var(--border); background:var(--arcana-soft);">
+                  <div class="font-extrabold mb-1" style="color:var(--arcana);">Model Answer:</div>
+                  ${escapeHtml(q.answer || q.model_answer || '')}
+                </div>
+              `}
+            </div>
+          `}
+          ${ansState && q.explanation ? `
+            <div class="mt-3 p-3 rounded-xl border text-xs leading-relaxed" style="border-color:var(--border); background:rgba(99,61,139,0.06);">
+              <strong style="color:var(--arcana);">Explanation:</strong> ${escapeHtml(q.explanation)}
+            </div>
+          ` : ''}
+        </div>`;
+      }).join('') : `<div class="card p-8 text-center text-sm" style="color:var(--muted);">No questions match this filter.</div>`}
+    </div>
+
+    ${!qbState.examMode && totalPages > 1 ? `
+      <div class="flex items-center justify-between mt-4">
+        <button id="qbPrevPage" class="px-3 py-1.5 rounded-xl border text-xs font-bold" style="border-color:var(--border);" ${qbState.page===0?'disabled':''}>← Previous</button>
+        <span class="text-xs font-bold" style="color:var(--muted);">Page ${qbState.page + 1} of ${totalPages}</span>
+        <button id="qbNextPage" class="px-3 py-1.5 rounded-xl border text-xs font-bold" style="border-color:var(--border);" ${qbState.page>=totalPages-1?'disabled':''}>Next →</button>
+      </div>
+    ` : ''}
+  `;
+}
+
+function bindQBankEvents() {
+  document.querySelectorAll('.qb-subj-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      qbState.subject = btn.dataset.subj;
+      qbState.chapterIdx = 0;
+      qbState.page = 0;
+      qbState.examMode = false;
+      renderApp();
+    });
+  });
+  const chSel = document.getElementById('qbChapterSel');
+  if (chSel) chSel.addEventListener('change', e => { qbState.chapterIdx = Number(e.target.value); qbState.page = 0; renderApp(); });
+  const tSel = document.getElementById('qbTypeSel');
+  if (tSel) tSel.addEventListener('change', e => { qbState.typeFilter = e.target.value; qbState.page = 0; renderApp(); });
+  const sSel = document.getElementById('qbStatusSel');
+  if (sSel) sSel.addEventListener('change', e => { qbState.statusFilter = e.target.value; qbState.page = 0; renderApp(); });
+  const srch = document.getElementById('qbSearchInput');
+  if (srch) srch.addEventListener('input', e => { qbState.search = e.target.value; qbState.page = 0; renderApp(); });
+
+  document.querySelectorAll('.qb-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = (window.__QB_RENDERED_ITEMS__ || [])[Number(btn.dataset.qidx)];
+      if (!q) return;
+      const oIdx = Number(btn.dataset.oidx);
+      const isCorrect = oIdx === q.answer_index;
+      state.qbankAnswers[q._uid] = { chosen: oIdx, correct: isCorrect, ts: Date.now() };
+      recordStudyDay(); saveState(); checkLevelUp();
+      if (isCorrect) playSoftChime();
+      renderApp();
+    });
+  });
+  document.querySelectorAll('.qb-saq-reveal').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = (window.__QB_RENDERED_ITEMS__ || [])[Number(btn.dataset.qidx)];
+      if (!q) return;
+      state.qbankAnswers[q._uid] = { revealed: true, ts: Date.now() };
+      recordStudyDay(); saveState(); checkLevelUp();
+      renderApp();
+    });
+  });
+  document.querySelectorAll('.qb-save-fc-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = (window.__QB_RENDERED_ITEMS__ || [])[Number(btn.dataset.idx)];
+      if (q) toggleSaveQuestionToFlashcard(q);
+    });
+  });
+  const pPrev = document.getElementById('qbPrevPage');
+  if (pPrev) pPrev.addEventListener('click', () => { qbState.page = Math.max(0, qbState.page - 1); renderApp(); window.scrollTo({top:0,behavior:'smooth'}); });
+  const pNext = document.getElementById('qbNextPage');
+  if (pNext) pNext.addEventListener('click', () => { qbState.page++; renderApp(); window.scrollTo({top:0,behavior:'smooth'}); });
+
+  const examBtn = document.getElementById('qbExamToggleBtn');
+  if (examBtn) examBtn.addEventListener('click', () => {
+    if (qbState.examMode) {
+      qbState.examMode = false;
+      clearInterval(qbState.examTimerInt);
+      renderApp();
+    } else {
+      const pool = flattenSubjectQuestions(qbState.subject).filter(q => q.type === 'MCQ' || (Array.isArray(q.options) && q.options.length));
+      const shuffled = pool.slice().sort(() => Math.random() - 0.5).slice(0, 20);
+      qbState.examMode = true;
+      qbState.examQuestions = shuffled;
+      qbState.examIdx = 0;
+      qbState.examTimerSec = 20 * 60;
+      clearInterval(qbState.examTimerInt);
+      qbState.examTimerInt = setInterval(() => {
+        if (!qbState.examMode) { clearInterval(qbState.examTimerInt); return; }
+        qbState.examTimerSec = Math.max(0, qbState.examTimerSec - 1);
+        const clk = document.getElementById('qbExamClock');
+        if (clk) clk.textContent = `${Math.floor(qbState.examTimerSec/60)}:${String(qbState.examTimerSec%60).padStart(2,'0')}`;
+      }, 1000);
+      renderApp();
+    }
+  });
+  const exPrev = document.getElementById('qbExamPrev');
+  if (exPrev) exPrev.addEventListener('click', () => { qbState.examIdx = Math.max(0, qbState.examIdx - 1); renderApp(); });
+  const exNext = document.getElementById('qbExamNext');
+  if (exNext) exNext.addEventListener('click', () => { qbState.examIdx = Math.min(qbState.examQuestions.length - 1, qbState.examIdx + 1); renderApp(); });
+
+  document.querySelectorAll('.qb-exam-jump').forEach(btn => {
+    btn.addEventListener('click', () => { qbState.examIdx = Number(btn.dataset.eidx); renderApp(); });
+  });
+  function jumpToFilteredIdx(fIdx) {
+    const targetPage = Math.floor(fIdx / qbState.pageSize);
+    qbState.page = targetPage;
+    pendingHighlightId = 'qb-card-' + (fIdx + 1);
+    renderApp();
+  }
+  document.querySelectorAll('.qb-jump-pill').forEach(btn => {
+    btn.addEventListener('click', () => jumpToFilteredIdx(Number(btn.dataset.fidx)));
+  });
+  const jumpBtn = document.getElementById('qbJumpNumBtn');
+  const jumpInp = document.getElementById('qbJumpNumInput');
+  if (jumpBtn && jumpInp) {
+    const doJump = () => {
+      const n = parseInt(jumpInp.value, 10);
+      const maxN = parseInt(jumpInp.max, 10) || 1;
+      if (n >= 1 && n <= maxN) jumpToFilteredIdx(n - 1);
+    };
+    jumpBtn.addEventListener('click', doJump);
+    jumpInp.addEventListener('keydown', e => { if (e.key === 'Enter') doJump(); });
+  }
+  document.querySelectorAll('.qb-retry-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = (window.__QB_RENDERED_ITEMS__ || [])[Number(btn.dataset.idx)];
+      if (!q || !state.qbankAnswers) return;
+      delete state.qbankAnswers[q._uid];
+      saveState();
+      renderApp();
+    });
+  });
+
+  const drillBtn = document.getElementById('qbDrillWeakBtn');
+  if (drillBtn) drillBtn.addEventListener('click', () => {
+    const all = flattenSubjectQuestions(qbState.subject);
+    const wrong = all.filter(q => state.qbankAnswers && state.qbankAnswers[q._uid] && state.qbankAnswers[q._uid].correct === false);
+    const pool = wrong.length ? wrong : all.slice().sort(() => Math.random() - 0.5);
+    qbState.examMode = true;
+    qbState.examQuestions = pool.slice(0, 15);
+    qbState.examIdx = 0;
+    qbState.examTimerSec = 15 * 60;
+    showToast(wrong.length ? `Drilling ${qbState.examQuestions.length} missed questions!` : 'Drilling 15 random questions!');
+    renderApp();
+  });
+}
+
+// ==================== PERSISTENT QURAN AUDIO & YOUTUBE DOCK ENGINE ====================
+let _globalQuranSurah = null;
+const globalAudioEl = document.getElementById('globalQuranAudio');
+
+function isGlobalQuranPlayingSurah(surahNum) {
+  return globalAudioEl && !globalAudioEl.paused && _globalQuranSurah === surahNum;
+}
+
+function formatAudioSec(sec) {
+  if (!isFinite(sec) || sec < 0) return '00:00';
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function updateMiniQuranUI() {
+  const bar = document.getElementById('persistentQuranBar');
+  if (!bar || !globalAudioEl) return;
+  const active = _globalQuranSurah !== null;
+  bar.classList.toggle('hidden', !active);
+  document.body.classList.toggle('has-quran-bar', active);
+  if (!active) return;
+
+  const meta = SURAHS.find(s => s[0] === _globalQuranSurah) || SURAHS[0];
+  const titleEl = document.getElementById('miniQuranTitle');
+  const playBtn = document.getElementById('miniQuranPlayBtn');
+  const timeEl = document.getElementById('miniQuranTime');
+  const seekEl = document.getElementById('miniQuranSeek');
+  if (titleEl) titleEl.textContent = `سورة ${meta[1]} · الشيخ مشاري راشد العفاسي`;
+  if (playBtn) playBtn.textContent = globalAudioEl.paused ? '▶' : '⏸';
+  if (timeEl) timeEl.textContent = `${formatAudioSec(globalAudioEl.currentTime)} / ${formatAudioSec(globalAudioEl.duration)}`;
+  if (seekEl && isFinite(globalAudioEl.duration) && globalAudioEl.duration > 0) {
+    seekEl.value = Math.round((globalAudioEl.currentTime / globalAudioEl.duration) * 100);
+  }
+  const mainBtn = document.getElementById('quranPlayMainBtn');
+  if (mainBtn) {
+    const curMeta = SURAHS.find(s => s[0] === state.quran.surah) || SURAHS[0];
+    mainBtn.textContent = isGlobalQuranPlayingSurah(state.quran.surah) ? '⏸ إيقاف مؤقت' : '▶ تشغيل سورة ' + curMeta[1];
+  }
+}
+
+function toggleGlobalQuranSurah(surahNum) {
+  if (!globalAudioEl) return;
+  if (_globalQuranSurah === surahNum) {
+    if (globalAudioEl.paused) globalAudioEl.play().catch(() => {});
+    else globalAudioEl.pause();
+  } else {
+    _globalQuranSurah = surahNum;
+    globalAudioEl.src = `https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${surahNum}.mp3`;
+    globalAudioEl.play().catch(() => {});
+  }
+  updateMiniQuranUI();
+}
+
+if (globalAudioEl) {
+  ['play','pause','timeupdate','loadedmetadata','ended'].forEach(ev => {
+    globalAudioEl.addEventListener(ev, () => {
+      if (ev === 'ended' && _globalQuranSurah < 114) {
+        toggleGlobalQuranSurah(_globalQuranSurah + 1);
+      }
+      updateMiniQuranUI();
+    });
+  });
+}
+
+document.getElementById('miniQuranPlayBtn').addEventListener('click', () => {
+  if (_globalQuranSurah) toggleGlobalQuranSurah(_globalQuranSurah);
+});
+document.getElementById('miniQuranPrevBtn').addEventListener('click', () => {
+  if (_globalQuranSurah && _globalQuranSurah > 1) toggleGlobalQuranSurah(_globalQuranSurah - 1);
+});
+document.getElementById('miniQuranNextBtn').addEventListener('click', () => {
+  if (_globalQuranSurah && _globalQuranSurah < 114) toggleGlobalQuranSurah(_globalQuranSurah + 1);
+});
+document.getElementById('miniQuranSeek').addEventListener('input', e => {
+  if (globalAudioEl && isFinite(globalAudioEl.duration) && globalAudioEl.duration > 0) {
+    globalAudioEl.currentTime = (Number(e.target.value) / 100) * globalAudioEl.duration;
+  }
+});
+document.getElementById('miniQuranJumpBtn').addEventListener('click', () => {
+  state.activeNav = 'islamic';
+  state.islamicSubTab = 'quran';
+  if (_globalQuranSurah) state.quran.surah = _globalQuranSurah;
+  saveState(); renderApp();
+});
+document.getElementById('miniQuranCloseBtn').addEventListener('click', () => {
+  if (globalAudioEl) { globalAudioEl.pause(); globalAudioEl.removeAttribute('src'); }
+  _globalQuranSurah = null;
+  updateMiniQuranUI();
+});
+
+function syncPersistentMediaDocks() {
+  const ytDock = document.getElementById('persistentYtDock');
+  const ytFrame = document.getElementById('persistentYtIframe');
+  const ytSlot = document.getElementById('quranYtSlot');
+  if (!ytDock || !ytFrame) return;
+
+  if (!state.quran.showVideo) {
+    ytDock.classList.add('hidden');
+    if (ytFrame.src) ytFrame.src = '';
+    return;
+  }
+  if (!ytFrame.src || !ytFrame.src.includes('C3v5ScU6ufM')) {
+    ytFrame.src = 'https://www.youtube.com/embed/C3v5ScU6ufM?rel=0';
+  }
+  ytDock.classList.remove('hidden');
+  const onQuranView = state.activeNav === 'islamic' && state.islamicSubTab === 'quran' && ytSlot;
+  if (onQuranView) {
+    ytDock.classList.remove('yt-pip');
+    ytDock.classList.add('yt-inline');
+    if (ytDock.parentElement !== ytSlot) ytSlot.appendChild(ytDock);
+  } else {
+    ytDock.classList.remove('yt-inline');
+    ytDock.classList.add('yt-pip');
+    if (ytDock.parentElement !== document.body) document.body.appendChild(ytDock);
+  }
+  updateMiniQuranUI();
+}
+
+document.getElementById('ytDockCloseBtn').addEventListener('click', () => {
+  state.quran.showVideo = false;
+  saveState();
+  syncPersistentMediaDocks();
+  if (state.activeNav === 'islamic' && state.islamicSubTab === 'quran') renderApp();
+});
+
+// ==================== EMAIL CROSS-DEVICE SYNC ENGINE ====================
+function updateEmailSyncHeaderUI() {
+  const lbl = document.getElementById('emailSyncBtnLabel');
+  if (!lbl) return;
+  if (state.syncEmail) {
+    const shortEmail = state.syncEmail.split('@')[0].slice(0, 12);
+    lbl.textContent = shortEmail + ' ✓';
+  } else {
+    lbl.textContent = 'Email Sync';
+  }
+}
+
+async function pushCloudSync(silent = false) {
+  const email = (state.syncEmail || '').trim().toLowerCase();
+  if (!email) return;
+  const cfg = state.syncConfig || DEFAULT_SYNC_CONFIG;
+  const statusEl = document.getElementById('emailSyncStatusBox');
+  if (!cfg.url || !cfg.anonKey) {
+    if (statusEl) statusEl.textContent = `Saved locally under ${email}. Add Supabase URL & Key below for multi-device cloud sync.`;
+    return;
+  }
+  try {
+    const endpoint = cfg.url.replace(/\/$/, '') + '/rest/v1/arcana_y4_progress';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': cfg.anonKey,
+        'Authorization': 'Bearer ' + cfg.anonKey,
+        'Prefer': 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({ email, payload: state, updated_at: new Date().toISOString() })
+    });
+    if (res.ok) {
+      state.lastSyncedAt = new Date().toISOString();
+      if (statusEl) statusEl.textContent = `Cloud synced for ${email} ✓ (${new Date().toLocaleTimeString()})`;
+      if (!silent) showToast(`Progress synced to cloud for ${email} ✓`);
+    } else if (!silent) {
+      showToast('Cloud sync failed — check Supabase URL/Key');
+    }
+  } catch (e) {
+    if (!silent) showToast('Offline — saved locally under ' + email);
+  }
+}
+
+async function pullCloudSync() {
+  const email = (document.getElementById('syncEmailInput').value || state.syncEmail || '').trim().toLowerCase();
+  if (!email) { showToast('Enter your email address first'); return; }
+  const cfg = state.syncConfig || DEFAULT_SYNC_CONFIG;
+  if (!cfg.url || !cfg.anonKey) {
+    const localRaw = localStorage.getItem('arcana_y4_s7_email_' + email);
+    if (localRaw) {
+      state = Object.assign(defaultState(), JSON.parse(localRaw));
+      state.syncEmail = email;
+      saveState(); renderApp();
+      showToast(`Loaded local profile for ${email} ✓`);
+    } else {
+      showToast('No cloud backend configured yet — enter Supabase keys or use JSON Backup');
+    }
+    return;
+  }
+  try {
+    const endpoint = cfg.url.replace(/\/$/, '') + `/rest/v1/arcana_y4_progress?email=eq.${encodeURIComponent(email)}&select=payload,updated_at`;
+    const res = await fetch(endpoint, {
+      headers: { 'apikey': cfg.anonKey, 'Authorization': 'Bearer ' + cfg.anonKey }
+    });
+    const rows = res.ok ? await res.json() : [];
+    if (rows && rows.length && rows[0].payload) {
+      const keepCfg = state.syncConfig;
+      state = Object.assign(defaultState(), rows[0].payload);
+      state.syncEmail = email;
+      state.syncConfig = keepCfg;
+      saveState(); renderApp();
+      showToast(`Cloud progress restored for ${email} ✓`);
+    } else {
+      showToast('No cloud backup found for this email yet — pushing current progress.');
+      state.syncEmail = email;
+      saveState();
+      await pushCloudSync(false);
+    }
+  } catch (e) {
+    showToast('Could not reach cloud — check internet or Supabase keys');
+  }
+}
+
+document.getElementById('emailSyncBtn').addEventListener('click', () => {
+  document.getElementById('syncEmailInput').value = state.syncEmail || '';
+  document.getElementById('syncSupaUrlInput').value = (state.syncConfig && state.syncConfig.url) || '';
+  document.getElementById('syncSupaKeyInput').value = (state.syncConfig && state.syncConfig.anonKey) || '';
+  const statusEl = document.getElementById('emailSyncStatusBox');
+  if (statusEl) {
+    statusEl.textContent = state.syncEmail
+      ? `Active email: ${state.syncEmail}${state.syncConfig && state.syncConfig.url ? ' (Cloud Sync ON)' : ' (Local profile active)'}`
+      : 'Not signed in yet — saving locally on this device.';
+  }
+  document.getElementById('emailSyncModal').classList.remove('hidden');
+});
+document.getElementById('closeEmailSyncModal').addEventListener('click', () => document.getElementById('emailSyncModal').classList.add('hidden'));
+document.getElementById('saveEmailSyncBtn').addEventListener('click', async () => {
+  const email = (document.getElementById('syncEmailInput').value || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) { showToast('Please enter a valid email address'); return; }
+  state.syncEmail = email;
+  saveState();
+  updateEmailSyncHeaderUI();
+  await pushCloudSync(false);
+  document.getElementById('emailSyncModal').classList.add('hidden');
+});
+document.getElementById('pullEmailSyncBtn').addEventListener('click', () => pullCloudSync());
+document.getElementById('saveSupaConfigBtn').addEventListener('click', () => {
+  state.syncConfig = {
+    url: (document.getElementById('syncSupaUrlInput').value || '').trim(),
+    anonKey: (document.getElementById('syncSupaKeyInput').value || '').trim()
+  };
+  saveState();
+  showToast('Supabase cloud credentials saved ✓');
+});
+
+// ==================== TELEGRAM TOPIC LINKS MANAGER ====================
+function renderTopicLinksList() {
+  const modId = document.getElementById('topicLinksModFilter').value || 'med2';
+  const q = (document.getElementById('topicLinksSearch').value || '').trim().toLowerCase();
+  const listEl = document.getElementById('topicLinksList');
+  if (!listEl || !MODULES[modId]) return;
+  const rows = MODULES[modId].lectures.filter(l => !q || l.title.toLowerCase().includes(q) || l.id.toLowerCase().includes(q));
+  listEl.innerHTML = rows.map(l => `
+    <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 p-2 rounded-xl border" style="border-color:var(--border);">
+      <div class="text-xs font-bold sm:w-56 shrink-0 truncate" title="${escapeHtml(l.title)}">${l.id} · ${escapeHtml(l.title)}</div>
+      <input type="url" class="topic-link-input flex-1 px-2.5 py-1 rounded-lg border text-xs bg-transparent" data-lecid="${l.id}" value="${escapeHtml((state.topicLinks && state.topicLinks[l.id]) || '')}" placeholder="${DEFAULT_TG_BIG_DATA}" style="border-color:var(--border);" />
+    </div>
+  `).join('');
+}
+function openTopicLinksModal(modId) {
+  const sel = document.getElementById('topicLinksModFilter');
+  if (sel && MODULES[modId]) sel.value = modId;
+  document.getElementById('topicLinksSearch').value = '';
+  renderTopicLinksList();
+  document.getElementById('topicLinksModal').classList.remove('hidden');
+}
+document.getElementById('closeTopicLinksModal').addEventListener('click', () => document.getElementById('topicLinksModal').classList.add('hidden'));
+document.getElementById('topicLinksModFilter').addEventListener('change', renderTopicLinksList);
+document.getElementById('topicLinksSearch').addEventListener('input', renderTopicLinksList);
+document.getElementById('saveTopicLinksBtn').addEventListener('click', () => {
+  document.querySelectorAll('.topic-link-input').forEach(inp => {
+    const val = inp.value.trim();
+    if (val) state.topicLinks[inp.dataset.lecid] = val;
+    else delete state.topicLinks[inp.dataset.lecid];
+  });
+  saveState();
+  document.getElementById('topicLinksModal').classList.add('hidden');
+  showToast('Telegram topic links updated ✓');
+  renderApp();
 });
 
 loadState();
