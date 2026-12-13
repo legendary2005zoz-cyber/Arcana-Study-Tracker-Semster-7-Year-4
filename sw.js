@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arcana-y4-sem7-v3';
+const CACHE_NAME = 'arcana-y4-sem7-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,7 @@ const ASSETS = [
   './apple-touch-icon.png',
   './qbanks/cardio.json',
   './qbanks/endo.json',
-  './qbanks/neuro.json'
+  './qbanks/neuro.json', './qbanks/ai_bank.json'
 ];
 
 self.addEventListener('install', (e) => {
