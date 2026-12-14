@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arcana-y4-sem7-v6';
+const CACHE_NAME = 'arcana-y4-sem7-v10';
 const ASSETS = [
   './',
   './index.html',
