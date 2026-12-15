@@ -699,6 +699,8 @@
       best: best, bestStreak: bestStreak,
       plays: (st.plays || 0) + 1,
       last: run.score,
+      ok: (st.ok || 0) + (run.correct || 0),
+      bad: (st.bad || 0) + Math.max(0, (run.total || 0) - (run.correct || 0)),
       at: Date.now()
     };
     saveStore();
