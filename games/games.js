@@ -38,7 +38,7 @@
   var QB_SUBJECTS = { med2: ['cardio', 'endo', 'neuro'], obs1: ['obs'], peds1: ['peds1', 'peds2'] };
   var AI_MODULE_KEYS = { med2: ['cardio', 'endo', 'neuro'], obs1: ['obs1'], peds1: ['peds1'] };
 
-  var CAP_PER_TOPIC = 16;
+  var CAP_PER_TOPIC = Infinity; // every question in the range is playable
 
   // ---------------- storage ----------------
   var S = loadStore();
@@ -74,10 +74,11 @@
 
   function prefsFor(id) {
     var p = S.prefs[id];
-    if (!p || typeof p !== 'object') p = { module: 'all', from: 0, to: -1 };
+    if (!p || typeof p !== 'object') p = { module: 'all', sel: [] };
     if (!p.module) p.module = 'all';
-    if (typeof p.from !== 'number') p.from = 0;
-    if (typeof p.to !== 'number') p.to = -1;
+    if (!Array.isArray(p.sel)) p.sel = [];
+    // sel = explicit lecture keys. Empty = every lecture in the module.
+    // NONE_KEY (ticked-and-cleared) = nothing selected.
     return p;
   }
 
@@ -127,6 +128,40 @@
     return s.slice(0, n - 1).replace(/[\s,;:.]+$/, '') + '…';
   }
 
+  var SFX = { correct: './audio/games-correct.mp3', wrong: './audio/games-wrong.mp3' };
+  var sfxEls = {};
+
+  function sfxMuted() {
+    if (S.sfxMuted === true) return true;
+    if (typeof window.state !== 'undefined' && window.state && window.state.soundEnabled === false) return true;
+    return false;
+  }
+
+  function playSfx(kind) {
+    if (sfxMuted()) return;
+    var src = SFX[kind];
+    if (!src) return;
+    try {
+      var el = sfxEls[kind];
+      if (!el) {
+        el = new Audio(src);
+        el.preload = 'auto';
+        el.volume = 0.55;
+        sfxEls[kind] = el;
+      }
+      el.currentTime = 0;
+      var pr = el.play();
+      if (pr && pr.catch) pr.catch(function () { });
+    } catch (e) { }
+  }
+
+  function toggleSfx() {
+    S.sfxMuted = !S.sfxMuted;
+    saveStore();
+    render();
+    if (!S.sfxMuted) playSfx('correct');
+  }
+
   function toast(msg) {
     var old = document.querySelector('.g-toast');
     if (old) old.remove();
@@ -144,15 +179,15 @@
   // ---------------- bank loading ----------------
   var bankCache = {};        // url -> parsed json
   var poolCache = {};        // module id -> { items: [], topics: [] }
-  var genCache = { seq: null, cases: null };
+  var genCache = { seq: null, cases: {} };
 
-  function fetchJSON(url) {
+  function fetchJSON(url, keep) {
     if (bankCache[url]) return Promise.resolve(bankCache[url]);
     return fetch(url).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
-      bankCache[url] = j;
+      if (keep) bankCache[url] = j;   // only small generated files stay cached
       return j;
     }).catch(function () { return null; });
   }
@@ -167,7 +202,7 @@
       q: stem,
       o: q.options.map(function (x) { return String(x == null ? '' : x).trim(); }),
       a: q.answer_index,
-      e: trimText(q.explanation || '', 420),
+      e: trimText(q.explanation || '', 230),
       src: 'qb',
       uid: mod + '|' + topicKey + '|' + (q.id || idx)
     };
@@ -187,7 +222,7 @@
       q: stem,
       o: letters.map(function (k) { return String(q.o[k] == null ? '' : q.o[k]).trim(); }),
       a: ai,
-      e: trimText(q.e || '', 420),
+      e: trimText(q.e || '', 230),
       src: 'ai',
       uid: mod + '|' + topicKey + '|ai' + (q.n || idx)
     };
@@ -210,7 +245,7 @@
     mods.forEach(function (m) {
       (QB_SUBJECTS[m] || []).forEach(function (subj) {
         chain = chain.then(function () {
-          return fetchJSON(QB + subj + '.json').then(function (d) {
+          return fetchJSON(QB + subj + '.json', false).then(function (d) {
             if (!d || !Array.isArray(d.chapters)) return;
             d.chapters.forEach(function (ch) {
               var title = String(ch.title || '—').trim();
@@ -228,7 +263,7 @@
     });
 
     chain = chain.then(function () {
-      return fetchJSON(QB + 'ai_bank.json').then(function (bank) {
+      return fetchJSON(QB + 'ai_bank.json', false).then(function (bank) {
         if (!Array.isArray(bank)) return;
         bank.forEach(function (mm) {
           var mid = null;
@@ -258,12 +293,25 @@
   }
 
   function loadGen(kind) {
-    var url = kind === 'seq' ? GEN_SEQ : GEN_CASES;
     if (genCache[kind]) return Promise.resolve(genCache[kind]);
-    return fetchJSON(url).then(function (d) {
-      genCache[kind] = d || { items: [], cases: [] };
-      return genCache[kind];
+    return fetchJSON(GEN_SEQ, true).then(function (d) {
+      genCache.seq = d || { items: [] };
+      return genCache.seq;
     });
+  }
+
+  // cases ship as one file per module so a phone only downloads the one it needs
+  function loadCases(module) {
+    if (genCache.cases[module]) return Promise.resolve(genCache.cases[module]);
+    var mods = module === 'all' ? ['med2', 'obs1', 'peds1'] : [module];
+    return Promise.all(mods.map(function (m) { return fetchJSON('./games/cases-' + m + '.json', true); }))
+      .then(function (list) {
+        var cases = [];
+        list.forEach(function (d) { if (d && d.cases) cases = cases.concat(d.cases); });
+        var out = { v: 1, cases: cases };
+        genCache.cases[module] = out;
+        return out;
+      });
   }
 
   // topics for a given module selection, in bank order
@@ -271,21 +319,31 @@
     return pool.topics.filter(function (t) { return mod === 'all' || t.m === mod; });
   }
 
-  // filter items by the chosen topic range
-  function inRange(topics, prefs) {
-    var from = Math.max(0, Math.min(prefs.from, topics.length - 1));
-    var to = prefs.to < 0 ? topics.length - 1 : Math.max(from, Math.min(prefs.to, topics.length - 1));
-    var keys = {};
-    for (var i = from; i <= to; i++) keys[topics[i].key] = 1;
-    return { keys: keys, from: from, to: to };
+  // ticked lectures -> lookup of keys; null means "every lecture in the module"
+  var NONE_KEY = '__none__';
+  function selSet(prefs) {
+    if (!prefs.sel || !prefs.sel.length) return null;
+    var m = {};
+    prefs.sel.forEach(function (k) { m[k] = 1; });
+    return m;
+  }
+  function pickedTopics(topics, prefs) {
+    var want = selSet(prefs);
+    if (!want) return topics.slice();
+    return topics.filter(function (t) { return want[t.key]; });
+  }
+  function allTicked(prefs, topics) {
+    return !selSet(prefs) || pickedTopics(topics, prefs).length >= topics.length;
   }
 
   function poolFor(pool, prefs) {
     var topics = topicsFor(pool, prefs.module);
-    if (!topics.length) return { items: [], topics: topics, range: null };
-    var r = inRange(topics, prefs);
-    var items = pool.items.filter(function (it) { return r.keys[it.tk]; });
-    return { items: items, topics: topics, range: r };
+    if (!topics.length) return { items: [], topics: topics, picked: [] };
+    var picked = pickedTopics(topics, prefs);
+    var keys = {};
+    picked.forEach(function (t) { keys[t.key] = 1; });
+    var items = pool.items.filter(function (it) { return keys[it.tk]; });
+    return { items: items, topics: topics, picked: picked };
   }
 
   // ---------------- text helpers for games 5 & 6 ----------------
@@ -431,22 +489,36 @@
       '<h2>🎮 ألعاب أركانا</h2>' +
       '<p>٩ ألعاب على أسئلة بنكك أنت — من الـQ-Bank والـAI Bank.<br>اختار المادة ونطاق المحاضرات والعب، ونتايجك بتتحفظ على جهازك.</p>' +
       '<div class="g-pill">أحسن نتيجة وأطول كومبو لكل لعبة بيتحفظوا لوحدهم</div>' +
+      '<div style="margin-top:10px"><button class="g-chip' + (S.sfxMuted ? '' : ' on') + '" data-sfx="1">' +
+      (S.sfxMuted ? '🔇 صوت الإجابات مقفول' : '🔊 صوت الإجابات شغال') + '</button></div>' +
       '</div>' +
       '<div class="g-grid">' + cards + '</div>' +
       '</div>';
   }
 
+  function genTopics(data, module) {
+    var items = (data && (data.items || data.cases)) || [];
+    var seen = {}, out = [];
+    items.forEach(function (it) {
+      if (module !== 'all' && it.m !== module) return;
+      var k = it.m + '|' + it.t;
+      if (!seen[k]) { seen[k] = 1; out.push({ key: k, m: it.m, title: it.t }); }
+    });
+    return out;
+  }
+
+  function genRangeKeys(data, prefs) {
+    var topics = genTopics(data, prefs.module);
+    if (!topics.length) return null;
+    var want = selSet(prefs);
+    if (!want) return null; // nothing ticked -> whole module
+    var keys = {};
+    topics.forEach(function (t) { if (want[t.key]) keys[t.key] = 1; });
+    return keys;
+  }
+
   function setupTopics() {
-    if (view.genData) {
-      var items = view.genData.items || view.genData.cases || [];
-      var seen = {}, out = [];
-      items.forEach(function (it) {
-        if (view.prefs.module !== 'all' && it.m !== view.prefs.module) return;
-        var k = it.m + '|' + it.t;
-        if (!seen[k]) { seen[k] = 1; out.push({ key: k, m: it.m, title: it.t }); }
-      });
-      return out;
-    }
+    if (view.genData) return genTopics(view.genData, view.prefs.module);
     if (view.pool) return topicsFor(view.pool, view.prefs.module);
     return [];
   }
@@ -458,29 +530,34 @@
     var loading = g.gen ? !view.genData : !view.pool;
 
     var modChips = MODULES.map(function (m) {
-      return '<button class="g-chip' + (prefs.module === m.id ? ' on' : '') + '" data-mod="' + m.id + '">' + esc(m.ar) + '</button>';
+      return '<button class="g-chip' + (prefs.module === m.id ? ' on' : '') + '" data-gmod="' + m.id + '">' + esc(m.ar) + '</button>';
     }).join('');
 
     var topics = setupTopics();
-    if (prefs.to < 0 || prefs.to >= topics.length) prefs.to = topics.length - 1;
-    if (prefs.from > prefs.to) prefs.from = 0;
-
-    var fromSel = topics.map(function (t, i) {
-      return '<option value="' + i + '"' + (i === prefs.from ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(trimText(t.title, 42)) + '</option>';
+    var want = selSet(prefs);
+    var rows = topics.map(function (t) {
+      var on = !want || !!want[t.key];
+      return '<label class="g-lec' + (on ? ' on' : '') + '" data-lecrow="1">' +
+        '<input type="checkbox" data-lec="' + esc(t.key) + '"' + (on ? ' checked' : '') + '>' +
+        '<span class="g-lec-t">' + esc(t.title) + '</span></label>';
     }).join('');
-    var toSel = topics.map(function (t, i) {
-      return '<option value="' + i + '"' + (i === prefs.to ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(trimText(t.title, 42)) + '</option>';
-    }).join('');
+    var ticked = pickedTopics(topics, prefs).length;
 
-    var count = '';
-    if (!loading) {
-      var n = availableCount();
-      count = '<div class="g-note">في النطاق اللي مختاره: <b>' + n + '</b> ' +
-        (g.gen ? 'سلسلة/حالة جاهزة' : 'سؤال') + ' من ' + topics.length + ' محاضرة.</div>';
-      if (n < 3 && g.gen) {
-        count += '<div class="g-note" style="border-color:#A855F7">اللعبة دي متولّدة من شرح البنك، فالنطاق ده مفيهوش شرح كفاية. جرّب «كل المواد» أو وسّع نطاق المحاضرات.</div>';
-      }
-    }
+    var picker = !loading && topics.length
+      ? '<span class="g-label">المحاضرات — علّم اللي عايز تلعب منه</span>' +
+        '<div class="g-pick">' +
+        '<input id="gLecSearch" class="g-search" type="text" placeholder="ابحث عن محاضرة…" autocomplete="off" spellcheck="false">' +
+        '<div class="g-pick-tools">' +
+        '<button class="g-mini" data-selall="1">تحديد الكل</button>' +
+        '<button class="g-mini" data-selclr="1">مسح</button>' +
+        '<span class="g-pick-n" id="gPickN">' + ticked + ' / ' + topics.length + ' محاضرة</span>' +
+        '</div>' +
+        '<div class="g-lec-list" id="gLecList">' + rows +
+        '<div class="g-lec-none" id="gLecNone" style="display:none">مفيش محاضرة بالاسم ده.</div></div>' +
+        '</div>'
+      : '';
+
+    var count = loading ? '' : '<div id="gCountBox">' + countNoteHTML() + '</div>';
 
     var genNote = g.gen
       ? '<div class="g-note">اللعبة دي مش موجودة في بنك الـMCQ، فاتولّدت من جُمل الشرح اللي في AI Bank نفسه — مفيش أي معلومة من بره بنكك.</div>'
@@ -492,22 +569,39 @@
       '<button class="g-x" data-home="1" title="رجوع">✕</button>' +
       '<div class="g-hd"><div class="t">' + g.icon + ' ' + esc(g.ar) + '</div><div class="s">' + esc(g.desc) + '</div></div>' +
       '</div>' +
-      '<div class="g-panel">' +
+      '<div class="g-panel g-light">' +
       '<h3>' + esc(g.ar) + '</h3>' +
       '<p class="sub">' + esc(g.desc) + '</p>' +
       '<span class="g-label">المادة</span>' +
       '<div class="g-chips">' + modChips + '</div>' +
       (loading
         ? '<div class="g-loading"><div class="spin"></div>بنجهّز الأسئلة…</div>'
-        : '<span class="g-label">نطاق المحاضرات — من</span>' +
-          '<select class="g-sel" data-from="1">' + fromSel + '</select>' +
-          '<span class="g-label">لحد</span>' +
-          '<select class="g-sel" data-to="1">' + toSel + '</select>' +
-          count) +
+        : picker + count) +
       genNote +
       '<button class="g-next" data-start="1" ' + (loading ? 'disabled' : '') + ' style="margin-top:16px">يلا نبدأ</button>' +
       '</div>' +
       '</div>';
+  }
+
+  function countNoteHTML() {
+    var g = gameById(view.game);
+    if (!g) return '';
+    var topics = setupTopics();
+    if (!topics.length) return '';
+    var prefs = view.prefs;
+    var ticked = pickedTopics(topics, prefs).length;
+    var n = availableCount();
+    var unit = g.gen ? 'سلسلة/حالة جاهزة' : 'سؤال';
+    var head = allTicked(prefs, topics)
+      ? 'في كل محاضرات المادة (' + topics.length + '): '
+      : 'في الـ' + ticked + ' محاضرة اللي معلّمها: ';
+    var html = '<div class="g-note">' + head + '<b>' + n + '</b> ' + unit + '.</div>';
+    if (!n) {
+      html += '<div class="g-note" style="border-color:#A855F7">مفيش حاجة في الاختيار ده. علّم محاضرات تانية أو دوس «تحديد الكل».</div>';
+    } else if (n < 3 && g.gen) {
+      html += '<div class="g-note" style="border-color:#A855F7">اللعبة دي متولّدة من شرح البنك، والاختيار ده مفيهوش شرح كفاية. علّم محاضرات أكتر أو جرّب «كل المواد».</div>';
+    }
+    return html;
   }
 
   function availableCount() {
@@ -516,10 +610,10 @@
     if (g.gen) {
       var data = view.genData || {};
       var arr = g.id === 'case' ? (data.cases || []) : (data.items || []);
+      var keys = genRangeKeys(data, prefs);
       return arr.filter(function (it) {
         if (prefs.module !== 'all' && it.m !== prefs.module) return false;
-        return true;
-      }).filter(function (it) {
+        if (keys && !keys[it.m + '|' + it.t]) return false;
         if (g.id === 'case') return true;
         return g.id === 'struct' ? it.k === 'structure' : it.k === 'pathway';
       }).length;
@@ -579,6 +673,7 @@
   }
 
   function addCorrect(points) {
+    playSfx('correct');
     run.score += points;
     run.streak += 1;
     run.correct += 1;
@@ -588,6 +683,7 @@
   }
 
   function addWrong(mistake) {
+    playSfx('wrong');
     run.streak = 0;
     run.total += 1;
     if (mistake) run.mistakes.push(mistake);
@@ -669,13 +765,16 @@
       });
     });
 
-    root.querySelectorAll('[data-mod]').forEach(function (b) {
+    root.querySelectorAll('[data-sfx]').forEach(function (b) {
+      b.addEventListener('click', toggleSfx);
+    });
+
+    root.querySelectorAll('[data-gmod]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var id = b.getAttribute('data-mod');
+        var id = b.getAttribute('data-gmod');
         var prefs = view.prefs;
         prefs.module = id;
-        prefs.from = 0;
-        prefs.to = -1;
+        prefs.sel = [];           // new module starts with every lecture ticked
         S.prefs[view.game] = prefs;
         saveStore();
         view.pool = null; view.genData = null;
@@ -684,21 +783,88 @@
       });
     });
 
-    var fromSel = root.querySelector('[data-from]');
-    if (fromSel) fromSel.addEventListener('change', function () {
-      var prefs = view.prefs;
-      prefs.from = Number(fromSel.value);
-      if (prefs.to < prefs.from) prefs.to = prefs.from;
-      S.prefs[view.game] = prefs; saveStore();
-      render();
+    var lecSearch = root.querySelector('#gLecSearch');
+    if (lecSearch) lecSearch.addEventListener('input', function () {
+      var q = lecSearch.value.trim().toLowerCase();
+      var shown = 0;
+      root.querySelectorAll('[data-lecrow]').forEach(function (row) {
+        var t = (row.textContent || '').toLowerCase();
+        var hit = !q || t.indexOf(q) !== -1;
+        row.style.display = hit ? '' : 'none';
+        if (hit) shown++;
+      });
+      var none = root.querySelector('#gLecNone');
+      if (none) none.style.display = shown ? 'none' : '';
     });
-    var toSel = root.querySelector('[data-to]');
-    if (toSel) toSel.addEventListener('change', function () {
+
+    function refreshPick() {
       var prefs = view.prefs;
-      prefs.to = Number(toSel.value);
-      if (prefs.from > prefs.to) prefs.from = prefs.to;
-      S.prefs[view.game] = prefs; saveStore();
-      render();
+      S.prefs[view.game] = prefs;
+      saveStore();
+      var topics = setupTopics();
+      var ticked = pickedTopics(topics, prefs).length;
+      var pn = root.querySelector('#gPickN');
+      if (pn) pn.textContent = ticked + ' / ' + topics.length + ' محاضرة';
+      var box = root.querySelector('#gCountBox');
+      if (box) box.innerHTML = countNoteHTML();
+      var startBtn = root.querySelector('[data-start]');
+      if (startBtn) startBtn.disabled = availableCount() < 1;
+    }
+
+    function visibleKeys() {
+      var out = [];
+      root.querySelectorAll('[data-lecrow]').forEach(function (row) {
+        if (row.style.display === 'none') return;
+        var cb = row.querySelector('[data-lec]');
+        if (cb) out.push(cb.getAttribute('data-lec'));
+      });
+      return out;
+    }
+
+    root.querySelectorAll('[data-lec]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var key = cb.getAttribute('data-lec');
+        var prefs = view.prefs;
+        var topics = setupTopics();
+        if (!selSet(prefs)) prefs.sel = topics.map(function (t) { return t.key; });
+        prefs.sel = prefs.sel.filter(function (k) { return k !== NONE_KEY; });
+        if (cb.checked) { if (prefs.sel.indexOf(key) === -1) prefs.sel.push(key); }
+        else prefs.sel = prefs.sel.filter(function (k) { return k !== key; });
+        if (!prefs.sel.length) prefs.sel = [NONE_KEY];
+        if (prefs.sel.length >= topics.length && topics.length) prefs.sel = [];
+        cb.parentNode.classList.toggle('on', cb.checked);
+        refreshPick();
+      });
+    });
+
+    var selAll = root.querySelector('[data-selall]');
+    if (selAll) selAll.addEventListener('click', function () {
+      var prefs = view.prefs;
+      var keys = visibleKeys();
+      var cur = prefs.sel.filter(function (k) { return k !== NONE_KEY; });
+      keys.forEach(function (k) { if (cur.indexOf(k) === -1) cur.push(k); });
+      prefs.sel = cur.length >= setupTopics().length ? [] : cur;
+      S.prefs[view.game] = prefs;
+      root.querySelectorAll('[data-lecrow]').forEach(function (row) {
+        var cb = row.querySelector('[data-lec]');
+        if (!cb) return;
+        cb.checked = true;
+        row.classList.add('on');
+      });
+      refreshPick();
+    });
+
+    var selClr = root.querySelector('[data-selclr]');
+    if (selClr) selClr.addEventListener('click', function () {
+      var prefs = view.prefs;
+      prefs.sel = [NONE_KEY];
+      S.prefs[view.game] = prefs;
+      root.querySelectorAll('[data-lecrow]').forEach(function (row) {
+        var cb = row.querySelector('[data-lec]');
+        if (cb) cb.checked = false;
+        row.classList.remove('on');
+      });
+      refreshPick();
     });
 
     root.querySelectorAll('[data-start]').forEach(function (b) {
@@ -734,7 +900,8 @@
     if (!g) return;
     var prefs = view.prefs || prefsFor(gameId);
     if (g.gen) {
-      loadGen(g.id === 'case' ? 'cases' : 'seq').then(function (d) {
+      var p2 = g.id === 'case' ? loadCases(prefs.module) : loadGen('seq');
+      p2.then(function (d) {
         if (view.name !== 'setup' || view.game !== gameId) return;
         view.genData = d;
         render();
@@ -770,8 +937,10 @@
     var data = view.genData || {};
     var arr = g.id === 'case' ? (data.cases || []) : (data.items || []);
     var want = g.id === 'struct' ? 'structure' : 'pathway';
+    var keys = genRangeKeys(data, run.prefs);
     return arr.filter(function (it) {
       if (run.module !== 'all' && it.m !== run.module) return false;
+      if (keys && !keys[it.m + '|' + it.t]) return false;
       if (g.id === 'case') return true;
       return it.k === want;
     });

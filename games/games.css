@@ -270,6 +270,99 @@
   background: linear-gradient(120deg, #FFE2A8, var(--g-gold));
 }
 
+/* ---------- lecture picker (same shapes as the tracker filter) ---------- */
+#pane-games .g-pick { margin-top: 2px; }
+#pane-games .g-search {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--g-ink);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  padding: 11px 12px;
+}
+#pane-games .g-search::placeholder { color: rgba(255, 255, 255, 0.45); }
+#pane-games .g-pick-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 8px 0 7px;
+}
+#pane-games .g-mini {
+  appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 7px 11px;
+  border-radius: 10px;
+  color: var(--g-gold);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  background: rgba(212, 175, 55, 0.10);
+}
+#pane-games .g-mini:active { transform: scale(0.97); }
+#pane-games .g-pick-n {
+  margin-inline-start: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--g-ink-dim);
+  white-space: nowrap;
+}
+#pane-games .g-lec-list {
+  max-height: 220px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.16);
+  padding: 4px;
+}
+#pane-games .g-lec {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 9px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--g-ink-dim);
+}
+#pane-games .g-lec + .g-lec { border-top: 1px solid rgba(255, 255, 255, 0.06); }
+#pane-games .g-lec.on { color: var(--g-ink); background: rgba(212, 175, 55, 0.08); }
+#pane-games .g-lec input {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  border-radius: 5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+}
+#pane-games .g-lec input:checked {
+  background: linear-gradient(120deg, #FFE2A8, var(--g-gold));
+  border-color: transparent;
+}
+#pane-games .g-lec input:checked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: no-repeat center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232B0F44' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+#pane-games .g-lec-t { flex: 1 1 auto; }
+#pane-games .g-lec-none {
+  padding: 14px 10px;
+  font-size: 12px;
+  color: var(--g-ink-dim);
+  text-align: center;
+}
+
 #pane-games select.g-sel {
   width: 100%;
   font-family: inherit;
@@ -801,4 +894,88 @@
 }
 @media (min-width: 1024px) {
   #pane-games .g-shell { padding: 30px 30px 38px; }
+}
+
+/* ---------- setup sheet in the tracker's own light-card styling ----------
+   Only the setup panel carries .g-light; the hero, cards and play screens
+   stay on the purple theme. Every colour below is a site variable so the
+   card follows the tracker through light and dark mode. */
+#pane-games .g-panel.g-light {
+  --g-ink: var(--text);
+  --g-ink-dim: var(--muted);
+  --g-gold: var(--arcana);
+  --g-gold-deep: var(--arcana);
+  --g-gold-soft: rgba(99, 61, 139, 0.10);
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(30, 27, 46, 0.04);
+}
+#pane-games .g-panel.g-light h3 { color: var(--text); }
+#pane-games .g-panel.g-light .sub { color: var(--muted); }
+#pane-games .g-panel.g-light .g-label { color: var(--muted); }
+
+#pane-games .g-light .g-chip {
+  color: var(--text);
+  border: 1px solid var(--border);
+  background: transparent;
+}
+#pane-games .g-light .g-chip.on {
+  color: #FFFFFF;
+  border-color: var(--arcana);
+  background: var(--arcana);
+}
+
+#pane-games .g-light .g-search {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--border);
+}
+#pane-games .g-light .g-search::placeholder { color: var(--muted); }
+
+#pane-games .g-light .g-mini {
+  color: var(--arcana);
+  border: 1px solid var(--border);
+  background: transparent;
+}
+#pane-games .g-light .g-pick-n { color: var(--muted); }
+
+#pane-games .g-light .g-lec-list {
+  border: 1px solid var(--border);
+  background: transparent;
+}
+#pane-games .g-light .g-lec { color: var(--text); }
+#pane-games .g-light .g-lec + .g-lec { border-top: 1px solid var(--border); }
+#pane-games .g-light .g-lec.on { background: rgba(99, 61, 139, 0.07); }
+#pane-games .g-light .g-lec input { border: 1.5px solid var(--border); }
+#pane-games .g-light .g-lec input:checked {
+  background: var(--arcana);
+  border-color: var(--arcana);
+}
+#pane-games .g-light .g-lec input:checked::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+#pane-games .g-light .g-lec-none { color: var(--muted); }
+
+#pane-games .g-light .g-note {
+  color: var(--muted);
+  border-right: 3px solid var(--arcana);
+}
+#pane-games .g-light .g-note b { color: var(--text); }
+
+html.dark #pane-games .g-light .g-mini { color: #C9B3EE; }
+html.dark #pane-games .g-light .g-note { border-right-color: #9B7BC7; }
+html.dark #pane-games .g-light .g-lec.on { background: rgba(155, 123, 199, 0.16); }
+
+#pane-games .g-light .g-next {
+  color: #FFFFFF;
+  background: var(--arcana);
+  box-shadow: 0 6px 16px rgba(99, 61, 139, 0.24);
+}
+#pane-games .g-light .g-next[disabled] {
+  color: var(--muted);
+  background: var(--border);
+  box-shadow: none;
+  cursor: not-allowed;
 }
