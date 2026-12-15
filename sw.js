@@ -1,10 +1,11 @@
-const CACHE_NAME = 'arcana-y4-sem7-v14';
+const CACHE_NAME = 'arcana-y4-sem7-v17';
 const ASSETS = [
   './', './index.html', './manifest.json', './icon-192.png',
   './icon-512.png', './apple-touch-icon.png', './qbanks/cardio.json', './qbanks/endo.json',
   './qbanks/neuro.json', './qbanks/obs.json', './qbanks/peds1.json', './qbanks/peds2.json',
   './qbanks/ai_bank.json', './games/games.css', './games/games.js', './games/gen-seq.json',
-  './games/gen-cases.json', './images/logo.jpg', './images/games/game-match.webp','./images/games/game-memory.webp','./images/games/game-truefalse.webp','./images/games/game-falling.webp','./images/games/game-guess-lecture.webp','./images/games/game-missing-word.webp','./images/games/game-order-structure.webp','./images/games/game-order-steps.webp','./images/games/game-build-case.webp', './images/osce-02.jpg', './images/osce-03.jpg',
+  './games/cases-med2.json', './games/cases-obs1.json', './games/cases-peds1.json',
+  './audio/games-correct.mp3', './audio/games-wrong.mp3', './images/logo.jpg', './images/games/game-match.webp','./images/games/game-memory.webp','./images/games/game-truefalse.webp','./images/games/game-falling.webp','./images/games/game-guess-lecture.webp','./images/games/game-missing-word.webp','./images/games/game-order-structure.webp','./images/games/game-order-steps.webp','./images/games/game-build-case.webp', './images/osce-02.jpg', './images/osce-03.jpg',
   './images/osce-04.jpg', './images/osce-05.jpg', './images/osce-06.jpg', './images/osce-07.jpg',
   './images/osce-08.jpg', './images/osce-09.jpg', './images/osce-10.jpg', './images/osce-11.jpg',
   './images/osce-12.jpg', './images/osce-13.jpg', './images/osce-14.jpg', './images/osce-15.jpg',
