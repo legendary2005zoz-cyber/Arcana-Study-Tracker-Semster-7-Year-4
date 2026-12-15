@@ -231,6 +231,28 @@
       .lec-ctl { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 9px; font-weight: 700; color: var(--muted); }
       #lecSearchInput, #lecBranchSelect, #lecStatusSelect { width: 100%; min-width: 0; }
     }
+    /* timer XP reward pop */
+    #pomoCard { position: relative; }
+    .arc-xp-pop {
+      position: absolute; left: 50%; top: -54px;
+      transform: translate(-50%, 0) scale(.6);
+      padding: 7px 18px; border-radius: 999px;
+      background: linear-gradient(135deg, #FFE2A8, var(--gold) 55%, #D9A441);
+      color: #2B0F44; font-weight: 900; font-size: 26px; letter-spacing: .5px;
+      box-shadow: 0 10px 24px rgba(194,155,82,.45), 0 0 0 3px rgba(255,255,255,.35);
+      pointer-events: none; opacity: 0; z-index: 5; white-space: nowrap;
+      animation: arcXpPop 1.6s cubic-bezier(.2,.9,.25,1) forwards;
+    }
+    @keyframes arcXpPop {
+      0%   { opacity: 0; transform: translate(-50%, 10px) scale(.55); }
+      18%  { opacity: 1; transform: translate(-50%, -2px) scale(1.14); }
+      38%  { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+      76%  { opacity: 1; transform: translate(-50%, -20px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -34px) scale(.96); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .arc-xp-pop { animation-duration: .9s; }
+    }
     .tg-link-pill:hover { background: #0284C7; color: #fff; }
 
     /* ================= ARCANA HERO: POSTER + FAVOURITE MUSIC ================= */
@@ -734,6 +756,11 @@ const EGYPTIAN_DANGER = [
 const EGYPTIAN_TIMER_DONE = [
   { key:'eg_timer_done_m', text:'🎉 عاش يا دكتور! التايمر خلّص والجلسة دي اتحسبتلك يا بطل، خد بريك خفيف وارجع كمل بقوة!' },
   { key:'eg_timer_done_f', text:'🎉 برافو عليك يا دكتور! الوقت خلص وعملت شغل جامد أوي، استريح شوية وارجع تاني بكل نشاط!' }
+];
+
+// Break finished: a different line from the study one - the break is over, so back to work.
+const EGYPTIAN_BREAK_DONE = [
+  { key:'eg_boost_3', text:'☕ البريك خلّص! ما تقفش دلوقتي يا دكتور، إنت قدها وقدود، استعن بالله وكمّل!' }
 ];
 
 // AI Bank is loaded on demand from ./qbanks/ai_bank.json (see ensureAiBankLoaded).
@@ -1690,6 +1717,14 @@ function playTimerDoneVoice() {
   playAudioKey(item.key);
   showToast(item.text);
 }
+
+function playBreakDoneVoice() {
+  // Its own line: the break is over, so this one sends him back to studying.
+  // Audio only - the break branch shows one toast that matches it.
+  const item = EGYPTIAN_BREAK_DONE[0];
+  playAudioKey(item.key);
+  return item.text;
+}
 function playMotivationalBoost(preferOsce = false, forcedMode = null) {
   const mode = forcedMode || state.boostMode || 'mixed';
   let item;
@@ -1772,6 +1807,26 @@ function computeStreak() {
   return streak;
 }
 
+function getStudyMinutes() {
+  // 1 XP per study minute. Old saves have no studyMinutes: their sessions count as 25 min each,
+  // so nobody's XP drops when this lands. The fallback is computed, never written, until the
+  // next finished session folds it in.
+  if (typeof state.studyMinutes === 'number' && !Number.isNaN(state.studyMinutes)) return state.studyMinutes;
+  return (state.focusSessions || 0) * 25;
+}
+
+function creditStudySession(totalSec) {
+  // A finished study/OSCE session: add its own length in minutes and pay 1 XP per minute.
+  const mins = Math.max(1, Math.round((totalSec || 0) / 60));
+  const base = getStudyMinutes();              // migrate old saves before touching anything
+  state.focusSessions = (state.focusSessions || 0) + 1;
+  state.studyMinutes = base + mins;
+  recordStudyDay(); saveState(); checkLevelUp();
+  showTimerXpReward(mins);
+  refreshRpgBarInPlace();
+  return mins;
+}
+
 function getGamesXp() {
   // Derived from the games store (arcana_games_v1), never a running counter:
   // each finished round adds its correct/wrong totals once, so a reload cannot double count.
@@ -1790,7 +1845,7 @@ function getGamesXp() {
 }
 
 function computeRpgStats() {
-  let xp = (state.focusSessions || 0) * 25;
+  let xp = getStudyMinutes();   // 1 XP per study minute (old saves: 25 per session)
   xp += Object.keys(state.qbankAnswers || {}).length * 5;
   Object.values(state.lectures).forEach(st => {
     if (st.w) xp += 20;
@@ -1826,6 +1881,34 @@ function computeRpgStats() {
   const span = next ? (next.xp - cur.xp) : 1;
   const pct = next ? Math.min(100, Math.round(((xp - cur.xp) / span) * 100)) : 100;
   return { xp, cur, next, pct };
+}
+
+function refreshRpgBarInPlace() {
+  // Update the RPG banner in place: no re-render, so the page never jumps.
+  const rpg = computeRpgStats();
+  const lv = document.getElementById('rpgLevelTxt');
+  if (lv) lv.textContent = `Lv.${rpg.cur.lvl} · ${rpg.cur.en}`;
+  const ar = document.getElementById('rpgLevelAr');
+  if (ar) ar.textContent = rpg.cur.ar;
+  const ic = document.getElementById('rpgLevelIcon');
+  if (ic) ic.textContent = rpg.cur.icon;
+  const fill = document.getElementById('rpgBarFill');
+  if (fill) fill.style.width = rpg.pct + '%';
+  const xp = document.getElementById('rpgXpTxt');
+  if (xp) xp.textContent = `${rpg.xp} ${rpg.next ? '/ ' + rpg.next.xp : ''} XP`;
+}
+
+function showTimerXpReward(points) {
+  // Short "+25 XP" pop right on the timer card, then it fades away.
+  const card = document.getElementById('pomoClockWrap') || document.getElementById('pomoCard');
+  if (!card || !points) return;
+  const old = card.querySelector('.arc-xp-pop');
+  if (old) old.remove();
+  const el = document.createElement('div');
+  el.className = 'arc-xp-pop';
+  el.textContent = '+' + points + ' XP';
+  card.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 1700);
 }
 
 function checkLevelUp() {
@@ -2167,18 +2250,18 @@ function renderDashboard() {
       return `
       <div class="card p-4 mb-4 flex flex-wrap items-center justify-between gap-4" style="background: linear-gradient(135deg, rgba(99,61,139,0.10), rgba(194,155,82,0.12)); border-color: rgba(194,155,82,0.45);">
         <div class="flex items-center gap-3.5 min-w-[240px] flex-1">
-          <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow-sm text-white" style="background: linear-gradient(135deg, var(--arcana), #8B5CF6); border: 2px solid var(--gold);">${rpg.cur.icon}</div>
+          <div id="rpgLevelIcon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow-sm text-white" style="background: linear-gradient(135deg, var(--arcana), #8B5CF6); border: 2px solid var(--gold);">${rpg.cur.icon}</div>
           <div class="flex-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="font-extrabold text-sm sm:text-base" style="color:var(--arcana);">Lv.${rpg.cur.lvl} · ${rpg.cur.en}</span>
-              <span class="font-arabic text-xs font-bold px-2 py-0.5 rounded-full" style="background:rgba(194,155,82,0.2); color:#9A732E;">${rpg.cur.ar}</span>
+              <span id="rpgLevelTxt" class="font-extrabold text-sm sm:text-base" style="color:var(--arcana);">Lv.${rpg.cur.lvl} · ${rpg.cur.en}</span>
+              <span id="rpgLevelAr" class="font-arabic text-xs font-bold px-2 py-0.5 rounded-full" style="background:rgba(194,155,82,0.2); color:#9A732E;">${rpg.cur.ar}</span>
               <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:rgba(234,88,12,0.15); color:#C2410C;">🔥 ${streak}-day streak</span>
             </div>
             <div class="flex items-center gap-2 mt-1.5">
               <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-                <div class="h-full rounded-full transition-all" style="width:${rpg.pct}%; background: linear-gradient(90deg, var(--arcana), var(--gold));"></div>
+                <div id="rpgBarFill" class="h-full rounded-full transition-all" style="width:${rpg.pct}%; background: linear-gradient(90deg, var(--arcana), var(--gold));"></div>
               </div>
-              <span class="text-xs font-bold whitespace-nowrap" style="color:var(--muted);">${rpg.xp} ${rpg.next ? '/ ' + rpg.next.xp : ''} XP</span>
+              <span id="rpgXpTxt" class="text-xs font-bold whitespace-nowrap" style="color:var(--muted);">${rpg.xp} ${rpg.next ? '/ ' + rpg.next.xp : ''} XP</span>
             </div>
           </div>
         </div>
@@ -2322,7 +2405,7 @@ function renderDashboard() {
       </div>
 
       <!-- POMODORO & OSCE STATION TIMER -->
-      <div class="card p-4 flex flex-col justify-between">
+      <div id="pomoCard" class="card p-4 flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
             <h3 class="font-bold text-sm flex items-center gap-1.5"><i data-lucide="timer" class="w-4 h-4" style="color:var(--arcana);"></i> ${pomo.kind === 'osce' ? 'OSCE Station Timer' : (pomo.kind === 'break' ? 'Break Timer' : 'Study Focus Timer')}</h3>
@@ -2368,7 +2451,7 @@ function renderDashboard() {
           </div>
         </div>
 
-        <div class="text-center my-2">
+        <div id="pomoClockWrap" class="text-center my-2" style="position:relative;">
           <div id="pomoDisplay" class="text-5xl font-extrabold tracking-tight" style="color:${pomo.kind==='osce'?'var(--med2)':(pomo.kind==='break'?'var(--islamic)':'var(--arcana)')};">${pomoMin}:${pomoSec}</div>
           <div class="text-xs mt-1" style="color:var(--muted);">${pomo.kind === 'osce' ? '1-min bell + Egyptian voice when done' : `🔄 Auto-Loop: Study ${Math.round((pomo.studySec||1500)/60)}m ↔ Break ${Math.round((pomo.breakSec||300)/60)}m · Random Egyptian voice`}</div>
         </div>
@@ -2544,8 +2627,7 @@ function stepPomoTick() {
     pomo.warned1m = false;
     pomo.lastMinWarn = null;
     if (pomo.kind === 'pomo') {
-      state.focusSessions = (state.focusSessions || 0) + 1;
-      recordStudyDay(); saveState(); checkLevelUp();
+      creditStudySession(pomo.total);   // +1 XP per study minute, pop on the timer, bar moves in place
       playTimerDoneVoice();
       sendWebNotification('☕ Study Session Complete!', 'Break timer started automatically.', 'pomo-done');
       pomo.kind = 'break';
@@ -2553,25 +2635,25 @@ function stepPomoTick() {
       pomo.left = pomo.total;
       pomo.endAt = Date.now() + pomo.left * 1000;
       showToast(`☕ وقت البريك بدأ تلقائياً (${Math.round(pomo.total/60)} دقيقة)!`);
-      if (state.activeNav === 'dashboard') renderApp();
-      else updatePomoDisplay();
+      updatePomoDisplay();
+      // let the +25 XP finish playing before the card catches up with the break timer
+      if (state.activeNav === 'dashboard') setTimeout(() => { if (state.activeNav === 'dashboard') renderApp(); }, 1500);
       return;
     } else if (pomo.kind === 'break') {
-      playTimerDoneVoice();
+      playBreakDoneVoice();
       sendWebNotification('🔥 Break Finished!', 'New study session started automatically.', 'break-done');
       pomo.kind = 'pomo';
       pomo.total = pomo.studySec || 25 * 60;
       pomo.left = pomo.total;
       pomo.endAt = Date.now() + pomo.left * 1000;
-      showToast(`🔥 البريك خلّص! جولة المذاكرة الجديدة بدأت تلقائياً (${Math.round(pomo.total/60)} دقيقة)!`);
+      showToast(`☕ البريك خلّص! ما تقفش دلوقتي يا دكتور، إنت قدها وقدود — جولة مذاكرة جديدة بدأت (${Math.round(pomo.total/60)} دقيقة)!`);
       if (state.activeNav === 'dashboard') renderApp();
       else updatePomoDisplay();
       return;
     } else {
       stopPomo();
       pomo.left = pomo.total;
-      state.focusSessions = (state.focusSessions || 0) + 1;
-      recordStudyDay(); saveState(); checkLevelUp();
+      creditStudySession(pomo.total);
       playOsceChangeSound();
     }
   }
