@@ -82,6 +82,7 @@
     .nav-btn.active[data-nav="obs1"] { background: var(--obs1); }
     .nav-btn.active[data-nav="peds1"] { background: var(--peds1); }
     .nav-btn.active[data-nav="islamic"] { background: var(--islamic); }
+    .nav-btn.active[data-nav="games"] { background: linear-gradient(120deg, #6D28D9, #4C1D95); box-shadow: 0 3px 10px rgba(109,40,217,0.35); }
 
     .subtab-btn {
       padding: 7px 14px;
@@ -200,6 +201,14 @@
       transition: all .15s; white-space: nowrap;
     }
     .dark .tg-link-pill { color: #38BDF8; background: rgba(56,189,248,0.14); }
+    /* Per-ayah Quran player (v13) */
+    .ayah { cursor: pointer; border-radius: 9px; padding: 1px 3px; transition: background .18s, box-shadow .18s, color .18s; }
+    .ayah:hover { background: rgba(194,155,82,0.16); }
+    .ayah.playing { background: rgba(15,118,110,0.13); box-shadow: inset 0 0 0 2px rgba(15,118,110,0.42); color: #0B5F58; }
+    .ayah.playing .ayah-num { background: #0F766E; border-color: #0F766E; color: #FFFFFF; }
+    html.dark .ayah.playing, .mushaf-night .ayah.playing { color: #7FE3D2; background: rgba(15,118,110,0.26); }
+    .ayah:focus-visible { outline: 2px solid #C29B52; outline-offset: 2px; }
+    .ayah-dl { background: var(--islamic-soft); color: var(--islamic); border: 1px solid rgba(15,118,110,0.3); }
     /* Lecture list: table on wide screens, tap-friendly cards on phones (no sideways scroll) */
     .lec-cards { display: none; }
     .tg-mini {
@@ -225,6 +234,7 @@
     .tg-link-pill:hover { background: #0284C7; color: #fff; }
     body.has-quran-bar { padding-bottom: 76px; }
   </style>
+  <link rel="stylesheet" href="./games/games.css" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#633D8B" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -307,6 +317,7 @@
         <button class="nav-btn" data-nav="peds1"><i data-lucide="baby" class="w-4 h-4"></i> Pediatrics I</button>
         <button class="nav-btn" data-nav="qbank"><i data-lucide="brain" class="w-4 h-4"></i> Q-Bank <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 font-extrabold">3,780</span></button>
         <button class="nav-btn" data-nav="aibank"><i data-lucide="sparkles" class="w-4 h-4"></i> AI Bank <span class="text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-700 dark:text-purple-300 font-extrabold">3,520</span></button>
+        <button class="nav-btn" data-nav="games"><span aria-hidden="true">🎮</span> Games</button>
         <button class="nav-btn" data-nav="flashcards"><i data-lucide="layers" class="w-4 h-4"></i> Flashcards <span id="navFcBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 font-extrabold">0</span></button>
         <button class="nav-btn" data-nav="osce"><i data-lucide="stethoscope" class="w-4 h-4"></i> OSCE</button>
         <button class="nav-btn font-arabic" data-nav="islamic"><i data-lucide="book-open" class="w-4 h-4"></i> الورد والصلوات</button>
@@ -339,6 +350,7 @@
     <section id="pane-aibank" class="app-pane hidden"></section>
     <section id="pane-flashcards" class="app-pane hidden"></section>
     <section id="pane-osce" class="app-pane hidden"></section>
+    <section id="pane-games" class="app-pane hidden"></section>
     <section id="pane-islamic" class="app-pane hidden"></section>
   </main>
 
@@ -383,6 +395,90 @@
     <div class="font-semibold" style="color: var(--arcana);">Dr. Huda Ibrahim · ARCANA</div>
     <div class="mt-0.5">4th Year Semester 7 Study Tracker · MNU (G Building) · <span id="footerCounts">Lectures &amp; OSCE Stations</span></div>
   </footer>
+
+  <!-- NOTIFICATIONS MODAL (local + Web Push) -->
+  <div id="notifModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="card max-w-lg w-full p-5 max-h-[90vh] overflow-y-auto font-arabic" dir="rtl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="bell" class="w-4 h-4" style="color:var(--arcana);"></i> الإشعارات</h3>
+        <button id="closeNotifModal" class="p-1 rounded-lg" style="color: var(--muted);"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div id="notifPermLine" class="text-xs mb-3 px-3 py-2 rounded-xl" style="background: var(--arcana-soft); color: var(--arcana);">جاري التحقق من إذن الإشعارات…</div>
+
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl border" style="border-color: var(--border);">
+          <div>
+            <div class="text-sm font-bold">بريف الصباح</div>
+            <div class="text-[11px]" style="color: var(--muted);">محاضرات النهارده وكام يوم فاضل على الامتحان</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="notifMorningTime" type="time" value="07:00" class="px-2 py-1.5 rounded-lg border text-xs bg-transparent" style="border-color: var(--border);" />
+            <button id="notifMorningToggle" class="notif-switch px-3 py-1.5 rounded-lg text-xs font-bold" data-key="morning">تشغيل</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl border" style="border-color: var(--border);">
+          <div>
+            <div class="text-sm font-bold">الأذان</div>
+            <div class="text-[11px]" style="color: var(--muted);">الخمس صلوات — بمواقيت الموقع نفسه</div>
+          </div>
+          <button id="notifAdhanToggle" class="notif-switch px-3 py-1.5 rounded-lg text-xs font-bold" data-key="adhan">تشغيل</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl border" style="border-color: var(--border);">
+          <div>
+            <div class="text-sm font-bold">الامتحانات والمراجعة</div>
+            <div class="text-[11px]" style="color: var(--muted);">تنبيه قبل الامتحان بيوم + أي مراجعة عدّت من غير ما تتعلّم</div>
+          </div>
+          <button id="notifExamToggle" class="notif-switch px-3 py-1.5 rounded-lg text-xs font-bold" data-key="exam">تشغيل</button>
+        </div>
+      </div>
+
+      <div class="mt-4 p-3 rounded-xl border" style="border-color: var(--border); background: rgba(99,61,139,0.06);">
+        <div class="text-sm font-bold mb-1" style="color: var(--arcana);">١) ولّد مفاتيح الإشعارات</div>
+        <p class="text-[11px] leading-relaxed mb-2" style="color: var(--muted);">
+          المفاتيح بتتولد على جهازك انت ومش بتتبعت لأي مكان. بعد ما تتولد، حطهم في GitHub Secrets زي ما مكتوب تحت كل مفتاح.
+        </p>
+        <button id="notifGenKeysBtn" class="w-full py-2.5 rounded-xl text-white text-xs font-bold" style="background: var(--arcana);">ولّد مفاتيح الإشعارات</button>
+        <div id="notifKeysBox" class="hidden mt-3">
+          <div class="text-[11px] font-bold mb-1">VAPID_PUBLIC_KEY — المفتاح العام</div>
+          <textarea id="notifPubKey" readonly rows="2" class="w-full text-[10px] p-2 rounded-lg border bg-white/70 dark:bg-black/30 font-mono" style="border-color: var(--border);" dir="ltr"></textarea>
+          <button id="notifCopyPub" class="w-full mt-1 py-1.5 rounded-lg text-[11px] font-bold border" style="border-color: var(--arcana); color: var(--arcana);">انسخ المفتاح العام</button>
+          <div class="text-[11px] font-bold mb-1 mt-3">VAPID_PRIVATE_KEY — المفتاح الخاص (سرّي)</div>
+          <textarea id="notifPrivKey" readonly rows="2" class="w-full text-[10px] p-2 rounded-lg border bg-white/70 dark:bg-black/30 font-mono" style="border-color: var(--border);" dir="ltr"></textarea>
+          <button id="notifCopyPriv" class="w-full mt-1 py-1.5 rounded-lg text-[11px] font-bold border" style="border-color: var(--border); color: var(--muted);">انسخ المفتاح الخاص</button>
+          <div class="text-[11px] mt-2 leading-relaxed" style="color: var(--muted);">
+            في GitHub: Settings ← Secrets and variables ← Actions ← New repository secret.
+            حط المفتاح الخاص في <b>VAPID_PRIVATE_KEY</b>، والعام في <b>VAPID_PUBLIC_KEY</b>، وزوّد <b>VAPID_SUBJECT</b> = <code>mailto:</code> + إيميلك.
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 p-3 rounded-xl border" style="border-color: var(--border); background: var(--islamic-soft);">
+        <div class="text-sm font-bold mb-1" style="color: var(--islamic);">٢) اشترك على الموبايل ده</div>
+        <p class="text-[11px] leading-relaxed mb-2" style="color: var(--muted);">
+          لازم تكون ولّدت المفاتيح الأول (خطوة ١). الاشتراك ده بيربط الجهاز بمفاتيحك انت. من غير الخطوتين دول، الإشعارات التلاتة هتظهر بس وانت فاتح الموقع.
+        </p>
+        <button id="notifSubscribeBtn" class="w-full py-2.5 rounded-xl text-white text-xs font-bold" style="background: var(--islamic);">فعّل الإشعارات على الموبايل</button>
+        <div id="notifSubBox" class="hidden mt-3">
+          <div class="text-[11px] font-bold mb-1">انسخ الكود ده وحطه في <code>push/subscriptions.json</code> في الريبو:</div>
+          <textarea id="notifSubJson" readonly rows="6" class="w-full text-[10px] p-2 rounded-lg border bg-white/70 dark:bg-black/30 font-mono" style="border-color: var(--border);" dir="ltr"></textarea>
+          <div class="flex gap-2 mt-2">
+            <button id="notifCopySub" class="flex-1 py-2 rounded-lg text-xs font-bold text-white" style="background: var(--arcana);">انسخ الكود</button>
+            <button id="notifTestPush" class="flex-1 py-2 rounded-lg text-xs font-bold border" style="border-color: var(--border);">إشعار تجريبي</button>
+          </div>
+          <div class="text-[11px] mt-2 leading-relaxed" style="color: var(--muted);">
+            الخطوات كاملة في ملف <b>SETUP_NOTIFICATIONS.md</b> اللي جوه الزيب.
+          </div>
+        </div>
+      </div>
+
+      <div class="text-[11px] mt-3 leading-relaxed" style="color: var(--muted);">
+        ملاحظة: تنبيه «المراجعة اللي عدّت من غير ما تتعلّم» بيعتمد على التِتكات اللي على جهازك، فبيظهر وانت فاتح الموقع.
+      </div>
+    </div>
+  </div>
 
   <!-- EMAIL CROSS-DEVICE SYNC MODAL -->
   <div id="emailSyncModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -507,6 +603,7 @@
   <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="toast-container"></div>
 
+<script src="./games/games.js"></script>
 <script>
 // ==================== 0. AUDIO BANK, RPG LEVELS, DUAS & MOTIVATION ====================
 const ARCANA_AUDIO = {"eg_boost_1": "audio/eg_boost_1.mp3", "eg_boost_2": "audio/eg_boost_2.mp3", "eg_boost_3": "audio/eg_boost_3.mp3", "eg_boost_4": "audio/eg_boost_4.mp3", "eg_boost_5": "audio/eg_boost_5.mp3", "eg_levelup_m": "audio/eg_levelup_m.mp3", "eg_levelup_f": "audio/eg_levelup_f.mp3", "eg_prayer_rem": "audio/eg_prayer_rem.mp3", "eg_timer_done_m": "audio/eg_timer_done_m.mp3", "eg_timer_done_f": "audio/eg_timer_done_f.mp3", "eg_boost_6": "audio/eg_boost_6.mp3", "eg_boost_7": "audio/eg_boost_7.mp3", "eg_boost_8": "audio/eg_boost_8.mp3", "eg_boost_9": "audio/eg_boost_9.mp3", "eg_boost_10": "audio/eg_boost_10.mp3", "eg_boost_11": "audio/eg_boost_11.mp3", "eg_boost_12": "audio/eg_boost_12.mp3", "eg_boost_13": "audio/eg_boost_13.mp3", "eg_boost_14": "audio/eg_boost_14.mp3", "eg_boost_15": "audio/eg_boost_15.mp3", "eg_danger_1": "audio/eg_danger_1.mp3", "eg_danger_2": "audio/eg_danger_2.mp3", "eg_danger_3": "audio/eg_danger_3.mp3", "eg_danger_4": "audio/eg_danger_4.mp3", "eg_danger_5": "audio/eg_danger_5.mp3", "eg_danger_6": "audio/eg_danger_6.mp3", "eg_danger_7": "audio/eg_danger_7.mp3", "eg_danger_8": "audio/eg_danger_8.mp3", "eg_danger_9": "audio/eg_danger_9.mp3", "eg_danger_10": "audio/eg_danger_10.mp3", "eg_danger_11": "audio/eg_danger_11.mp3", "eg_danger_12": "audio/eg_danger_12.mp3", "eg_danger_13": "audio/eg_danger_13.mp3", "eg_danger_14": "audio/eg_danger_14.mp3", "eg_danger_15": "audio/eg_danger_15.mp3", "eg_azan": "audio/eg_azan.mp3"};
@@ -1867,6 +1964,8 @@ function renderApp(options = {}) {
     } else if (state.activeNav === 'islamic') {
       pane.innerHTML = renderIslamicView();
       bindIslamicEvents();
+    } else if (state.activeNav === 'games') {
+      if (window.ArcanaGames) window.ArcanaGames.ensure(pane);
     }
     _renderedPanes[state.activeNav] = true;
   }
@@ -3490,6 +3589,21 @@ function renderQuranSub() {
             </div>
           </div>
         </div>
+        <div class="p-3 rounded-xl border mb-2 flex flex-wrap items-center justify-between gap-2.5 font-arabic" dir="rtl" style="border-color:var(--border);">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="ayahPrevBtn" class="px-2.5 py-2 rounded-xl text-xs font-bold border" style="border-color:var(--border);" title="الآية السابقة">⏮ آية</button>
+            <button id="ayahPlayBtn" class="px-3.5 py-2 rounded-xl text-white text-xs font-bold shadow-sm" style="background:var(--islamic);">▶ تشغيل الآية</button>
+            <button id="ayahNextBtn" class="px-2.5 py-2 rounded-xl text-xs font-bold border" style="border-color:var(--border);" title="الآية التالية">آية ⏭</button>
+            <div class="text-[11px] leading-snug" style="color:var(--muted);">
+              <div id="ayahLabel" class="font-bold text-xs" style="color:var(--islamic);">اضغط على أي آية في المصحف وهتتقرا من أولها</div>
+              <div>الآية اللي بتتقرا بتتعلّم لوحدها، والتلاوة بتكمّل للآية اللي بعدها</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="ayahOfflineBtn" class="px-2.5 py-2 rounded-xl text-[11px] font-bold ayah-dl">⬇ تحميل السورة للاستماع أوفلاين</button>
+            <span id="ayahOfflineInfo" class="text-[11px]" style="color:var(--muted);"></span>
+          </div>
+        </div>
         <div id="quranYtSlot"></div>
       </div>
 
@@ -3553,7 +3667,7 @@ function renderQuranSub() {
           ${q.surah !== 1 && q.surah !== 9 ? '<div class="font-mushaf text-xl mt-3 opacity-90">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>' : ''}
         </div>
         <div id="mushafBody" class="font-mushaf text-justify leading-[2.35]" style="font-size:${q.fontSize}px;">
-          ${cachedAyahs ? cachedAyahs.map((txt, idx) => `<span>${escapeHtml(txt)}</span><span class="ayah-num">${idx+1}</span> `).join('') : `
+          ${cachedAyahs ? cachedAyahs.map((txt, idx) => `<span class="ayah" data-ayah="${idx}" role="button" tabindex="0" title="اضغط للتشغيل من الآية ${idx+1}">${escapeHtml(txt)}<span class="ayah-num">${idx+1}</span></span> `).join('') : `
             <div class="text-center py-8 font-arabic text-sm opacity-80">
               <div class="mb-2">جاري تحميل آيات سورة ${curMeta[1]}...</div>
               <button id="retrySurahBtn" class="px-4 py-2 rounded-xl text-white text-xs font-bold" style="background:var(--islamic);">إعادة التحميل</button>
@@ -3711,6 +3825,7 @@ function bindIslamicEvents() {
   if (qInlineMute) qInlineMute.addEventListener('click', toggleQuranSound);
   const qPlayMain = document.getElementById('quranPlayMainBtn');
   if (qPlayMain) qPlayMain.addEventListener('click', () => toggleGlobalQuranSurah(state.quran.surah));
+  bindAyahPlayer();
   const tYt = document.getElementById('toggleYtVideoBtn');
   if (tYt) tYt.addEventListener('click', () => { state.quran.showVideo = !state.quran.showVideo; saveState(); renderApp(); });
   const rSur = document.getElementById('retrySurahBtn');
@@ -4561,7 +4676,9 @@ function updateMiniQuranUI() {
   const playBtn = document.getElementById('miniQuranPlayBtn');
   const timeEl = document.getElementById('miniQuranTime');
   const seekEl = document.getElementById('miniQuranSeek');
-  if (titleEl) titleEl.textContent = `سورة ${meta[1]} · الشيخ مشاري راشد العفاسي`;
+  if (titleEl) titleEl.textContent = _ayahMode
+    ? `سورة ${meta[1]} · آية ${_ayahIdx + 1} · الشيخ مشاري راشد العفاسي`
+    : `سورة ${meta[1]} · الشيخ مشاري راشد العفاسي`;
   if (playBtn) playBtn.textContent = globalAudioEl.paused ? '▶' : '⏸';
   if (timeEl) timeEl.textContent = `${formatAudioSec(globalAudioEl.currentTime)} / ${formatAudioSec(globalAudioEl.duration)}`;
   if (seekEl && isFinite(globalAudioEl.duration) && globalAudioEl.duration > 0) {
@@ -4576,6 +4693,7 @@ function updateMiniQuranUI() {
 
 function toggleGlobalQuranSurah(surahNum) {
   if (!globalAudioEl) return;
+  if (_ayahMode) { _ayahMode = false; markPlayingAyah(-1); }
   globalAudioEl.muted = (state.quranSoundEnabled === false);
   globalAudioEl.volume = getVol('quran');
   if (_globalQuranSurah === surahNum) {
@@ -4592,10 +4710,22 @@ function toggleGlobalQuranSurah(surahNum) {
 if (globalAudioEl) {
   ['play','pause','timeupdate','loadedmetadata','ended'].forEach(ev => {
     globalAudioEl.addEventListener(ev, () => {
-      if (ev === 'ended' && _globalQuranSurah < 114) {
-        toggleGlobalQuranSurah(_globalQuranSurah + 1);
+      if (ev === 'ended') {
+        if (_ayahMode && _globalQuranSurah) {
+          if (_ayahIdx + 1 < surahAyahCount(_globalQuranSurah)) {
+            playAyahAt(_globalQuranSurah, _ayahIdx + 1);
+          } else {
+            _ayahMode = false;
+            markPlayingAyah(-1);
+          }
+        } else if (_globalQuranSurah < 114) {
+          toggleGlobalQuranSurah(_globalQuranSurah + 1);
+        }
       }
+      if (ev === 'play' && _ayahMode) markPlayingAyah(_ayahIdx);
+      if (ev === 'pause' && _ayahMode) markPlayingAyah(-1);
       updateMiniQuranUI();
+      updateAyahBarUI();
     });
   });
 }
@@ -4604,9 +4734,14 @@ document.getElementById('miniQuranPlayBtn').addEventListener('click', () => {
   if (_globalQuranSurah) toggleGlobalQuranSurah(_globalQuranSurah);
 });
 document.getElementById('miniQuranPrevBtn').addEventListener('click', () => {
+  if (_ayahMode && _globalQuranSurah) { if (_ayahIdx > 0) playAyahAt(_globalQuranSurah, _ayahIdx - 1); return; }
   if (_globalQuranSurah && _globalQuranSurah > 1) toggleGlobalQuranSurah(_globalQuranSurah - 1);
 });
 document.getElementById('miniQuranNextBtn').addEventListener('click', () => {
+  if (_ayahMode && _globalQuranSurah) {
+    if (_ayahIdx + 1 < surahAyahCount(_globalQuranSurah)) playAyahAt(_globalQuranSurah, _ayahIdx + 1);
+    return;
+  }
   if (_globalQuranSurah && _globalQuranSurah < 114) toggleGlobalQuranSurah(_globalQuranSurah + 1);
 });
 document.getElementById('miniQuranSeek').addEventListener('input', e => {
@@ -4625,6 +4760,469 @@ document.getElementById('miniQuranCloseBtn').addEventListener('click', () => {
   _globalQuranSurah = null;
   updateMiniQuranUI();
 });
+
+// ==================== NOTIFICATIONS (local + Web Push) ====================
+const VAPID_PUB_KEY_STORE = 'arcana_vapid_public_v1';
+const NOTIF_KEY = 'arcana_notif_v1';
+const NOTIF_FIRED_KEY = 'arcana_notif_fired_v1';
+
+let notifState = (() => {
+  try {
+    const raw = JSON.parse(localStorage.getItem(NOTIF_KEY) || 'null');
+    if (raw && typeof raw === 'object') return Object.assign({ morning: true, adhan: true, exam: true, morningTime: '07:00' }, raw);
+  } catch (e) { }
+  return { morning: true, adhan: true, exam: true, morningTime: '07:00' };
+})();
+
+function saveNotifState() {
+  try { localStorage.setItem(NOTIF_KEY, JSON.stringify(notifState)); } catch (e) { }
+}
+
+function notifFired() {
+  try { return JSON.parse(localStorage.getItem(NOTIF_FIRED_KEY) || '{}'); } catch (e) { return {}; }
+}
+function notifMarkFired(key) {
+  const f = notifFired();
+  f[key] = Date.now();
+  const cutoff = Date.now() - 5 * 86400000;
+  Object.keys(f).forEach(k => { if (f[k] < cutoff) delete f[k]; });
+  try { localStorage.setItem(NOTIF_FIRED_KEY, JSON.stringify(f)); } catch (e) { }
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function updateNotifUI() {
+  const line = document.getElementById('notifPermLine');
+  if (line) {
+    const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    if (perm === 'unsupported') { line.textContent = 'المتصفح ده مش بيدعم الإشعارات.'; }
+    else if (perm === 'granted') { line.textContent = 'الإشعارات مسموح بها على الجهاز ✓'; line.style.background = 'var(--islamic-soft)'; line.style.color = 'var(--islamic)'; }
+    else if (perm === 'denied') { line.textContent = 'الإشعارات مرفوضة من إعدادات المتصفح — لازم تسمح بيها من إعدادات الموقع.'; line.style.background = '#FEE2E2'; line.style.color = '#B91C1C'; }
+    else { line.textContent = 'لسه مأخدناش إذن الإشعارات — اضغط «فعّل الإشعارات على الموبايل».'; }
+  }
+  document.querySelectorAll('.notif-switch').forEach(btn => {
+    const k = btn.dataset.key;
+    const on = !!notifState[k];
+    btn.textContent = on ? 'شغال ✓' : 'مقفول';
+    btn.style.background = on ? 'var(--islamic)' : 'transparent';
+    btn.style.color = on ? '#fff' : 'var(--muted)';
+    btn.style.border = on ? '1px solid var(--islamic)' : '1px solid var(--border)';
+  });
+  const t = document.getElementById('notifMorningTime');
+  if (t) t.value = notifState.morningTime || '07:00';
+}
+
+
+function b64urlFromBytes(bytes) {
+  let bin = '';
+  const arr = new Uint8Array(bytes);
+  for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function storedVapidPublicKey() {
+  try { return localStorage.getItem(VAPID_PUB_KEY_STORE) || ''; } catch (e) { return ''; }
+}
+
+// Generates a P-256 VAPID key pair in the browser. Nothing leaves the device.
+async function generateVapidKeys() {
+  if (!window.crypto || !crypto.subtle) { showToast('المتصفح ده مش بيدعم توليد المفاتيح'); return null; }
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const pubRaw = await crypto.subtle.exportKey('raw', kp.publicKey);      // 65 bytes, 0x04 || X || Y
+  const privJwk = await crypto.subtle.exportKey('jwk', kp.privateKey);    // d = 32-byte scalar
+  const pad = '='.repeat((4 - privJwk.d.length % 4) % 4);
+  const privBin = atob((privJwk.d + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  const privBytes = new Uint8Array(privBin.length);
+  for (let i = 0; i < privBin.length; i++) privBytes[i] = privBin.charCodeAt(i);
+  const pub = b64urlFromBytes(pubRaw);
+  const priv = b64urlFromBytes(privBytes);
+  try { localStorage.setItem(VAPID_PUB_KEY_STORE, pub); } catch (e) { }
+  return { publicKey: pub, privateKey: priv };
+}
+
+async function copyFrom(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  try { await navigator.clipboard.writeText(el.value); showToast('اتنسخ ✓'); }
+  catch (e) { el.select(); document.execCommand('copy'); showToast('اتنسخ ✓'); }
+}
+
+async function enablePushNotifications() {
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    showToast('المتصفح ده مش بيدعم إشعارات الـPush');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  updateNotifUI();
+  if (perm !== 'granted') { showToast('لازم تسمح بالإشعارات الأول'); return; }
+  try {
+    const pub = storedVapidPublicKey();
+    if (!pub) { showToast('ولّد مفاتيح الإشعارات الأول (خطوة ١)'); return; }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      const existing = sub.options && sub.options.applicationServerKey
+        ? b64urlFromBytes(sub.options.applicationServerKey) : '';
+      if (existing && existing !== pub) { await sub.unsubscribe(); sub = null; }
+    }
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(pub)
+      });
+    }
+    const box = document.getElementById('notifSubBox');
+    const ta = document.getElementById('notifSubJson');
+    if (box && ta) {
+      box.classList.remove('hidden');
+      ta.value = JSON.stringify([sub.toJSON()], null, 2);
+    }
+    showToast('تم تفعيل الـPush ✓ — انسخ الكود وحطه في الريبو');
+  } catch (e) {
+    showToast('مقدرناش نفعّل الـPush: ' + (e && e.message ? e.message : 'خطأ'));
+  }
+}
+
+// fires the three notification kinds while the site is open (works with no push setup)
+function checkLocalNotifications() {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const fired = notifFired();
+  const now = new Date();
+  const todayISO = todayKey();
+  const nowH = now.getHours() + now.getMinutes() / 60;
+
+  function fire(key, title, body, tag) {
+    if (fired[key]) return;
+    notifMarkFired(key);
+    try {
+      sendWebNotification(title, body, tag || key);
+    } catch (e) { }
+  }
+
+  // 1) morning brief
+  if (notifState.morning) {
+    const [mh, mm] = String(notifState.morningTime || '07:00').split(':').map(Number);
+    const target = mh + (mm || 0) / 60;
+    if (nowH >= target && nowH < target + 0.5) {
+      const todays = [];
+      Object.keys(MODULES).forEach(id => (MODULES[id].lectures || []).forEach(l => { if (l.iso === todayISO) todays.push(l.title); }));
+      let days = null, nextMod = '';
+      Object.keys(MODULES).forEach(id => {
+        const d = MODULES[id].finalDate;
+        if (!d) return;
+        const diff = daysUntil(d);
+        if (diff >= 0 && (days === null || diff < days)) { days = diff; nextMod = MODULES[id].title; }
+      });
+      let body = todays.length
+        ? `النهارده ${todays.length} محاضرة: ` + todays.slice(0, 3).join(' · ') + (todays.length > 3 ? ` و${todays.length - 3} كمان` : '')
+        : 'مفيش محاضرات جديدة النهارده — يوم كويس لمراجعة اللي وراك.';
+      if (days !== null) body += ` · فاضل ${days} يوم على ${nextMod}`;
+      fire(`${todayISO}|morning`, 'صباح الخير يا دكتور ☀️', body, 'arcana-morning');
+    }
+  }
+
+  // 2) adhan
+  if (notifState.adhan && state.prayerLocation) {
+    const times = computePrayerTimes(now, state.prayerLocation);
+    [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']].forEach(([k, ar]) => {
+      const entry = times[k];
+      const h = entry && typeof entry === 'object' ? entry.hours : entry;
+      if (h === null || h === undefined || isNaN(h)) return;
+      if (Math.abs(nowH - h) <= 0.25) {
+        fire(`${todayISO}|adhan|${k}`, `حان الآن موعد صلاة ${ar} 🕌`, 'الله أكبر · قم للصلاة وارتاح شوية من المذاكرة.', 'arcana-adhan-' + k);
+      }
+    });
+  }
+
+  // 3) exam eve + reviews that passed unticked
+  if (notifState.exam) {
+    Object.keys(MODULES).forEach(id => {
+      const mod = MODULES[id];
+      if (mod.finalDate && daysUntil(mod.finalDate) === 1) {
+        fire(`${todayISO}|exam|${id}`, `بكرة امتحان ${mod.title} 📚`, `${mod.finalLabel || ''} — ${mod.place || ''}. راجع اللي غلطت فيه ونام بدري.`, 'arcana-exam-' + id);
+      }
+    });
+    if (nowH >= 18 && nowH < 22) {
+      const missed = [];
+      Object.keys(MODULES).forEach(id => (MODULES[id].lectures || []).forEach(l => {
+        const diff = daysUntil(l.iso);
+        if (diff < 0 && diff >= -4 && !state.lectures[`${id}:${l.id}`]) missed.push(l.title);
+      }));
+      if (missed.length) {
+        fire(`${todayISO}|missed`, `فاضل ${missed.length} محاضرة عدّت من غير ما تتعلّم 📌`,
+          missed.slice(0, 3).join(' · ') + (missed.length > 3 ? ` و${missed.length - 3} كمان` : ''), 'arcana-missed');
+      }
+    }
+  }
+}
+
+function bindNotifModal() {
+  const modal = document.getElementById('notifModal');
+  if (!modal) return;
+  updateNotifUI();
+  const close = document.getElementById('closeNotifModal');
+  if (close) close.addEventListener('click', () => modal.classList.add('hidden'));
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+
+  document.querySelectorAll('.notif-switch').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.key;
+      notifState[k] = !notifState[k];
+      saveNotifState();
+      updateNotifUI();
+    });
+  });
+  const t = document.getElementById('notifMorningTime');
+  if (t) t.addEventListener('change', () => { notifState.morningTime = t.value || '07:00'; saveNotifState(); });
+  const sub = document.getElementById('notifSubscribeBtn');
+  if (sub) sub.addEventListener('click', enablePushNotifications);
+
+  const genBtn = document.getElementById('notifGenKeysBtn');
+  if (genBtn) genBtn.addEventListener('click', async () => {
+    genBtn.disabled = true;
+    genBtn.textContent = '⏳ بنولّد…';
+    try {
+      const k = await generateVapidKeys();
+      if (k) {
+        const box = document.getElementById('notifKeysBox');
+        const pubEl = document.getElementById('notifPubKey');
+        const privEl = document.getElementById('notifPrivKey');
+        if (box) box.classList.remove('hidden');
+        if (pubEl) pubEl.value = k.publicKey;
+        if (privEl) privEl.value = k.privateKey;
+        showToast('المفاتيح اتولدت ✓ — انسخهم في GitHub Secrets');
+      }
+    } catch (e) {
+      showToast('مقدرناش نولّد المفاتيح: ' + (e && e.message ? e.message : ''));
+    }
+    genBtn.disabled = false;
+    genBtn.textContent = 'ولّد مفاتيح تانية (جديدة)';
+  });
+  const cp1 = document.getElementById('notifCopyPub');
+  if (cp1) cp1.addEventListener('click', () => copyFrom('notifPubKey'));
+  const cp2 = document.getElementById('notifCopyPriv');
+  if (cp2) cp2.addEventListener('click', () => copyFrom('notifPrivKey'));
+  const copy = document.getElementById('notifCopySub');
+  if (copy) copy.addEventListener('click', async () => {
+    const ta = document.getElementById('notifSubJson');
+    if (!ta) return;
+    try { await navigator.clipboard.writeText(ta.value); showToast('اتنسخ ✓'); }
+    catch (e) { ta.select(); document.execCommand('copy'); showToast('اتنسخ ✓'); }
+  });
+  const test = document.getElementById('notifTestPush');
+  if (test) test.addEventListener('click', () => {
+    sendWebNotification('أركانا · إشعار تجريبي', 'لو وصلت الرسالة دي يبقى الإشعارات شغالة ✓', 'arcana-test');
+  });
+}
+
+// ==================== PER-AYAH QURAN PLAYER (v13) ====================
+// One mp3 per ayah from the same CDN the site already uses:
+//   https://cdn.islamic.network/quran/audio/128/ar.alafasy/<global-ayah-number>.mp3
+// The global number is derived from the surah ayah counts the site already ships,
+// so no extra data file is needed and the sync is exact (no timing map).
+let _ayahMode = false;
+let _ayahIdx = 0;
+const QURAN_AUDIO_CACHE = 'arcana-quran-audio-v1';
+
+function surahAyahCount(n) {
+  const row = SURAHS.find(x => x[0] === n);
+  return row ? Number(row[3]) : 0;
+}
+
+function surahGlobalOffset(n) {
+  let off = 1;
+  for (const row of SURAHS) {
+    if (row[0] >= n) break;
+    off += Number(row[3]);
+  }
+  return off;
+}
+
+function ayahAudioUrl(surah, idx) {
+  return `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${surahGlobalOffset(surah) + idx}.mp3`;
+}
+
+function markPlayingAyah(idx) {
+  document.querySelectorAll('#mushafBody .ayah').forEach(el => {
+    el.classList.toggle('playing', Number(el.dataset.ayah) === idx);
+  });
+  if (idx >= 0) {
+    const el = document.querySelector(`#mushafBody .ayah[data-ayah="${idx}"]`);
+    if (el && el.scrollIntoView) {
+      try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
+    }
+  }
+}
+
+function updateAyahBarUI() {
+  const lbl = document.getElementById('ayahLabel');
+  const playBtn = document.getElementById('ayahPlayBtn');
+  const total = surahAyahCount(state.quran.surah);
+  const playing = _ayahMode && globalAudioEl && !globalAudioEl.paused;
+  if (lbl) {
+    lbl.textContent = _ayahMode
+      ? `آية ${_ayahIdx + 1} من ${total} — سورة ${(SURAHS.find(x => x[0] === state.quran.surah) || SURAHS[0])[1]}`
+      : 'اضغط على أي آية في المصحف وهتتقرا من أولها';
+  }
+  if (playBtn) {
+    playBtn.textContent = playing ? '⏸ إيقاف مؤقت' : (_ayahMode ? '▶ كمّل الآية' : '▶ تشغيل الآية');
+  }
+}
+
+function playAyahAt(surah, idx) {
+  if (!globalAudioEl) return;
+  const total = surahAyahCount(surah);
+  if (!total) return;
+  idx = Math.max(0, Math.min(total - 1, idx));
+  _ayahMode = true;
+  _ayahIdx = idx;
+  _globalQuranSurah = surah;
+  globalAudioEl.muted = (state.quranSoundEnabled === false);
+  globalAudioEl.volume = getVol('quran');
+  globalAudioEl.src = ayahAudioUrl(surah, idx);
+  globalAudioEl.play().catch(() => { });
+  markPlayingAyah(idx);
+  updateAyahBarUI();
+  updateMiniQuranUI();
+  cacheAyahAudio(surah, idx);
+  cacheAyahAudio(surah, idx + 1);
+  cacheAyahAudio(surah, idx + 2);
+}
+
+function toggleAyahPlayback() {
+  if (!globalAudioEl) return;
+  if (!_ayahMode) {
+    const start = state.quran.bookmark && state.quran.bookmark.surah === state.quran.surah
+      ? Math.max(0, (state.quran.bookmark.ayah || 1) - 1) : 0;
+    playAyahAt(state.quran.surah, start);
+    return;
+  }
+  if (globalAudioEl.paused) globalAudioEl.play().catch(() => { });
+  else globalAudioEl.pause();
+  updateAyahBarUI();
+}
+
+async function cacheAyahAudio(surah, idx) {
+  if (!('caches' in window)) return;
+  const total = surahAyahCount(surah);
+  if (idx < 0 || idx >= total) return;
+  const url = ayahAudioUrl(surah, idx);
+  try {
+    const cache = await caches.open(QURAN_AUDIO_CACHE);
+    const hit = await cache.match(url);
+    if (hit) return;
+    const res = await fetch(url, { mode: 'no-cors' });
+    if (res) await cache.put(url, res);
+    updateAyahOfflineInfo(surah);
+  } catch (e) { }
+}
+
+async function ayahCacheCount(surah) {
+  if (!('caches' in window)) return 0;
+  try {
+    const cache = await caches.open(QURAN_AUDIO_CACHE);
+    const total = surahAyahCount(surah);
+    const keys = await cache.keys();
+    const prefix = `https://cdn.islamic.network/quran/audio/128/ar.alafasy/`;
+    const start = surahGlobalOffset(surah);
+    let n = 0;
+    keys.forEach(k => {
+      const m = k.url.match(/alafasy\/(\d+)\.mp3/);
+      if (!m) return;
+      const num = Number(m[1]);
+      if (num >= start && num < start + total) n++;
+    });
+    return n;
+  } catch (e) { return 0; }
+}
+
+async function updateAyahOfflineInfo(surah) {
+  const el = document.getElementById('ayahOfflineInfo');
+  if (!el) return;
+  const n = await ayahCacheCount(surah);
+  const total = surahAyahCount(surah);
+  if (n > 0) el.textContent = `محفوظة أوفلاين: ${n} / ${total} آية`;
+}
+
+async function downloadSurahAudio(surah) {
+  const btn = document.getElementById('ayahOfflineBtn');
+  const info = document.getElementById('ayahOfflineInfo');
+  const total = surahAyahCount(surah);
+  if (!total || !('caches' in window)) { showToast('المتصفح ده مش بيدعم التخزين الأوفلاين'); return; }
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ بنحمّل…'; }
+  const cache = await caches.open(QURAN_AUDIO_CACHE);
+  let done = 0;
+  const queue = Array.from({ length: total }, (_, i) => i);
+  const worker = async () => {
+    while (queue.length) {
+      const i = queue.shift();
+      const url = ayahAudioUrl(surah, i);
+      try {
+        const hit = await cache.match(url);
+        if (!hit) {
+          const res = await fetch(url, { mode: 'no-cors' });
+          if (res) await cache.put(url, res);
+        }
+      } catch (e) { }
+      done++;
+      if (info && done % 3 === 0) info.textContent = `بنحمّل… ${done} / ${total}`;
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if (btn) { btn.disabled = false; btn.textContent = '⬇ تحميل السورة للاستماع أوفلاين'; }
+  updateAyahOfflineInfo(surah);
+  showToast('السورة اتحفظت للاستماع بدون إنترنت ✓');
+}
+
+function bindAyahPlayer() {
+  const bodyEl = document.getElementById('mushafBody');
+  if (bodyEl) {
+    bodyEl.addEventListener('click', (e) => {
+      const el = e.target.closest ? e.target.closest('.ayah') : null;
+      if (!el) return;
+      const idx = Number(el.dataset.ayah);
+      if (globalAudioEl && _ayahMode && !globalAudioEl.paused && _ayahIdx === idx) {
+        globalAudioEl.pause();
+        updateAyahBarUI();
+        return;
+      }
+      playAyahAt(state.quran.surah, idx);
+    });
+    bodyEl.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const el = e.target.closest ? e.target.closest('.ayah') : null;
+      if (!el) return;
+      e.preventDefault();
+      playAyahAt(state.quran.surah, Number(el.dataset.ayah));
+    });
+  }
+  const prev = document.getElementById('ayahPrevBtn');
+  if (prev) prev.addEventListener('click', () => {
+    if (_ayahMode) playAyahAt(state.quran.surah, Math.max(0, _ayahIdx - 1));
+    else playAyahAt(state.quran.surah, 0);
+  });
+  const next = document.getElementById('ayahNextBtn');
+  if (next) next.addEventListener('click', () => {
+    const total = surahAyahCount(state.quran.surah);
+    playAyahAt(state.quran.surah, _ayahMode ? Math.min(total - 1, _ayahIdx + 1) : 0);
+  });
+  const playBtn = document.getElementById('ayahPlayBtn');
+  if (playBtn) playBtn.addEventListener('click', toggleAyahPlayback);
+  const dl = document.getElementById('ayahOfflineBtn');
+  if (dl) dl.addEventListener('click', () => downloadSurahAudio(state.quran.surah));
+
+  // restore highlight after a re-render
+  if (_ayahMode && _globalQuranSurah === state.quran.surah) markPlayingAyah(_ayahIdx);
+  updateAyahBarUI();
+  updateAyahOfflineInfo(state.quran.surah);
+}
 
 function syncPersistentMediaDocks() {
   const ytDock = document.getElementById('persistentYtDock');
@@ -4835,6 +5433,8 @@ loadState();
 updateSoundButtonUI();
 renderApp();
 setInterval(updateHeaderWidgets, 1000);
+setInterval(checkLocalNotifications, 60000);
+setTimeout(checkLocalNotifications, 4000);
 </script>
 <script>
 if ('serviceWorker' in navigator) {
@@ -5205,6 +5805,8 @@ document.addEventListener('DOMContentLoaded', () => {
   updateNotifBtnUI();
   const nBtn = document.getElementById('notifToggleBtn');
   if (nBtn) nBtn.addEventListener('click', async () => {
+    const nm = document.getElementById('notifModal');
+    if (nm) { nm.classList.remove('hidden'); bindNotifModal(); return; }
     if (!('Notification' in window)) {
       showToast('Browser notifications are not supported here');
       return;

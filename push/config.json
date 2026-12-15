@@ -1,0 +1,9 @@
+{
+  "comment": "إعدادات الإشعارات — عدّل المكان والتوقيت لو مش القاهرة/المنصورة",
+  "latitude": 31.0409,
+  "longitude": 31.3785,
+  "timezone": "Africa/Cairo",
+  "utcOffsetHours": 2,
+  "morningTime": "07:00",
+  "prayerAdjustMinutes": 0
+}
