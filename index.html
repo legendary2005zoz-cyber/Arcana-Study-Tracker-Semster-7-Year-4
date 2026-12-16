@@ -258,6 +258,26 @@
     @media (prefers-reduced-motion: reduce) {
       .arc-xp-pop { animation-duration: .9s; }
     }
+    /* Quran listening XP pop, sits just above the dock bar */
+    #miniQuranXpPop {
+      position: absolute; right: 14px; top: -30px;
+      padding: 5px 14px; border-radius: 999px;
+      background: linear-gradient(135deg, #FFE2A8, var(--gold) 55%, #D9A441);
+      color: #2B0F44; font-weight: 900; font-size: 17px; letter-spacing: .4px;
+      box-shadow: 0 8px 20px rgba(194,155,82,.45), 0 0 0 3px rgba(255,255,255,.35);
+      pointer-events: none; display: none; z-index: 6; white-space: nowrap;
+    }
+    #miniQuranXpPop.run { display: block; animation: arcQuranXpPop 1.6s cubic-bezier(.2,.9,.25,1) forwards; }
+    @keyframes arcQuranXpPop {
+      0%   { opacity: 0; transform: translateY(10px) scale(.55); }
+      18%  { opacity: 1; transform: translateY(-2px) scale(1.14); }
+      38%  { opacity: 1; transform: translateY(-6px) scale(1); }
+      76%  { opacity: 1; transform: translateY(-16px) scale(1); }
+      100% { opacity: 0; transform: translateY(-28px) scale(.96); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #miniQuranXpPop.run { animation-duration: .9s; }
+    }
     .tg-link-pill:hover { background: #0284C7; color: #fff; }
 
     /* ================= ARCANA HERO: POSTER + FAVOURITE MUSIC ================= */
@@ -424,6 +444,7 @@
   <!-- PERSISTENT GLOBAL QURAN AUDIO ENGINE + FLOATING MINI-PLAYER (NEVER STOPS ON TAB SWITCH) -->
   <audio id="globalQuranAudio" preload="none"></audio>
   <div id="persistentQuranBar" class="hidden fixed bottom-0 inset-x-0 z-40 border-t shadow-lg backdrop-blur-md" style="background: var(--surface); border-color: var(--border);">
+    <div id="miniQuranXpPop" aria-hidden="true"></div>
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2" dir="rtl">
       <div class="flex items-center gap-2.5 min-w-0">
         <button id="miniQuranPlayBtn" class="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm" style="background: var(--islamic);" title="تشغيل / إيقاف مؤقت">▶</button>
@@ -1189,6 +1210,8 @@ function defaultState() {
     },
     soundEnabled: true,
     quranSoundEnabled: true,
+    quranListenSec: 0,          // real seconds actually heard in the Quran player: 1 XP per full minute
+    quranDoneSurahs: {},        // surahs finished once: +15 XP each, never paid twice
     studyDays: [],
     lastLevel: 1,
     focusSessions: 0,
@@ -1833,6 +1856,17 @@ function getGamesXp() {
   } catch (e) { return 0; }
 }
 
+function getQuranXp() {
+  // 1 XP per full minute actually heard (state.quranListenSec), plus 15 for each surah
+  // finished once (state.quranDoneSurahs). Derived, never a running counter, so a reload
+  // cannot double count and an old save simply starts at zero.
+  const sec = Number(state.quranListenSec);
+  const mins = Math.floor(((isFinite(sec) && sec > 0) ? sec : 0) / 60);
+  const done = (state.quranDoneSurahs && typeof state.quranDoneSurahs === 'object' && !Array.isArray(state.quranDoneSurahs))
+    ? Object.keys(state.quranDoneSurahs).length : 0;
+  return mins + done * 15;
+}
+
 function computeRpgStats() {
   let xp = getStudyMinutes();   // 1 XP per study minute (old saves: 25 per session)
   xp += Object.keys(state.qbankAnswers || {}).length * 5;
@@ -1858,6 +1892,7 @@ function computeRpgStats() {
   const pDone = Object.values(state.prayerChecks.done || {}).filter(Boolean).length;
   xp += pDone * 10;
   xp += getGamesXp();   // games are a bonus on top of studying, not a rival to it
+  xp += getQuranXp();   // listening to the Quran: 1 XP per real minute + 15 per surah finished once
 
   let cur = RPG_LEVELS[0];
   let next = RPG_LEVELS[1];
@@ -5060,6 +5095,74 @@ function quranWatchdogTick() {
   _wdLastTime = el.currentTime;
 }
 
+// ---- Quran listening XP engine ----
+// Counts real elapsed playing time only: the position must actually move forward, so a pause,
+// a buffer stall or a seek pays nothing. A forward jump (seek) is detected and skipped.
+const QURAN_XP_SAVE_MS = 20000;
+let _qxLastPos = 0, _qxLastAt = 0, _qxLastSave = 0;
+
+function quranListenSeconds() {
+  const n = Number(state.quranListenSec);
+  return (isFinite(n) && n > 0) ? n : 0;
+}
+
+function quranListenTick() {
+  const el = globalAudioEl;
+  const now = Date.now();
+  if (!el || !_globalQuranSurah) { _qxLastPos = 0; _qxLastAt = 0; return; }
+  const pos = Number(el.currentTime) || 0;
+  const playing = !el.paused && !_quranUserPaused && !el.seeking && el.readyState >= 3;
+  if (!_qxLastAt) { _qxLastPos = pos; _qxLastAt = now; return; }
+  const dt = (now - _qxLastAt) / 1000;
+  const dp = pos - _qxLastPos;
+  _qxLastPos = pos; _qxLastAt = now;
+  if (!playing) return;                    // paused / buffering / dragging the seek bar
+  if (dp <= 0.05) return;                  // the position did not move: nothing was heard
+  if (dp > dt + 1.5) return;               // jumped forward: that is a seek, not listening
+  addQuranListenSeconds(Math.min(dp, dt, 30));
+}
+
+function addQuranListenSeconds(sec) {
+  if (!(sec > 0)) return;
+  const before = Math.floor(quranListenSeconds() / 60);
+  state.quranListenSec = Math.round((quranListenSeconds() + sec) * 10) / 10;
+  const after = Math.floor(state.quranListenSec / 60);
+  if (after > before) {
+    showQuranXpPop(after - before);        // +1 XP the moment the minute lands
+    refreshRpgBarInPlace();                // bar moves in place, no re-render
+    checkLevelUp();
+  }
+  const now = Date.now();
+  if (now - _qxLastSave > QURAN_XP_SAVE_MS) { _qxLastSave = now; saveState(); }
+}
+
+function showQuranXpPop(points) {
+  const el = document.getElementById('miniQuranXpPop');
+  if (!el || !points) return;
+  el.textContent = '+' + points + ' XP';
+  el.classList.remove('run');
+  void el.offsetWidth;                     // restart the animation on back-to-back minutes
+  el.classList.add('run');
+  clearTimeout(el._popTimer);
+  el._popTimer = setTimeout(() => el.classList.remove('run'), 1700);
+}
+
+function markSurahFinished(surah) {
+  // +15 XP the first time a surah is heard through to its end. Never paid twice.
+  if (!surah) return false;
+  if (!state.quranDoneSurahs || typeof state.quranDoneSurahs !== 'object' || Array.isArray(state.quranDoneSurahs)) {
+    state.quranDoneSurahs = {};
+  }
+  if (state.quranDoneSurahs[surah]) return false;
+  state.quranDoneSurahs[surah] = Date.now();
+  saveState();
+  refreshRpgBarInPlace();
+  checkLevelUp();
+  const meta = SURAHS.find(s => s[0] === surah);
+  showToast('+15 XP · ختمت سورة ' + (meta ? meta[1] : surah));
+  return true;
+}
+
 function _quranAudioEvent(el, ev) {
   if (ev === 'error' || ev === 'stalled' || ev === 'waiting') {
     if (el !== globalAudioEl) return;
@@ -5079,12 +5182,14 @@ function _quranAudioEvent(el, ev) {
       if (_ayahIdx + 1 < surahAyahCount(_globalQuranSurah)) {
         swapToAyah(_globalQuranSurah, _ayahIdx + 1);
       } else {
+        markSurahFinished(_globalQuranSurah);   // last ayah: the surah is finished
         _ayahMode = false;
         markPlayingAyah(-1);
         saveQuranResume();
       }
-    } else if (_globalQuranSurah < 114) {
-      toggleGlobalQuranSurah(_globalQuranSurah + 1);
+    } else if (_globalQuranSurah) {
+      markSurahFinished(_globalQuranSurah);     // whole-surah file reached its end
+      if (_globalQuranSurah < 114) toggleGlobalQuranSurah(_globalQuranSurah + 1);
     }
   }
   if (ev === 'play' && _ayahMode) markPlayingAyah(_ayahIdx);
@@ -5825,7 +5930,7 @@ function bindAyahPlayer() {
   document.querySelectorAll('[data-track-dl]').forEach(b => {
     b.addEventListener('click', () => downloadArcMusic(b.dataset.trackDl));
   });
-  arcSongDlUI();
+  if (typeof arcSongDlUI === 'function') arcSongDlUI();   // music dock refresh; script 2 defines it
   const dlStop = document.getElementById('quranDlStopBtn');
   if (dlStop) dlStop.addEventListener('click', () => { _quranDl.cancel = true; });
 
@@ -6822,6 +6927,13 @@ function bindArcMusicPlayer() {
     retryAyahNow();
   });
   if (!window.__quranWatchdog) window.__quranWatchdog = setInterval(quranWatchdogTick, 3000);
+  if (!window.__quranXpTick) window.__quranXpTick = setInterval(quranListenTick, 1000);
+  if (!window.__quranXpFlush) {
+    window.__quranXpFlush = true;
+    ['pagehide', 'visibilitychange'].forEach(evn => window.addEventListener(evn, () => {
+      try { if (_globalQuranSurah) saveState(); } catch (e) { }
+    }));
+  }
   const back5 = document.getElementById('arcMusicBack5Btn');
   if (back5) back5.addEventListener('click', () => seekBySeconds(-5));
   const fwd5 = document.getElementById('arcMusicFwd5Btn');
