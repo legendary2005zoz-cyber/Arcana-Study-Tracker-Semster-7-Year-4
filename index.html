@@ -441,6 +441,10 @@
         <button id="miniQuranJumpBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold font-arabic border" style="border-color: var(--islamic); color: var(--islamic);">المصحف</button>
         <button id="miniQuranCloseBtn" class="px-2 py-1 rounded-lg text-xs font-bold" style="color: var(--muted);" title="إيقاف وإغلاق">✕</button>
       </div>
+      <div id="miniQuranErr" class="hidden w-full items-center justify-center gap-2 text-[11px] font-arabic pt-1" style="color:#DC2626;">
+        <span>مش قادر أحمّل الآية الجاية</span>
+        <button id="miniQuranRetryBtn" class="px-2 py-0.5 rounded-lg border text-[10px] font-bold" style="border-color:#DC2626; color:#DC2626;">حاول تاني</button>
+      </div>
     </div>
   </div>
 
@@ -4945,7 +4949,130 @@ function toggleGlobalQuranSurah(surahNum) {
   updateAyahBarUI();
 }
 
+// ---- ayah recovery: retries, hard reload, watchdog ----
+let _ayahRetry = { key: '', count: 0, timer: null };
+let _quranUserPaused = false;      // true only when HE pressed pause
+let _ayahStallTimer = null;
+
+function ayahKey() { return _globalQuranSurah + ':' + _ayahIdx; }
+
+function showAyahError() {
+  const box = document.getElementById('miniQuranErr');
+  if (!box) return;
+  box.classList.remove('hidden');
+  box.classList.add('flex');
+  updateMiniQuranUI();
+}
+
+function hideAyahError() {
+  const box = document.getElementById('miniQuranErr');
+  if (!box) return;
+  box.classList.add('hidden');
+  box.classList.remove('flex');
+}
+
+function resetAyahRetry() {
+  if (_ayahRetry.timer) clearTimeout(_ayahRetry.timer);
+  _ayahRetry = { key: '', count: 0, timer: null };
+  hideAyahError();
+}
+
+// Drops every cached copy of this ayah and pulls it straight from the network once.
+async function ayahHardReload(url) {
+  try {
+    if ('caches' in window) {
+      const names = await caches.keys();
+      for (const n of names) {
+        try { const c = await caches.open(n); await c.delete(url); } catch (e) { }
+      }
+    }
+    const res = await fetch(url, { cache: 'no-store' });
+    if (res && res.ok && 'caches' in window) {
+      const c = await caches.open(QURAN_AUDIO_CACHE);
+      await c.put(url, res.clone());
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+function retryAyahNow() {
+  if (!_ayahMode || !_globalQuranSurah || !globalAudioEl) return;
+  const surah = _globalQuranSurah, idx = _ayahIdx;
+  const url = ayahAudioUrl(surah, idx);
+  const el = globalAudioEl;
+  _qApplyVol(el);
+  if (String(el.src || '') !== url) { el.src = url; try { el.load(); } catch (e) { } }
+  el.play().then(() => { hideAyahError(); }).catch(() => { scheduleAyahRetry('play-failed'); });
+  preloadAyah(surah, idx + 1);
+}
+
+function scheduleAyahRetry(reason) {
+  if (!_ayahMode || !_globalQuranSurah || _quranUserPaused) return;
+  const key = ayahKey();
+  if (_ayahRetry.key !== key) { _ayahRetry = { key: key, count: 0, timer: null }; }
+  if (_ayahRetry.timer) return;                       // one retry in flight at a time
+  _ayahRetry.count++;
+  const n = _ayahRetry.count;
+  if (n <= 3) {
+    const delay = n === 1 ? 500 : (n === 2 ? 1000 : 2000);
+    _ayahRetry.timer = setTimeout(() => { _ayahRetry.timer = null; retryAyahNow(); }, delay);
+  } else if (n === 4) {
+    // last resort: throw away the cached copy and fetch it fresh once
+    _ayahRetry.timer = setTimeout(async () => {
+      _ayahRetry.timer = null;
+      await ayahHardReload(ayahAudioUrl(_globalQuranSurah, _ayahIdx));
+      retryAyahNow();
+    }, 500);
+  } else {
+    showAyahError();
+  }
+}
+
+let _wdLastTime = -1, _wdStuckSince = 0;
+
+function quranWatchdogTick() {
+  if (!_ayahMode || !_globalQuranSurah || _quranUserPaused || !globalAudioEl) return;
+  const el = globalAudioEl;
+  const total = surahAyahCount(_globalQuranSurah);
+  const dur = isFinite(el.duration) ? el.duration : 0;
+  const atEnd = dur > 0 && el.currentTime >= dur - 0.35;
+  const now = Date.now();
+
+  if (el.paused) {
+    _wdStuckSince = 0;
+    if (atEnd) {
+      // the ayah finished but the hand-off never happened: move on ourselves
+      if (_ayahIdx + 1 < total) swapToAyah(_globalQuranSurah, _ayahIdx + 1);
+      return;
+    }
+    // it stopped on its own: carry on with the same ayah
+    el.play().catch(() => { scheduleAyahRetry('watchdog'); });
+    return;
+  }
+
+  // playing but frozen (stuck buffering): retry the ayah after 6 quiet seconds
+  if (Math.abs(el.currentTime - _wdLastTime) < 0.05 && el.readyState < 3) {
+    if (!_wdStuckSince) _wdStuckSince = now;
+    else if (now - _wdStuckSince > 6000) { _wdStuckSince = 0; scheduleAyahRetry('frozen'); }
+  } else {
+    _wdStuckSince = 0;
+  }
+  _wdLastTime = el.currentTime;
+}
+
 function _quranAudioEvent(el, ev) {
+  if (ev === 'error' || ev === 'stalled' || ev === 'waiting') {
+    if (el !== globalAudioEl) return;
+    if (!_ayahMode || _quranUserPaused) return;
+    if (ev === 'error') { scheduleAyahRetry('error'); return; }
+    if (_ayahStallTimer) clearTimeout(_ayahStallTimer);
+    _ayahStallTimer = setTimeout(() => {
+      _ayahStallTimer = null;
+      const a = globalAudioEl;
+      if (!a || a.paused || a.readyState < 2) scheduleAyahRetry('stalled');
+    }, 4000);
+    return;
+  }
   if (el !== globalAudioEl) return;   // the idle element is only buffering ahead
   if (ev === 'ended') {
     if (_ayahMode && _globalQuranSurah) {
@@ -4969,7 +5096,7 @@ function _quranAudioEvent(el, ev) {
 }
 [globalAudioEl0, globalAudioEl1].forEach(el => {
   if (!el) return;
-  ['play', 'pause', 'timeupdate', 'loadedmetadata', 'ended'].forEach(ev => {
+  ['play', 'pause', 'timeupdate', 'loadedmetadata', 'ended', 'error', 'stalled', 'waiting'].forEach(ev => {
     el.addEventListener(ev, () => _quranAudioEvent(el, ev));
   });
 });
@@ -4977,7 +5104,8 @@ function _quranAudioEvent(el, ev) {
 document.getElementById('miniQuranPlayBtn').addEventListener('click', () => {
   if (!_globalQuranSurah) return;
   if (_quranMode === 'ayah') {
-    if (!globalAudioEl.paused) { globalAudioEl.pause(); updateMiniQuranUI(); updateAyahBarUI(); return; }
+    if (!globalAudioEl.paused) { _quranUserPaused = true; globalAudioEl.pause(); updateMiniQuranUI(); updateAyahBarUI(); return; }
+    _quranUserPaused = false;
     const atEnd = isFinite(globalAudioEl.duration) && globalAudioEl.duration > 0
       && (globalAudioEl.duration - globalAudioEl.currentTime) < 0.5;
     if (atEnd || !_ayahMode) { playAyahAt(_globalQuranSurah, _ayahIdx); return; }
@@ -5420,6 +5548,8 @@ function swapToAyah(surah, idx) {
   _ayahMode = true;
   _ayahIdx = idx;
   _globalQuranSurah = surah;
+  _quranUserPaused = false;
+  resetAyahRetry();
   if (next) {
     if (next.dataset.preloadFor !== url || !next.src) { next.dataset.preloadFor = url; next.src = url; }
     _qApplyVol(next);
@@ -5428,6 +5558,13 @@ function swapToAyah(surah, idx) {
     try { prev.pause(); } catch (e) { }
   }
   globalAudioEl.play().catch(() => { });
+  const started = globalAudioEl;
+  setTimeout(() => {
+    if (started !== globalAudioEl) return;
+    if (started.paused && _ayahMode && !_quranUserPaused) {
+      started.play().catch(() => { scheduleAyahRetry('swap'); });
+    }
+  }, 1000);
   markPlayingAyah(idx);
   updateAyahBarUI();
   updateMiniQuranUI();
@@ -5447,6 +5584,8 @@ function playAyahAt(surah, idx) {
   _ayahMode = true;
   _ayahIdx = idx;
   _globalQuranSurah = surah;
+  _quranUserPaused = false;
+  resetAyahRetry();
   _qApplyVol(globalAudioEl);
   if (String(globalAudioEl.src || '') !== url) globalAudioEl.src = url;
   else { try { globalAudioEl.currentTime = 0; } catch (e) { } }
@@ -5464,11 +5603,12 @@ function toggleAyahPlayback() {
   if (!globalAudioEl) return;
   const cur = state.quran.surah;
   if (!_ayahMode || _globalQuranSurah !== cur) {
+    _quranUserPaused = false;
     playAyahAt(cur, resumeIdxFor(cur));
     return;
   }
-  if (globalAudioEl.paused) globalAudioEl.play().catch(() => { });
-  else globalAudioEl.pause();
+  if (globalAudioEl.paused) { _quranUserPaused = false; globalAudioEl.play().catch(() => { }); }
+  else { _quranUserPaused = true; globalAudioEl.pause(); }
   updateAyahBarUI();
 }
 
@@ -6674,6 +6814,14 @@ function bindArcMusicPlayer() {
       saveArcMusicPos();
     }
   });
+  const qRetry = document.getElementById('miniQuranRetryBtn');
+  if (qRetry) qRetry.addEventListener('click', () => {
+    hideAyahError();
+    resetAyahRetry();
+    _quranUserPaused = false;
+    retryAyahNow();
+  });
+  if (!window.__quranWatchdog) window.__quranWatchdog = setInterval(quranWatchdogTick, 3000);
   const back5 = document.getElementById('arcMusicBack5Btn');
   if (back5) back5.addEventListener('click', () => seekBySeconds(-5));
   const fwd5 = document.getElementById('arcMusicFwd5Btn');
