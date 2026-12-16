@@ -523,16 +523,18 @@
     </div>
     <audio id="arcMusicAudio" preload="metadata"></audio>
     <div class="px-2.5 py-2" dir="rtl" style="background: var(--surface);">
-      <div class="flex items-center gap-2">
-        <button id="arcMusicPlayBtn" class="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm" style="background: var(--arcana);" title="تشغيل / إيقاف مؤقت">▶</button>
-        <div class="flex-1 min-w-0">
-          <input id="arcMusicSeek" type="range" min="0" max="100" value="0" class="w-full accent-purple-700 cursor-pointer" dir="ltr" />
-          <div class="flex items-center justify-between text-[10px] leading-tight" style="color: var(--muted);">
-            <span id="arcMusicTime" dir="ltr">00:00 / 00:00</span>
-            <span id="arcMusicDlState"></span>
-          </div>
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5">
+          <button id="arcMusicBack5Btn" class="w-9 h-9 rounded-full border flex items-center justify-center shrink-0 text-[11px] font-extrabold" style="border-color: var(--border); color: var(--arcana); background: transparent;" title="رجوع ٥ ثواني">−5</button>
+          <button id="arcMusicPlayBtn" class="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm" style="background: var(--arcana);" title="تشغيل / إيقاف مؤقت">▶</button>
+          <button id="arcMusicFwd5Btn" class="w-9 h-9 rounded-full border flex items-center justify-center shrink-0 text-[11px] font-extrabold" style="border-color: var(--border); color: var(--arcana); background: transparent;" title="تقديم ٥ ثواني">+5</button>
         </div>
-        <button id="arcMusicDlBtn" class="px-2 py-1 rounded-lg border text-[11px] font-bold shrink-0" style="border-color: var(--border); color: var(--arcana);" title="تحميل الأغنية أوفلاين">⬇</button>
+        <button id="arcMusicDlBtn" class="px-2 py-1 rounded-lg border text-[11px] font-bold shrink-0" style="border-color: var(--border); color: var(--arcana);" title="تحميل أوفلاين">⬇</button>
+      </div>
+      <input id="arcMusicSeek" type="range" min="0" max="100" value="0" class="w-full accent-purple-700 cursor-pointer mt-1.5" dir="ltr" />
+      <div class="flex items-center justify-between text-[10px] leading-tight" style="color: var(--muted);">
+        <span id="arcMusicTime" dir="ltr">00:00 / 00:00</span>
+        <span id="arcMusicDlState"></span>
       </div>
     </div>
   </div>
@@ -2223,22 +2225,22 @@ function renderApp(options = {}) {
 // src = a local file in ./audio/. Give a track a src and its card becomes a real
 // offline-capable player automatically; leave src empty and it stays a YouTube link.
 const ARC_TRACKS = [
-  { id: 'hQlnQGwwSNs', t: 'أكتر أغنية مفضلة لقلبي', s: 'كارول سماحة · حبيت دلوقت — بيبلوس ٢٠١٦', src: './carole-habbet-delwaat-live-2016.mp3', mb: 6.5 },
-  { id: 'tf40wQDWCfc', t: 'الحفلة كلها', s: 'كارول سماحة · مهرجانات بيبلوس ٢٠١٦', yt: 'tf40wQDWCfc', src: './carole-byblos-2016-concert.mp3', mb: 45 }
+  { id: 'hQlnQGwwSNs', t: 'أكتر أغنية مفضلة لقلبي', s: 'كارول سماحة · حبيت دلوقت — بيبلوس ٢٠١٦', src: './carole-habbet-delwaat-live-2016.ogg', mb: 2 },
+  { id: 'tf40wQDWCfc', t: 'الحفلة كلها', s: 'كارول سماحة · مهرجانات بيبلوس ٢٠١٦', yt: 'tf40wQDWCfc', src: './carole-byblos-2016-concert.ogg', mb: 23.8 }
 ];
 
 // ==================== SONGS TAB: ONE FILE PER CONCERT ====================
 // Every file sits at the repo root, next to index.html. This array is the only
 // place these rows are defined: add, remove or reorder here and the tab follows.
 const ARC_SONGS = [
-  { title: 'حبيت دلوقت', sub: 'كارول سماحة · بيبلوس ٢٠١٦', src: './carole-habbet-delwaat-live-2016.mp3', dur: '5:38' },
-  { title: 'الحفلة كاملة', sub: 'كارول سماحة · مهرجانات بيبلوس ٢٠١٦', src: './carole-byblos-2016-concert.mp3', dur: '1:34:13' },
-  { title: 'حفل أمستردام ٢٠٢٥', sub: 'كارول سماحة', src: './carole-amsterdam-2025.mp3', dur: '1:05:12' },
-  { title: 'حفل دار الأوبرا ٢٠١٧', sub: 'كارول سماحة', src: './carole-opera-2017.mp3', dur: '1:49:12' },
-  { title: 'Mokhtalifa Home Session', sub: 'كارول سماحة', src: './carole-mokhtalifa-home-session.mp3', dur: '53:20' },
-  { title: 'مين اللي بيختار', sub: 'هبة طوجي', src: './hiba-tawaji-min-elli-byekhtar.mp3', dur: '3:28' },
-  { title: 'حفلة ماجدة الرومي', sub: 'ماجدة الرومي', src: './majida-romi-concert.mp3', dur: '1:54:20' },
-  { title: 'حفل مركز القاهرة للمؤتمرات', sub: 'ماجدة الرومي', src: './majida-romi-cairo-conference-center.mp3', dur: '1:19:44' }
+  { title: 'حبيت دلوقت', sub: 'كارول سماحة · بيبلوس ٢٠١٦', src: './carole-habbet-delwaat-live-2016.ogg', dur: '5:38' },
+  { title: 'الحفلة كاملة', sub: 'كارول سماحة · مهرجانات بيبلوس ٢٠١٦', src: './carole-byblos-2016-concert.ogg', dur: '1:34:13' },
+  { title: 'حفل أمستردام ٢٠٢٥', sub: 'كارول سماحة', src: './carole-amsterdam-2025.ogg', dur: '1:05:12' },
+  { title: 'حفل دار الأوبرا ٢٠١٧', sub: 'كارول سماحة', src: './carole-opera-2017.ogg', dur: '1:49:12' },
+  { title: 'Mokhtalifa Home Session', sub: 'كارول سماحة', src: './carole-mokhtalifa-home-session.ogg', dur: '53:20' },
+  { title: 'مين اللي بيختار', sub: 'هبة طوجي', src: './hiba-tawaji-min-elli-byekhtar.ogg', dur: '3:28' },
+  { title: 'حفلة ماجدة الرومي', sub: 'ماجدة الرومي', src: './majida-romi-concert.ogg', dur: '1:54:20' },
+  { title: 'حفل مركز القاهرة للمؤتمرات', sub: 'ماجدة الرومي', src: './majida-romi-cairo-conference-center.ogg', dur: '1:19:44' }
 ];
 
 function durToSeconds(d) {
@@ -6557,6 +6559,36 @@ const ARC_MUSIC_POS_KEY = 'arcana_music_pos_v1';
 const ARC_MEDIA_CACHE = 'arcana-media-v1';
 let _lastArcMusicSave = 0;
 let _arcMusicResume = 0;
+let _arcMusicPosMap = {};   // audio src -> seconds, one entry per track
+let _arcMusicSwitching = false;   // true while a new src is loading
+
+// Which track the element actually has loaded right now (never the id we asked for).
+function arcLoadedTrack() {
+  const el = document.getElementById('arcMusicAudio');
+  if (!el) return null;
+  const url = el.currentSrc || el.src || '';
+  if (!url) return null;
+  const all = ARC_TRACKS.concat(ARC_SONGS.map(x => ({ id: x.src, t: x.title, src: x.src })));
+  return all.find(t => t.src && arcMediaUrl(t.src) === url) || null;
+}
+
+function loadArcMusicPosMap() {
+  _arcMusicPosMap = {};
+  let rec = null;
+  try { rec = JSON.parse(localStorage.getItem(ARC_MUSIC_POS_KEY) || 'null'); } catch (e) { rec = null; }
+  if (!rec) return;
+  if (rec.pos && typeof rec.pos === 'object') {
+    Object.keys(rec.pos).forEach(k => {
+      const v = Number(rec.pos[k]);
+      if (isFinite(v) && v >= 0) _arcMusicPosMap[k] = v;
+    });
+  }
+}
+
+function arcSavedPosFor(src) {
+  const v = _arcMusicPosMap[src];
+  return (typeof v === 'number' && isFinite(v) && v > 0) ? v : 0;
+}
 
 function arcMusicTrackById(id) { return ARC_TRACKS.find(t => t.id === id) || null; }
 
@@ -6592,10 +6624,14 @@ function arcMusicUpdateUI() {
 
 function saveArcMusicPos() {
   const el = document.getElementById('arcMusicAudio');
-  if (!_arcMusic.id || !el) return;
+  if (!el || !_arcMusic.id) return;
+  if (_arcMusicSwitching || el.readyState === 0) return;   // nothing loaded yet: do not overwrite
+  const tr = arcLoadedTrack();
+  const t = Math.floor(el.currentTime || 0);
+  if (tr) _arcMusicPosMap[tr.src] = t;
   try {
     localStorage.setItem(ARC_MUSIC_POS_KEY, JSON.stringify({
-      id: _arcMusic.id, t: Math.floor(el.currentTime || 0), ts: Date.now()
+      id: _arcMusic.id, t: t, pos: _arcMusicPosMap, ts: Date.now()
     }));
   } catch (e) { }
 }
@@ -6683,7 +6719,21 @@ function arcMusicPlay(id) {
     else { ytLink.classList.remove('hidden'); ytLink.href = 'https://youtu.be/' + tr.id; }
   }
   const src = arcMediaUrl(tr.src);
-  if (el.src !== src) { el.src = src; try { el.load(); } catch (e) { } }
+  if (el.src !== src) {
+    _arcMusicSwitching = true;
+    el.addEventListener('loadedmetadata', () => { _arcMusicSwitching = false; }, { once: true });
+    el.src = src;
+    try { el.load(); } catch (e) { }
+    const saved = arcSavedPosFor(tr.src);
+    if (saved > 1) {
+      const seek = () => {
+        const dur = isFinite(el.duration) ? el.duration : 0;
+        try { el.currentTime = dur > 0 ? Math.min(saved, Math.max(0, dur - 1)) : saved; } catch (e) { }
+        arcMusicUpdateUI();
+      };
+      el.addEventListener('loadedmetadata', seek, { once: true });
+    }
+  }
   el.volume = getVol('master');
   el.play().catch(() => { });
   dock.classList.remove('hidden');
@@ -6725,9 +6775,11 @@ function restoreArcMusic() {
     if (tr.song) ytLink.classList.add('hidden');
     else { ytLink.classList.remove('hidden'); ytLink.href = 'https://youtu.be/' + tr.id; }
   }
+  _arcMusicSwitching = true;
+  el.addEventListener('loadedmetadata', () => { _arcMusicSwitching = false; }, { once: true });
   el.src = arcMediaUrl(tr.src);
   el.volume = getVol('master');
-  _arcMusicResume = rec.t || 0;
+  _arcMusicResume = arcSavedPosFor(tr.src) || rec.t || 0;
   const applyTime = () => {
     if (_arcMusicResume > 0 && isFinite(el.duration) && el.duration > 0) {
       try { el.currentTime = Math.min(_arcMusicResume, el.duration - 1); } catch (e) { }
@@ -6742,6 +6794,18 @@ function restoreArcMusic() {
   arcMusicUpdateUI();
   arcSongDlUI();
   return true;
+}
+
+function seekBySeconds(delta) {
+  const el = document.getElementById('arcMusicAudio');
+  if (!el) return;
+  const dur = isFinite(el.duration) ? el.duration : 0;
+  let t = (el.currentTime || 0) + delta;
+  if (t < 0) t = 0;
+  if (dur > 0) t = Math.min(t, Math.max(0, dur - 0.25));
+  try { el.currentTime = t; } catch (e) { }
+  arcMusicUpdateUI();
+  saveArcMusicPos();
 }
 
 function bindArcMusicPlayer() {
@@ -6761,8 +6825,15 @@ function bindArcMusicPlayer() {
   });
   const seek = document.getElementById('arcMusicSeek');
   if (seek) seek.addEventListener('input', () => {
-    if (isFinite(el.duration) && el.duration > 0) el.currentTime = (Number(seek.value) / 100) * el.duration;
+    if (isFinite(el.duration) && el.duration > 0) {
+      el.currentTime = (Number(seek.value) / 100) * el.duration;
+      saveArcMusicPos();
+    }
   });
+  const back5 = document.getElementById('arcMusicBack5Btn');
+  if (back5) back5.addEventListener('click', () => seekBySeconds(-5));
+  const fwd5 = document.getElementById('arcMusicFwd5Btn');
+  if (fwd5) fwd5.addEventListener('click', () => seekBySeconds(5));
   const dlBtn = document.getElementById('arcMusicDlBtn');
   if (dlBtn) dlBtn.addEventListener('click', downloadArcMusic);
   const closeBtn = document.getElementById('arcMusicCloseBtn');
@@ -6776,6 +6847,7 @@ function bindArcMusicPlayer() {
 document.addEventListener('DOMContentLoaded', () => {
   updateNotifBtnUI();
   initDraggableDocks();
+  loadArcMusicPosMap();
   bindArcMusicPlayer();
   try { restoreArcMusic(); } catch (e) { }
   try { restoreQuranResume(); } catch (e) { }
