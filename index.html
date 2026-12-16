@@ -290,59 +290,6 @@
     @media (prefers-reduced-motion: reduce) {
       .arc-hero-poster, .arc-hero-poster::before { animation: none; }
     }
-    .arc-music { max-width: 820px; margin: 18px auto 0; }
-    .arc-music-head {
-      text-align: center; font-size: 12.5px; font-weight: 800;
-      color: var(--arcana); margin-bottom: 9px; letter-spacing: .2px;
-    }
-    .arc-music-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    @media (min-width: 560px) { .arc-music-grid { grid-template-columns: 1fr 1fr; } }
-    .arc-yt {
-      display: flex; gap: 10px; align-items: center; text-align: right;
-      cursor: pointer; font-family: inherit; width: 100%;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 9px;
-      box-shadow: 0 1px 2px rgba(0,0,0,.04);
-      transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
-    }
-    .arc-yt:hover { transform: translateY(-1px); border-color: rgba(99,61,139,.5); box-shadow: 0 6px 16px rgba(43,15,68,.12); }
-    .arc-yt.is-live { border-color: var(--arcana); box-shadow: 0 0 0 3px rgba(99,61,139,.14); }
-    .arc-yt-thumb {
-      position: relative; flex: 0 0 auto; width: 108px; aspect-ratio: 16/9;
-      border-radius: 9px; overflow: hidden;
-      background: linear-gradient(135deg, #633D8B, #2B0F44);
-    }
-    .arc-yt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .arc-yt-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-    .arc-yt-play span {
-      width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.62); color: #fff;
-      font-size: 11px; display: flex; align-items: center; justify-content: center; padding-left: 2px;
-    }
-    .arc-yt-txt { min-width: 0; flex: 1 1 auto; }
-    a.arc-yt { color: inherit; text-decoration: none; }
-    .arc-yt-ext { display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 800; color: var(--arcana); }
-    .arc-yt-t { display: block; font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.5; text-wrap: balance; }
-    .arc-yt-s { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.5; text-wrap: balance; }
-    /* Songs tab: one card per concert */
-    .song-card {
-      display: flex; align-items: center; gap: 10px; width: 100%;
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 10px 12px; cursor: pointer; text-align: right; font-family: inherit;
-      box-shadow: 0 1px 2px rgba(0,0,0,.04);
-      transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
-    }
-    .song-card:hover { transform: translateY(-1px); border-color: rgba(99,61,139,.5); box-shadow: 0 6px 16px rgba(43,15,68,.12); }
-    .song-card.is-live { border-color: var(--arcana); box-shadow: 0 0 0 3px rgba(99,61,139,.14); }
-    .song-play {
-      flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%;
-      background: var(--arcana); color: #fff; font-size: 11px;
-      display: inline-flex; align-items: center; justify-content: center; padding-left: 2px;
-    }
-    .song-card.is-live .song-play { background: var(--gold); }
-    .song-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
-    .song-title { font-size: 13px; font-weight: 800; color: var(--text); line-height: 1.5; }
-    .song-sub { font-size: 11px; color: var(--muted); line-height: 1.5; }
-    .song-dur { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
     #persistentMusicDock {
       position: fixed; right: 16px; bottom: 16px; width: 330px; max-width: calc(100vw - 32px);
       z-index: 46; box-shadow: 0 18px 40px rgba(0,0,0,0.35); border-radius: 14px; overflow: hidden;
@@ -431,7 +378,6 @@
     <div class="border-t" style="border-color: var(--border);">
       <nav class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex items-center gap-1.5 overflow-x-auto">
         <button class="nav-btn active" data-nav="dashboard"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</button>
-        <button class="nav-btn font-arabic" data-nav="songs"><i data-lucide="music" class="w-4 h-4"></i> الأغاني</button>
         <a href="https://t.me/Arcana_MNU/571" target="_blank" rel="noopener" class="nav-btn" style="color: #0284C7; border: 1px solid rgba(14,165,233,0.35); background: rgba(14,165,233,0.08);" title="Open Year 4 Big Data on Telegram"><i data-lucide="send" class="w-4 h-4"></i> Big Data ↗</a>
         <button class="nav-btn" data-nav="med2"><i data-lucide="heart-pulse" class="w-4 h-4"></i> Medicine II</button>
         <button class="nav-btn" data-nav="obs1"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="4.5" r="2.2"/><path d="M9.5 9.2c-1.2.4-2 1.5-2 2.8v3.5h2.2V21h2.8v-4.2h1.2c2.1 0 3.6-1.5 3.6-3.4 0-1.6-1-2.9-2.4-3.3-.6-1-1.7-1.6-3-1.6-.9 0-1.7.3-2.4.7z"/></svg> Obstetrics I</button>
@@ -464,7 +410,6 @@
   <!-- MAIN CONTENT -->
   <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-5">
     <section id="pane-dashboard" class="app-pane"></section>
-    <section id="pane-songs" class="app-pane hidden"></section>
     <section id="pane-med2" class="app-pane hidden"></section>
     <section id="pane-obs1" class="app-pane hidden"></section>
     <section id="pane-peds1" class="app-pane hidden"></section>
@@ -2169,7 +2114,7 @@ function renderApp(options = {}) {
   });
 
   const pane = document.getElementById('pane-' + state.activeNav);
-  const needsRender = !switchOnly || !_renderedPanes[state.activeNav] || state.activeNav === 'dashboard' || state.activeNav === 'flashcards' || state.activeNav === 'songs';
+  const needsRender = !switchOnly || !_renderedPanes[state.activeNav] || state.activeNav === 'dashboard' || state.activeNav === 'flashcards';
 
   if (pane && needsRender) {
     if (state.activeNav === 'dashboard') {
@@ -2194,9 +2139,6 @@ function renderApp(options = {}) {
     } else if (state.activeNav === 'islamic') {
       pane.innerHTML = renderIslamicView();
       bindIslamicEvents();
-    } else if (state.activeNav === 'songs') {
-      pane.innerHTML = renderSongsView();
-      bindSongsEvents();
     } else if (state.activeNav === 'games') {
       if (window.ArcanaGames) window.ArcanaGames.ensure(pane);
     }
@@ -2224,103 +2166,21 @@ function renderApp(options = {}) {
 // id = YouTube id (used for the cover + the "open on YouTube" link).
 // src = a local file in ./audio/. Give a track a src and its card becomes a real
 // offline-capable player automatically; leave src empty and it stays a YouTube link.
-const ARC_TRACKS = [
-  { id: 'hQlnQGwwSNs', t: 'أكتر أغنية مفضلة لقلبي', s: 'كارول سماحة · حبيت دلوقت — بيبلوس ٢٠١٦', src: './carole-habbet-delwaat-live-2016.ogg', mb: 2 },
-  { id: 'tf40wQDWCfc', t: 'الحفلة كلها', s: 'كارول سماحة · مهرجانات بيبلوس ٢٠١٦', yt: 'tf40wQDWCfc', src: './carole-byblos-2016-concert.ogg', mb: 23.8 }
-];
-
-// ==================== SONGS TAB: ONE FILE PER CONCERT ====================
-// Every file sits at the repo root, next to index.html. This array is the only
-// place these rows are defined: add, remove or reorder here and the tab follows.
-const ARC_SONGS = [
-  { title: 'حبيت دلوقت', sub: 'كارول سماحة · بيبلوس ٢٠١٦', src: './carole-habbet-delwaat-live-2016.ogg', dur: '5:38' },
-  { title: 'الحفلة كاملة', sub: 'كارول سماحة · مهرجانات بيبلوس ٢٠١٦', src: './carole-byblos-2016-concert.ogg', dur: '1:34:13' },
-  { title: 'حفل أمستردام ٢٠٢٥', sub: 'كارول سماحة', src: './carole-amsterdam-2025.ogg', dur: '1:05:12' },
-  { title: 'حفل دار الأوبرا ٢٠١٧', sub: 'كارول سماحة', src: './carole-opera-2017.ogg', dur: '1:49:12' },
-  { title: 'Mokhtalifa Home Session', sub: 'كارول سماحة', src: './carole-mokhtalifa-home-session.ogg', dur: '53:20' },
-  { title: 'مين اللي بيختار', sub: 'هبة طوجي', src: './hiba-tawaji-min-elli-byekhtar.ogg', dur: '3:28' },
-  { title: 'حفلة ماجدة الرومي', sub: 'ماجدة الرومي', src: './majida-romi-concert.ogg', dur: '1:54:20' },
-  { title: 'حفل مركز القاهرة للمؤتمرات', sub: 'ماجدة الرومي', src: './majida-romi-cairo-conference-center.ogg', dur: '1:19:44' }
-];
-
-function durToSeconds(d) {
-  const parts = String(d || '').split(':').map(Number);
-  if (!parts.length || parts.some(n => !isFinite(n))) return 0;
-  return parts.reduce((acc, n) => acc * 60 + n, 0);
-}
+// No built-in tracks: the music section was removed. The dock player and its
+// controls stay (play/pause, -5/+5, seek, per-track resume, offline cache) for
+// whatever gets loaded into it; the Quran has its own player and is unaffected.
+const ARC_TRACKS = [];
 let _arcMusic = { id: '' };
 
 function renderArcHero() {
-  const inner = tr => `
-          <span class="arc-yt-thumb">
-            <img src="https://i.ytimg.com/vi/${tr.id}/hqdefault.jpg" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">
-            <span class="arc-yt-play"><span>▶</span></span>
-          </span>
-          <span class="arc-yt-txt">
-            <span class="arc-yt-t">${tr.t}</span>
-            <span class="arc-yt-s">${tr.s}</span>
-            ${tr.src ? '' : '<span class="arc-yt-ext">↗ بتفتح على يوتيوب</span>'}
-          </span>`;
-  const cards = ARC_TRACKS.map(tr => tr.src
-    ? `<button type="button" class="arc-yt${_arcMusic.id === tr.id ? ' is-live' : ''}" data-arc-track="${tr.id}" aria-label="شغّل: ${tr.t}">${inner(tr)}</button>`
-    : `<a class="arc-yt" href="https://youtu.be/${tr.yt || tr.id}" target="_blank" rel="noopener" aria-label="افتح على يوتيوب: ${tr.t}">${inner(tr)}</a>`).join('');
   return `
-    <!-- ARCANA HERO: POSTER + FAVOURITE MUSIC -->
+    <!-- ARCANA HERO: POSTER -->
     <div class="arc-hero">
       <div class="arc-hero-poster">
         <img src="./images/hero-poster.webp" onerror="this.onerror=null;this.src='./images/hero-poster.webp.jpg';" width="640" height="960" alt="أركانا — شريك ليبك، أركانا بين إيديك" fetchpriority="high" decoding="async">
       </div>
-      <div class="arc-music" dir="rtl">
-        <div class="arc-music-head font-arabic"><i data-lucide="music" class="w-3.5 h-3.5 inline-block align-[-2px]"></i> أغاني بحبها</div>
-        <div class="arc-music-grid">${cards}</div>
-      </div>
     </div>
 `;
-}
-
-function syncSongsHighlight() {
-  const pane = document.getElementById('pane-songs');
-  if (!pane) return;
-  pane.querySelectorAll('[data-song-src]').forEach(b => {
-    b.classList.toggle('is-live', b.dataset.songSrc === _arcMusic.id);
-  });
-}
-
-// Plays one concert file in the persistent dock (same audio element, same dock).
-function playSongAt(src) {
-  const song = ARC_SONGS.find(x => x.src === src);
-  if (!song) return;
-  arcMusicPlay(src);
-  syncSongsHighlight();
-}
-
-function renderSongsView() {
-  const rows = ARC_SONGS.map(song => `
-            <button type="button" class="song-card${_arcMusic.id === song.src ? ' is-live' : ''}" data-song-src="${escapeHtml(song.src)}" aria-label="شغّل: ${escapeHtml(song.title)}">
-              <span class="song-play" aria-hidden="true">▶</span>
-              <span class="song-meta">
-                <span class="song-title">${escapeHtml(song.title)}</span>
-                <span class="song-sub">${escapeHtml(song.sub)}</span>
-              </span>
-              <span class="song-dur">${escapeHtml(song.dur)}</span>
-            </button>`).join('');
-  return `
-    <div class="space-y-4">
-      <div class="card p-4 sm:p-5 font-arabic" dir="rtl">
-        <h3 class="font-bold text-sm sm:text-base" style="color:var(--arcana);">♪ الأغاني والحفلات</h3>
-        <p class="text-[11px] mt-0.5" style="color:var(--muted);">اضغط على أي واحدة تشتغل في المشغل اللي تحت على اليمين، وبيكمّل شغل لو رحت لأي تاب تاني.</p>
-        <div class="mt-3 space-y-2.5" dir="rtl">${rows}</div>
-      </div>
-    </div>`;
-}
-
-function bindSongsEvents() {
-  const pane = document.getElementById('pane-songs');
-  if (!pane) return;
-  pane.querySelectorAll('[data-song-src]').forEach(btn => {
-    btn.addEventListener('click', () => playSongAt(btn.dataset.songSrc));
-  });
-  syncSongsHighlight();
 }
 
 function renderDashboard() {
@@ -3953,14 +3813,6 @@ function renderQuranSub() {
               <div id="quranDlBar" class="h-full rounded-full" style="width:0%; background:var(--islamic); transition:width .2s;"></div>
             </div>
             <div id="quranDlText" class="text-[11px] mt-1" style="color:var(--muted);"></div>
-          </div>
-          <div class="mt-2 pt-2 border-t space-y-1.5" style="border-color:var(--border);">
-            ${ARC_TRACKS.filter(t => t.src).map(t => `
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[11px] font-bold" style="color:var(--arcana);">♪ ${t.t}</span>
-                <button class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold ayah-dl" data-track-dl="${t.id}">⬇ تحميل أوفلاين</button>
-                <span class="text-[11px]" style="color:var(--muted);" data-track-info="${t.id}"></span>
-              </div>`).join('')}
           </div>
           <div class="text-[10px] mt-1.5 leading-relaxed" style="color:var(--muted);">الصوت بيتحمّل من نفس المصدر اللي المشغل بيستخدمه، وبيشتغل بدون إنترنت بعد التحميل. فيديو يوتيوب مش بينفع يتحمّل من الموقع.</div>
         </div>
@@ -6568,8 +6420,7 @@ function arcLoadedTrack() {
   if (!el) return null;
   const url = el.currentSrc || el.src || '';
   if (!url) return null;
-  const all = ARC_TRACKS.concat(ARC_SONGS.map(x => ({ id: x.src, t: x.title, src: x.src })));
-  return all.find(t => t.src && arcMediaUrl(t.src) === url) || null;
+  return ARC_TRACKS.find(t => t.src && arcMediaUrl(t.src) === url) || null;
 }
 
 function loadArcMusicPosMap() {
@@ -6592,15 +6443,10 @@ function arcSavedPosFor(src) {
 
 function arcMusicTrackById(id) { return ARC_TRACKS.find(t => t.id === id) || null; }
 
-// Songs-tab entries are addressed by their src; normalise them to the same shape.
+// Resolve a track id to the object the dock player expects (null when nothing matches).
 function arcTrackAny(id) {
   if (!id) return null;
-  const t = arcMusicTrackById(id);
-  if (t) return t;
-  const s = ARC_SONGS.find(x => x.src === id);
-  if (!s) return null;
-  const secs = durToSeconds(s.dur);
-  return { id: s.src, t: s.title, s: s.sub, src: s.src, mb: secs ? Math.round(secs * 12 / 1024) : 0, song: true };
+  return arcMusicTrackById(id);
 }
 function arcMusicFirstLocal() { return ARC_TRACKS.find(t => t.src) || null; }
 function arcMediaUrl(path) { return new URL(path, location.href).href; }
@@ -6745,7 +6591,6 @@ function arcMusicPlay(id) {
   arcMusicWarmCache(tr.src);
   arcSongDlUI();
   document.querySelectorAll('[data-arc-track]').forEach(b => b.classList.toggle('is-live', b.dataset.arcTrack === id));
-  syncSongsHighlight();
 }
 
 function arcMusicClose() {
@@ -6756,7 +6601,6 @@ function arcMusicClose() {
   _arcMusic.id = '';
   try { localStorage.removeItem(ARC_MUSIC_POS_KEY); } catch (e) { }
   document.querySelectorAll('[data-arc-track]').forEach(b => b.classList.remove('is-live'));
-  syncSongsHighlight();
 }
 
 function restoreArcMusic() {
@@ -6856,8 +6700,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.visibilityState === 'hidden') { try { saveQuranResume(); } catch (e) { } }
   });
   document.addEventListener('click', (e) => {
-    const card = e.target.closest && e.target.closest('[data-arc-track]');
-    if (card) { arcMusicPlay(card.dataset.arcTrack); return; }
     if (e.target.closest && e.target.closest('#arcMusicCloseBtn')) arcMusicClose();
   });
   const nBtn = document.getElementById('notifToggleBtn');
