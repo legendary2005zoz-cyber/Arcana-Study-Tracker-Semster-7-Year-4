@@ -181,6 +181,11 @@
 
     /* Upgraded v3: Persistent Media Docks, Q-Bank & Topic Link Badges */
     #persistentQuranBar { transition: transform .25s ease, opacity .25s ease; }
+    /* v21: draggable mini-players */
+    .arc-dock-head { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+    .arc-dock-head.arc-dragging { cursor: grabbing; }
+    .arc-dock-grip { display: inline-block; opacity: .7; font-size: 13px; line-height: 1; }
+    #persistentMusicDock.arc-dragged, #persistentYtDock.arc-dragged { right: auto; bottom: auto; }
     #persistentYtDock.yt-pip {
       position: fixed; right: 16px; bottom: 82px; width: 320px; max-width: calc(100vw - 32px);
       z-index: 45; box-shadow: 0 18px 40px rgba(0,0,0,0.35); border-radius: 14px; overflow: hidden;
@@ -318,6 +323,26 @@
     .arc-yt-ext { display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 800; color: var(--arcana); }
     .arc-yt-t { display: block; font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.5; text-wrap: balance; }
     .arc-yt-s { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.5; text-wrap: balance; }
+    /* Songs tab: one card per concert */
+    .song-card {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 12px; cursor: pointer; text-align: right; font-family: inherit;
+      box-shadow: 0 1px 2px rgba(0,0,0,.04);
+      transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    }
+    .song-card:hover { transform: translateY(-1px); border-color: rgba(99,61,139,.5); box-shadow: 0 6px 16px rgba(43,15,68,.12); }
+    .song-card.is-live { border-color: var(--arcana); box-shadow: 0 0 0 3px rgba(99,61,139,.14); }
+    .song-play {
+      flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%;
+      background: var(--arcana); color: #fff; font-size: 11px;
+      display: inline-flex; align-items: center; justify-content: center; padding-left: 2px;
+    }
+    .song-card.is-live .song-play { background: var(--gold); }
+    .song-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+    .song-title { font-size: 13px; font-weight: 800; color: var(--text); line-height: 1.5; }
+    .song-sub { font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .song-dur { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
     #persistentMusicDock {
       position: fixed; right: 16px; bottom: 16px; width: 330px; max-width: calc(100vw - 32px);
       z-index: 46; box-shadow: 0 18px 40px rgba(0,0,0,0.35); border-radius: 14px; overflow: hidden;
@@ -406,6 +431,7 @@
     <div class="border-t" style="border-color: var(--border);">
       <nav class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex items-center gap-1.5 overflow-x-auto">
         <button class="nav-btn active" data-nav="dashboard"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard</button>
+        <button class="nav-btn font-arabic" data-nav="songs"><i data-lucide="music" class="w-4 h-4"></i> الأغاني</button>
         <a href="https://t.me/Arcana_MNU/571" target="_blank" rel="noopener" class="nav-btn" style="color: #0284C7; border: 1px solid rgba(14,165,233,0.35); background: rgba(14,165,233,0.08);" title="Open Year 4 Big Data on Telegram"><i data-lucide="send" class="w-4 h-4"></i> Big Data ↗</a>
         <button class="nav-btn" data-nav="med2"><i data-lucide="heart-pulse" class="w-4 h-4"></i> Medicine II</button>
         <button class="nav-btn" data-nav="obs1"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="4.5" r="2.2"/><path d="M9.5 9.2c-1.2.4-2 1.5-2 2.8v3.5h2.2V21h2.8v-4.2h1.2c2.1 0 3.6-1.5 3.6-3.4 0-1.6-1-2.9-2.4-3.3-.6-1-1.7-1.6-3-1.6-.9 0-1.7.3-2.4.7z"/></svg> Obstetrics I</button>
@@ -438,6 +464,7 @@
   <!-- MAIN CONTENT -->
   <main id="appMain" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-5">
     <section id="pane-dashboard" class="app-pane"></section>
+    <section id="pane-songs" class="app-pane hidden"></section>
     <section id="pane-med2" class="app-pane hidden"></section>
     <section id="pane-obs1" class="app-pane hidden"></section>
     <section id="pane-peds1" class="app-pane hidden"></section>
@@ -474,8 +501,8 @@
 
   <!-- PERSISTENT YOUTUBE QURAN DOCK (NEVER RELOADS ON TAB SWITCH) -->
   <div id="persistentYtDock" class="hidden card border" style="border-color: var(--border);">
-    <div class="px-3 py-1.5 flex items-center justify-between text-xs font-arabic text-white" dir="rtl" style="background: linear-gradient(135deg, #0F766E, #115E59);">
-      <span class="font-bold truncate">🎧 تلاوة الشيخ مشاري العفاسي (YouTube)</span>
+    <div class="arc-dock-head px-3 py-1.5 flex items-center justify-between text-xs font-arabic text-white" data-dock-drag="yt" dir="rtl" title="اسحب من هنا لتحريك المشغل" style="background: linear-gradient(135deg, #0F766E, #115E59);">
+      <span class="flex items-center gap-1.5 min-w-0"><span class="arc-dock-grip" aria-hidden="true">⠇</span><span class="font-bold truncate">🎧 تلاوة الشيخ مشاري العفاسي (YouTube)</span></span>
       <div class="flex items-center gap-1.5">
         <button id="ytDockCloseBtn" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 font-bold">إغلاق ✕</button>
       </div>
@@ -487,15 +514,26 @@
 
   <!-- PERSISTENT FAVOURITE MUSIC PLAYER (lives outside the tab panes: keeps playing when he switches tab) -->
   <div id="persistentMusicDock" class="hidden card border" style="border-color: var(--border);">
-    <div class="px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-arabic text-white" dir="rtl" style="background: linear-gradient(135deg, var(--arcana), #4A2B6B);">
-      <span id="arcMusicTitle" class="font-bold truncate">🎵</span>
+    <div class="arc-dock-head px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-arabic text-white" data-dock-drag="music" dir="rtl" title="اسحب من هنا لتحريك المشغل" style="background: linear-gradient(135deg, var(--arcana), #4A2B6B);">
+      <span class="flex items-center gap-1.5 min-w-0"><span class="arc-dock-grip" aria-hidden="true">⠇</span><span id="arcMusicTitle" class="font-bold truncate">🎵</span></span>
       <div class="flex items-center gap-1.5 shrink-0">
         <a id="arcMusicYtLink" href="https://youtu.be/hQlnQGwwSNs" target="_blank" rel="noopener" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 font-bold">يوتيوب ↗</a>
         <button id="arcMusicCloseBtn" class="px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 font-bold">إغلاق ✕</button>
       </div>
     </div>
-    <div class="relative w-full bg-black" style="padding-top: 56.25%;">
-      <iframe id="arcMusicFrame" class="absolute inset-0 w-full h-full" src="" title="Carole Samaha" referrerpolicy="strict-origin-when-cross-origin" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+    <audio id="arcMusicAudio" preload="metadata"></audio>
+    <div class="px-2.5 py-2" dir="rtl" style="background: var(--surface);">
+      <div class="flex items-center gap-2">
+        <button id="arcMusicPlayBtn" class="w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 shadow-sm" style="background: var(--arcana);" title="تشغيل / إيقاف مؤقت">▶</button>
+        <div class="flex-1 min-w-0">
+          <input id="arcMusicSeek" type="range" min="0" max="100" value="0" class="w-full accent-purple-700 cursor-pointer" dir="ltr" />
+          <div class="flex items-center justify-between text-[10px] leading-tight" style="color: var(--muted);">
+            <span id="arcMusicTime" dir="ltr">00:00 / 00:00</span>
+            <span id="arcMusicDlState"></span>
+          </div>
+        </div>
+        <button id="arcMusicDlBtn" class="px-2 py-1 rounded-lg border text-[11px] font-bold shrink-0" style="border-color: var(--border); color: var(--arcana);" title="تحميل الأغنية أوفلاين">⬇</button>
+      </div>
     </div>
   </div>
 
@@ -2108,6 +2146,8 @@ function getAdhkarDoneCount(mode) {
 const _renderedPanes = {};
 function renderApp(options = {}) {
   const switchOnly = !!options.switchOnly;
+  // safety net: if a saved tab id no longer exists, fall back to the dashboard
+  if (!document.getElementById('pane-' + state.activeNav)) state.activeNav = 'dashboard';
   document.documentElement.classList.toggle('dark', state.theme === 'dark');
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.nav === state.activeNav);
@@ -2127,7 +2167,7 @@ function renderApp(options = {}) {
   });
 
   const pane = document.getElementById('pane-' + state.activeNav);
-  const needsRender = !switchOnly || !_renderedPanes[state.activeNav] || state.activeNav === 'dashboard' || state.activeNav === 'flashcards';
+  const needsRender = !switchOnly || !_renderedPanes[state.activeNav] || state.activeNav === 'dashboard' || state.activeNav === 'flashcards' || state.activeNav === 'songs';
 
   if (pane && needsRender) {
     if (state.activeNav === 'dashboard') {
@@ -2152,6 +2192,9 @@ function renderApp(options = {}) {
     } else if (state.activeNav === 'islamic') {
       pane.innerHTML = renderIslamicView();
       bindIslamicEvents();
+    } else if (state.activeNav === 'songs') {
+      pane.innerHTML = renderSongsView();
+      bindSongsEvents();
     } else if (state.activeNav === 'games') {
       if (window.ArcanaGames) window.ArcanaGames.ensure(pane);
     }
@@ -2176,10 +2219,33 @@ function renderApp(options = {}) {
   }
 }
 
+// id = YouTube id (used for the cover + the "open on YouTube" link).
+// src = a local file in ./audio/. Give a track a src and its card becomes a real
+// offline-capable player automatically; leave src empty and it stays a YouTube link.
 const ARC_TRACKS = [
-  { id: 'hQlnQGwwSNs', t: 'أكتر أغنية مفضلة لقلبي', s: 'كارول سماحة · حبيت دلوقت — بيبلوس ٢٠١٦', embed: true },
-  { id: 'tf40wQDWCfc', t: 'الحفلة كلها', s: 'كارول سماحة · مهرجانات بيبلوس ٢٠١٦', embed: false }
+  { id: 'hQlnQGwwSNs', t: 'أكتر أغنية مفضلة لقلبي', s: 'كارول سماحة · حبيت دلوقت — بيبلوس ٢٠١٦', src: './carole-habbet-delwaat-live-2016.mp3', mb: 6.5 },
+  { id: 'tf40wQDWCfc', t: 'الحفلة كلها', s: 'كارول سماحة · مهرجانات بيبلوس ٢٠١٦', yt: 'tf40wQDWCfc', src: './carole-byblos-2016-concert.mp3', mb: 45 }
 ];
+
+// ==================== SONGS TAB: ONE FILE PER CONCERT ====================
+// Every file sits at the repo root, next to index.html. This array is the only
+// place these rows are defined: add, remove or reorder here and the tab follows.
+const ARC_SONGS = [
+  { title: 'حبيت دلوقت', sub: 'كارول سماحة · بيبلوس ٢٠١٦', src: './carole-habbet-delwaat-live-2016.mp3', dur: '5:38' },
+  { title: 'الحفلة كاملة', sub: 'كارول سماحة · مهرجانات بيبلوس ٢٠١٦', src: './carole-byblos-2016-concert.mp3', dur: '1:34:13' },
+  { title: 'حفل أمستردام ٢٠٢٥', sub: 'كارول سماحة', src: './carole-amsterdam-2025.mp3', dur: '1:05:12' },
+  { title: 'حفل دار الأوبرا ٢٠١٧', sub: 'كارول سماحة', src: './carole-opera-2017.mp3', dur: '1:49:12' },
+  { title: 'Mokhtalifa Home Session', sub: 'كارول سماحة', src: './carole-mokhtalifa-home-session.mp3', dur: '53:20' },
+  { title: 'مين اللي بيختار', sub: 'هبة طوجي', src: './hiba-tawaji-min-elli-byekhtar.mp3', dur: '3:28' },
+  { title: 'حفلة ماجدة الرومي', sub: 'ماجدة الرومي', src: './majida-romi-concert.mp3', dur: '1:54:20' },
+  { title: 'حفل مركز القاهرة للمؤتمرات', sub: 'ماجدة الرومي', src: './majida-romi-cairo-conference-center.mp3', dur: '1:19:44' }
+];
+
+function durToSeconds(d) {
+  const parts = String(d || '').split(':').map(Number);
+  if (!parts.length || parts.some(n => !isFinite(n))) return 0;
+  return parts.reduce((acc, n) => acc * 60 + n, 0);
+}
 let _arcMusic = { id: '' };
 
 function renderArcHero() {
@@ -2191,11 +2257,11 @@ function renderArcHero() {
           <span class="arc-yt-txt">
             <span class="arc-yt-t">${tr.t}</span>
             <span class="arc-yt-s">${tr.s}</span>
-            ${tr.embed ? '' : '<span class="arc-yt-ext">↗ بتفتح على يوتيوب</span>'}
+            ${tr.src ? '' : '<span class="arc-yt-ext">↗ بتفتح على يوتيوب</span>'}
           </span>`;
-  const cards = ARC_TRACKS.map(tr => tr.embed
+  const cards = ARC_TRACKS.map(tr => tr.src
     ? `<button type="button" class="arc-yt${_arcMusic.id === tr.id ? ' is-live' : ''}" data-arc-track="${tr.id}" aria-label="شغّل: ${tr.t}">${inner(tr)}</button>`
-    : `<a class="arc-yt" href="https://youtu.be/${tr.id}" target="_blank" rel="noopener" aria-label="افتح على يوتيوب: ${tr.t}">${inner(tr)}</a>`).join('');
+    : `<a class="arc-yt" href="https://youtu.be/${tr.yt || tr.id}" target="_blank" rel="noopener" aria-label="افتح على يوتيوب: ${tr.t}">${inner(tr)}</a>`).join('');
   return `
     <!-- ARCANA HERO: POSTER + FAVOURITE MUSIC -->
     <div class="arc-hero">
@@ -2208,6 +2274,51 @@ function renderArcHero() {
       </div>
     </div>
 `;
+}
+
+function syncSongsHighlight() {
+  const pane = document.getElementById('pane-songs');
+  if (!pane) return;
+  pane.querySelectorAll('[data-song-src]').forEach(b => {
+    b.classList.toggle('is-live', b.dataset.songSrc === _arcMusic.id);
+  });
+}
+
+// Plays one concert file in the persistent dock (same audio element, same dock).
+function playSongAt(src) {
+  const song = ARC_SONGS.find(x => x.src === src);
+  if (!song) return;
+  arcMusicPlay(src);
+  syncSongsHighlight();
+}
+
+function renderSongsView() {
+  const rows = ARC_SONGS.map(song => `
+            <button type="button" class="song-card${_arcMusic.id === song.src ? ' is-live' : ''}" data-song-src="${escapeHtml(song.src)}" aria-label="شغّل: ${escapeHtml(song.title)}">
+              <span class="song-play" aria-hidden="true">▶</span>
+              <span class="song-meta">
+                <span class="song-title">${escapeHtml(song.title)}</span>
+                <span class="song-sub">${escapeHtml(song.sub)}</span>
+              </span>
+              <span class="song-dur">${escapeHtml(song.dur)}</span>
+            </button>`).join('');
+  return `
+    <div class="space-y-4">
+      <div class="card p-4 sm:p-5 font-arabic" dir="rtl">
+        <h3 class="font-bold text-sm sm:text-base" style="color:var(--arcana);">♪ الأغاني والحفلات</h3>
+        <p class="text-[11px] mt-0.5" style="color:var(--muted);">اضغط على أي واحدة تشتغل في المشغل اللي تحت على اليمين، وبيكمّل شغل لو رحت لأي تاب تاني.</p>
+        <div class="mt-3 space-y-2.5" dir="rtl">${rows}</div>
+      </div>
+    </div>`;
+}
+
+function bindSongsEvents() {
+  const pane = document.getElementById('pane-songs');
+  if (!pane) return;
+  pane.querySelectorAll('[data-song-src]').forEach(btn => {
+    btn.addEventListener('click', () => playSongAt(btn.dataset.songSrc));
+  });
+  syncSongsHighlight();
 }
 
 function renderDashboard() {
@@ -3821,12 +3932,36 @@ function renderQuranSub() {
               <div>الآية اللي بتتقرا بتتعلّم لوحدها، والتلاوة بتكمّل للآية اللي بعدها</div>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button id="ayahOfflineBtn" class="px-2.5 py-2 rounded-xl text-[11px] font-bold ayah-dl">⬇ تحميل السورة للاستماع أوفلاين</button>
-            <span id="ayahOfflineInfo" class="text-[11px]" style="color:var(--muted);"></span>
-          </div>
         </div>
         <div id="quranYtSlot"></div>
+        <!-- OFFLINE AUDIO DOWNLOADS (v21) -->
+        <div class="p-3 rounded-xl border mt-2 font-arabic" dir="rtl" style="border-color:var(--border);">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold" style="color:var(--islamic);">⬇ تحميل التلاوة للاستماع أوفلاين</div>
+            <span id="quranStorageInfo" class="text-[11px]" style="color:var(--muted);"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-2">
+            <button id="ayahOfflineBtn" class="px-2.5 py-2 rounded-xl text-[11px] font-bold ayah-dl">⬇ تحميل السورة دي</button>
+            <button id="quranDlAllBtn" class="px-2.5 py-2 rounded-xl text-[11px] font-bold border" style="border-color:var(--islamic); color:var(--islamic);">⬇ تحميل المصحف كامل</button>
+            <button id="quranDlStopBtn" class="hidden px-2.5 py-2 rounded-xl text-[11px] font-bold text-white" style="background:#DC2626;">⏹ إيقاف التحميل</button>
+            <span id="ayahOfflineInfo" class="text-[11px]" style="color:var(--muted);"></span>
+          </div>
+          <div id="quranDlWrap" class="hidden mt-2">
+            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div id="quranDlBar" class="h-full rounded-full" style="width:0%; background:var(--islamic); transition:width .2s;"></div>
+            </div>
+            <div id="quranDlText" class="text-[11px] mt-1" style="color:var(--muted);"></div>
+          </div>
+          <div class="mt-2 pt-2 border-t space-y-1.5" style="border-color:var(--border);">
+            ${ARC_TRACKS.filter(t => t.src).map(t => `
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold" style="color:var(--arcana);">♪ ${t.t}</span>
+                <button class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold ayah-dl" data-track-dl="${t.id}">⬇ تحميل أوفلاين</button>
+                <span class="text-[11px]" style="color:var(--muted);" data-track-info="${t.id}"></span>
+              </div>`).join('')}
+          </div>
+          <div class="text-[10px] mt-1.5 leading-relaxed" style="color:var(--muted);">الصوت بيتحمّل من نفس المصدر اللي المشغل بيستخدمه، وبيشتغل بدون إنترنت بعد التحميل. فيديو يوتيوب مش بينفع يتحمّل من الموقع.</div>
+        </div>
       </div>
 
       <!-- DAILY WIRD + SURAH CONTROLS -->
@@ -4049,7 +4184,11 @@ function bindIslamicEvents() {
   if (qPlayMain) qPlayMain.addEventListener('click', () => toggleGlobalQuranSurah(state.quran.surah));
   bindAyahPlayer();
   const tYt = document.getElementById('toggleYtVideoBtn');
-  if (tYt) tYt.addEventListener('click', () => { state.quran.showVideo = !state.quran.showVideo; saveState(); renderApp(); });
+  if (tYt) tYt.addEventListener('click', () => {
+    state.quran.showVideo = !state.quran.showVideo;
+    if (state.quran.showVideo) arcMusicClose();
+    saveState(); renderApp();
+  });
   const rSur = document.getElementById('retrySurahBtn');
   if (rSur) rSur.addEventListener('click', () => fetchSurahText(state.quran.surah));
 
@@ -4872,7 +5011,23 @@ function bindQBankEvents() {
 
 // ==================== PERSISTENT QURAN AUDIO & YOUTUBE DOCK ENGINE ====================
 let _globalQuranSurah = null;
-const globalAudioEl = document.getElementById('globalQuranAudio');
+// v21: two-element pool — the next ayah is buffered on the idle element before the
+// current one ends, so playback hands off with no network gap.
+const globalAudioEl0 = document.getElementById('globalQuranAudio');
+const globalAudioEl1 = document.createElement('audio');
+globalAudioEl1.id = 'globalQuranAudioB';
+globalAudioEl1.preload = 'auto';
+globalAudioEl1.setAttribute('playsinline', '');
+globalAudioEl1.style.display = 'none';
+if (globalAudioEl0 && globalAudioEl0.parentNode) globalAudioEl0.parentNode.insertBefore(globalAudioEl1, globalAudioEl0.nextSibling);
+let globalAudioEl = globalAudioEl0;
+
+function _qIdle() { return globalAudioEl === globalAudioEl0 ? globalAudioEl1 : globalAudioEl0; }
+function _qApplyVol(el) {
+  if (!el) return;
+  el.muted = (state.quranSoundEnabled === false);
+  el.volume = getVol('quran');
+}
 
 function isGlobalQuranPlayingSurah(surahNum) {
   return globalAudioEl && !globalAudioEl.paused && _globalQuranSurah === surahNum;
@@ -4915,45 +5070,68 @@ function updateMiniQuranUI() {
 
 function toggleGlobalQuranSurah(surahNum) {
   if (!globalAudioEl) return;
+  const wasAyah = _ayahMode;
+  _quranMode = 'surah';
   if (_ayahMode) { _ayahMode = false; markPlayingAyah(-1); }
-  globalAudioEl.muted = (state.quranSoundEnabled === false);
-  globalAudioEl.volume = getVol('quran');
-  if (_globalQuranSurah === surahNum) {
+  _qApplyVol(globalAudioEl);
+  const sameTrack = _globalQuranSurah === surahNum && !wasAyah
+    && String(globalAudioEl.currentSrc || globalAudioEl.src || '').indexOf('/audio-surah/') !== -1;
+  if (sameTrack) {
     if (globalAudioEl.paused) globalAudioEl.play().catch(() => {});
     else globalAudioEl.pause();
   } else {
     _globalQuranSurah = surahNum;
     globalAudioEl.src = `https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${surahNum}.mp3`;
+    const idle = _qIdle();
+    if (idle) { idle.removeAttribute('src'); idle.dataset.preloadFor = ''; }
     globalAudioEl.play().catch(() => {});
   }
+  saveQuranResume();
   updateMiniQuranUI();
+  updateAyahBarUI();
 }
 
-if (globalAudioEl) {
-  ['play','pause','timeupdate','loadedmetadata','ended'].forEach(ev => {
-    globalAudioEl.addEventListener(ev, () => {
-      if (ev === 'ended') {
-        if (_ayahMode && _globalQuranSurah) {
-          if (_ayahIdx + 1 < surahAyahCount(_globalQuranSurah)) {
-            playAyahAt(_globalQuranSurah, _ayahIdx + 1);
-          } else {
-            _ayahMode = false;
-            markPlayingAyah(-1);
-          }
-        } else if (_globalQuranSurah < 114) {
-          toggleGlobalQuranSurah(_globalQuranSurah + 1);
-        }
+function _quranAudioEvent(el, ev) {
+  if (el !== globalAudioEl) return;   // the idle element is only buffering ahead
+  if (ev === 'ended') {
+    if (_ayahMode && _globalQuranSurah) {
+      if (_ayahIdx + 1 < surahAyahCount(_globalQuranSurah)) {
+        swapToAyah(_globalQuranSurah, _ayahIdx + 1);
+      } else {
+        _ayahMode = false;
+        markPlayingAyah(-1);
+        saveQuranResume();
       }
-      if (ev === 'play' && _ayahMode) markPlayingAyah(_ayahIdx);
-      if (ev === 'pause' && _ayahMode) markPlayingAyah(-1);
-      updateMiniQuranUI();
-      updateAyahBarUI();
-    });
-  });
+    } else if (_globalQuranSurah < 114) {
+      toggleGlobalQuranSurah(_globalQuranSurah + 1);
+    }
+  }
+  if (ev === 'play' && _ayahMode) markPlayingAyah(_ayahIdx);
+  if (ev === 'pause' && _ayahMode) markPlayingAyah(-1);
+  if (ev === 'pause') saveQuranResume();
+  if (ev === 'timeupdate' && Date.now() - _lastQuranSave > 4000) saveQuranResume();
+  updateMiniQuranUI();
+  updateAyahBarUI();
 }
+[globalAudioEl0, globalAudioEl1].forEach(el => {
+  if (!el) return;
+  ['play', 'pause', 'timeupdate', 'loadedmetadata', 'ended'].forEach(ev => {
+    el.addEventListener(ev, () => _quranAudioEvent(el, ev));
+  });
+});
 
 document.getElementById('miniQuranPlayBtn').addEventListener('click', () => {
-  if (_globalQuranSurah) toggleGlobalQuranSurah(_globalQuranSurah);
+  if (!_globalQuranSurah) return;
+  if (_quranMode === 'ayah') {
+    if (!globalAudioEl.paused) { globalAudioEl.pause(); updateMiniQuranUI(); updateAyahBarUI(); return; }
+    const atEnd = isFinite(globalAudioEl.duration) && globalAudioEl.duration > 0
+      && (globalAudioEl.duration - globalAudioEl.currentTime) < 0.5;
+    if (atEnd || !_ayahMode) { playAyahAt(_globalQuranSurah, _ayahIdx); return; }
+    globalAudioEl.play().catch(() => { });
+    updateMiniQuranUI(); updateAyahBarUI();
+    return;
+  }
+  toggleGlobalQuranSurah(_globalQuranSurah);
 });
 document.getElementById('miniQuranPrevBtn').addEventListener('click', () => {
   if (_ayahMode && _globalQuranSurah) { if (_ayahIdx > 0) playAyahAt(_globalQuranSurah, _ayahIdx - 1); return; }
@@ -4978,6 +5156,11 @@ document.getElementById('miniQuranJumpBtn').addEventListener('click', () => {
   saveState(); renderApp();
 });
 document.getElementById('miniQuranCloseBtn').addEventListener('click', () => {
+  saveQuranResume();                 // keep his place ...
+  if (_quranResume) {                // ... but do not pop the bar open on the next visit
+    _quranResume.hidden = true;
+    try { localStorage.setItem(QURAN_RESUME_KEY, JSON.stringify(_quranResume)); } catch (e) { }
+  }
   if (globalAudioEl) { globalAudioEl.pause(); globalAudioEl.removeAttribute('src'); }
   _globalQuranSurah = null;
   updateMiniQuranUI();
@@ -5298,32 +5481,136 @@ function updateAyahBarUI() {
   }
 }
 
+// ---- resume position: survives closing and reopening the site ----
+const QURAN_RESUME_KEY = 'arcana_quran_resume_v1';
+let _quranResume = null;
+let _quranMode = 'ayah';   // what the player holds: 'ayah' (per-ayah file) or 'surah' (whole file)
+let _lastQuranSave = 0;
+let _pendingResumeTime = 0;
+
+function loadQuranResume() {
+  try { _quranResume = JSON.parse(localStorage.getItem(QURAN_RESUME_KEY) || 'null'); } catch (e) { _quranResume = null; }
+  return _quranResume;
+}
+
+function saveQuranResume() {
+  _lastQuranSave = Date.now();
+  if (!_globalQuranSurah || !globalAudioEl) return;
+  const rec = {
+    surah: _globalQuranSurah,
+    idx: _quranMode === 'ayah' ? _ayahIdx : 0,
+    mode: _quranMode,
+    t: Math.floor(globalAudioEl.currentTime || 0),
+    ts: Date.now()
+  };
+  _quranResume = rec;
+  try { localStorage.setItem(QURAN_RESUME_KEY, JSON.stringify(rec)); } catch (e) { }
+}
+
+function restoreQuranResume() {
+  const rec = loadQuranResume();
+  if (!rec || !globalAudioEl || !(rec.surah >= 1 && rec.surah <= 114)) return false;
+  if (rec.hidden) return false;   // he closed the player himself: keep the place, not the bar
+  _globalQuranSurah = rec.surah;
+  _quranMode = rec.mode === 'ayah' ? 'ayah' : 'surah';
+  _ayahMode = _quranMode === 'ayah';
+  _ayahIdx = Math.max(0, Math.min(surahAyahCount(rec.surah) - 1, rec.idx || 0));
+  const url = _ayahMode ? ayahAudioUrl(rec.surah, _ayahIdx)
+    : `https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${rec.surah}.mp3`;
+  globalAudioEl.src = url;
+  _qApplyVol(globalAudioEl);
+  _pendingResumeTime = _quranMode === 'ayah' ? 0 : (rec.t || 0);
+  const applyTime = () => {
+    if (_pendingResumeTime > 0 && isFinite(globalAudioEl.duration) && globalAudioEl.duration > 0) {
+      try { globalAudioEl.currentTime = Math.min(_pendingResumeTime, Math.max(0, globalAudioEl.duration - 0.5)); } catch (e) { }
+    }
+    _pendingResumeTime = 0;
+  };
+  globalAudioEl.addEventListener('loadedmetadata', applyTime, { once: true });
+  globalAudioEl.addEventListener('canplay', applyTime, { once: true });
+  if (_ayahMode) preloadAyah(rec.surah, _ayahIdx + 1);
+  updateMiniQuranUI();
+  updateAyahBarUI();
+  return true;
+}
+
+function resumeIdxFor(surah) {
+  if (_quranResume && _quranResume.surah === surah) return Math.max(0, _quranResume.idx || 0);
+  if (state.quran.bookmark && state.quran.bookmark.surah === surah) return Math.max(0, (state.quran.bookmark.ayah || 1) - 1);
+  return 0;
+}
+
+function preloadAyah(surah, idx) {
+  const idle = _qIdle();
+  if (!idle) return;
+  const total = surahAyahCount(surah);
+  if (idx < 0 || idx >= total) { idle.dataset.preloadFor = ''; return; }
+  const url = ayahAudioUrl(surah, idx);
+  if (idle.dataset.preloadFor === url && idle.src) return;
+  idle.dataset.preloadFor = url;
+  idle.src = url;
+  _qApplyVol(idle);
+  try { idle.load(); } catch (e) { }
+}
+
+// Hand-off: the idle element already holds the next ayah, so it starts the
+// instant the previous one ends instead of waiting for a network request.
+function swapToAyah(surah, idx) {
+  if (!globalAudioEl) return;
+  const total = surahAyahCount(surah);
+  if (!total) return;
+  idx = Math.max(0, Math.min(total - 1, idx));
+  const next = _qIdle();
+  const url = ayahAudioUrl(surah, idx);
+  _quranMode = 'ayah';
+  _ayahMode = true;
+  _ayahIdx = idx;
+  _globalQuranSurah = surah;
+  if (next) {
+    if (next.dataset.preloadFor !== url || !next.src) { next.dataset.preloadFor = url; next.src = url; }
+    _qApplyVol(next);
+    const prev = globalAudioEl;
+    globalAudioEl = next;
+    try { prev.pause(); } catch (e) { }
+  }
+  globalAudioEl.play().catch(() => { });
+  markPlayingAyah(idx);
+  updateAyahBarUI();
+  updateMiniQuranUI();
+  preloadAyah(surah, idx + 1);
+  saveQuranResume();
+}
+
 function playAyahAt(surah, idx) {
   if (!globalAudioEl) return;
   const total = surahAyahCount(surah);
   if (!total) return;
   idx = Math.max(0, Math.min(total - 1, idx));
+  const idle = _qIdle();
+  const url = ayahAudioUrl(surah, idx);
+  if (idle && idle.dataset.preloadFor === url && idle.src) { swapToAyah(surah, idx); return; }
+  _quranMode = 'ayah';
   _ayahMode = true;
   _ayahIdx = idx;
   _globalQuranSurah = surah;
-  globalAudioEl.muted = (state.quranSoundEnabled === false);
-  globalAudioEl.volume = getVol('quran');
-  globalAudioEl.src = ayahAudioUrl(surah, idx);
+  _qApplyVol(globalAudioEl);
+  if (String(globalAudioEl.src || '') !== url) globalAudioEl.src = url;
+  else { try { globalAudioEl.currentTime = 0; } catch (e) { } }
   globalAudioEl.play().catch(() => { });
   markPlayingAyah(idx);
   updateAyahBarUI();
   updateMiniQuranUI();
+  preloadAyah(surah, idx + 1);
   cacheAyahAudio(surah, idx);
   cacheAyahAudio(surah, idx + 1);
-  cacheAyahAudio(surah, idx + 2);
+  saveQuranResume();
 }
 
 function toggleAyahPlayback() {
   if (!globalAudioEl) return;
-  if (!_ayahMode) {
-    const start = state.quran.bookmark && state.quran.bookmark.surah === state.quran.surah
-      ? Math.max(0, (state.quran.bookmark.ayah || 1) - 1) : 0;
-    playAyahAt(state.quran.surah, start);
+  const cur = state.quran.surah;
+  if (!_ayahMode || _globalQuranSurah !== cur) {
+    playAyahAt(cur, resumeIdxFor(cur));
     return;
   }
   if (globalAudioEl.paused) globalAudioEl.play().catch(() => { });
@@ -5373,34 +5660,134 @@ async function updateAyahOfflineInfo(surah) {
   if (n > 0) el.textContent = `محفوظة أوفلاين: ${n} / ${total} آية`;
 }
 
+// ---- offline downloads (v21) ----
+const QURAN_TOTAL_AYAHS = SURAHS.reduce((n, row) => n + Number(row[3]), 0);
+let _quranDl = { running: false, cancel: false, armed: 0 };
+
+function quranDlUI(show) {
+  const wrap = document.getElementById('quranDlWrap');
+  const stop = document.getElementById('quranDlStopBtn');
+  const all = document.getElementById('quranDlAllBtn');
+  const one = document.getElementById('ayahOfflineBtn');
+  if (wrap) wrap.classList.toggle('hidden', !show);
+  if (stop) stop.classList.toggle('hidden', !show);
+  if (all) all.disabled = !!show;
+  if (one) one.disabled = !!show;
+}
+
+function quranDlProgress(pct, text) {
+  const bar = document.getElementById('quranDlBar');
+  const txt = document.getElementById('quranDlText');
+  if (bar) bar.style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
+  if (txt) txt.textContent = text;
+}
+
+async function updateQuranStorageInfo() {
+  const el = document.getElementById('quranStorageInfo');
+  if (!el || !('caches' in window)) return;
+  try {
+    const cache = await caches.open(QURAN_AUDIO_CACHE);
+    const keys = await cache.keys();
+    const n = keys.filter(k => /alafasy\/\d+\.mp3/.test(k.url)).length;
+    el.textContent = `آيات محفوظة أوفلاين: ${n} / ${QURAN_TOTAL_AYAHS}`;
+  } catch (e) { }
+}
+
+async function ensureQuranStoragePersistent() {
+  try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) { }
+}
+
+async function fetchAyahIntoCache(cache, url) {
+  const hit = await cache.match(url);
+  if (hit) return false;
+  try {
+    const res = await fetch(url, { mode: 'no-cors' });
+    if (res) { await cache.put(url, res); return true; }
+  } catch (e) { }
+  return false;
+}
+
 async function downloadSurahAudio(surah) {
-  const btn = document.getElementById('ayahOfflineBtn');
-  const info = document.getElementById('ayahOfflineInfo');
   const total = surahAyahCount(surah);
   if (!total || !('caches' in window)) { showToast('المتصفح ده مش بيدعم التخزين الأوفلاين'); return; }
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ بنحمّل…'; }
+  if (_quranDl.running) return;
+  _quranDl.running = true; _quranDl.cancel = false;
+  await ensureQuranStoragePersistent();
+  quranDlUI(true);
+  const meta = SURAHS.find(s => s[0] === surah) || ['', ''];
   const cache = await caches.open(QURAN_AUDIO_CACHE);
   let done = 0;
   const queue = Array.from({ length: total }, (_, i) => i);
   const worker = async () => {
-    while (queue.length) {
+    while (queue.length && !_quranDl.cancel) {
       const i = queue.shift();
-      const url = ayahAudioUrl(surah, i);
-      try {
-        const hit = await cache.match(url);
-        if (!hit) {
-          const res = await fetch(url, { mode: 'no-cors' });
-          if (res) await cache.put(url, res);
-        }
-      } catch (e) { }
+      await fetchAyahIntoCache(cache, ayahAudioUrl(surah, i));
       done++;
-      if (info && done % 3 === 0) info.textContent = `بنحمّل… ${done} / ${total}`;
+      if (done % 2 === 0 || done === total) {
+        quranDlProgress((done / total) * 100, `بنحمّل سورة ${meta[1]}: ${done} / ${total} آية`);
+      }
     }
   };
   await Promise.all([worker(), worker(), worker()]);
-  if (btn) { btn.disabled = false; btn.textContent = '⬇ تحميل السورة للاستماع أوفلاين'; }
+  const cancelled = _quranDl.cancel;
+  _quranDl.running = false; _quranDl.cancel = false;
+  quranDlUI(false);
   updateAyahOfflineInfo(surah);
-  showToast('السورة اتحفظت للاستماع بدون إنترنت ✓');
+  updateQuranStorageInfo();
+  if (!cancelled) showToast('السورة اتحفظت للاستماع بدون إنترنت ✓');
+}
+
+function armWholeQuranDownload() {
+  const btn = document.getElementById('quranDlAllBtn');
+  if (_quranDl.running) return;
+  if (!_quranDl.armed) {
+    _quranDl.armed = Date.now();
+    if (btn) btn.textContent = '⚠️ حوالي ١ جيجا — اضغط تاني للتأكيد';
+    setTimeout(() => {
+      if (_quranDl.armed && !_quranDl.running) {
+        _quranDl.armed = 0;
+        if (btn) btn.textContent = '⬇ تحميل المصحف كامل';
+      }
+    }, 8000);
+    return;
+  }
+  _quranDl.armed = 0;
+  if (btn) btn.textContent = '⬇ تحميل المصحف كامل';
+  downloadWholeQuran();
+}
+
+async function downloadWholeQuran() {
+  if (_quranDl.running) return;
+  if (!('caches' in window)) { showToast('المتصفح ده مش بيدعم التخزين الأوفلاين'); return; }
+  _quranDl.running = true; _quranDl.cancel = false;
+  await ensureQuranStoragePersistent();
+  quranDlUI(true);
+  const cache = await caches.open(QURAN_AUDIO_CACHE);
+  let ayahs = 0, surahsDone = 0;
+  for (const row of SURAHS) {
+    if (_quranDl.cancel) break;
+    const n = row[0], cnt = Number(row[3]);
+    const queue = Array.from({ length: cnt }, (_, i) => i);
+    const worker = async () => {
+      while (queue.length && !_quranDl.cancel) {
+        const i = queue.shift();
+        await fetchAyahIntoCache(cache, ayahAudioUrl(n, i));
+        ayahs++;
+        if (ayahs % 5 === 0) {
+          quranDlProgress((ayahs / QURAN_TOTAL_AYAHS) * 100, `سورة ${surahsDone + 1} من ١١٤ · ${ayahs} من ${QURAN_TOTAL_AYAHS} آية`);
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    surahsDone++;
+    quranDlProgress((ayahs / QURAN_TOTAL_AYAHS) * 100, `خلصت ${surahsDone} سورة من ١١٤ · ${ayahs} آية`);
+  }
+  const cancelled = _quranDl.cancel;
+  _quranDl.running = false; _quranDl.cancel = false;
+  quranDlUI(false);
+  updateAyahOfflineInfo(state.quran.surah);
+  updateQuranStorageInfo();
+  showToast(cancelled ? 'التحميل اتوقف — اللي اتحمّل محفوظ' : 'المصحف كله اتحفظ للاستماع أوفلاين ✓');
 }
 
 function bindAyahPlayer() {
@@ -5439,11 +5826,21 @@ function bindAyahPlayer() {
   if (playBtn) playBtn.addEventListener('click', toggleAyahPlayback);
   const dl = document.getElementById('ayahOfflineBtn');
   if (dl) dl.addEventListener('click', () => downloadSurahAudio(state.quran.surah));
+  const dlAll = document.getElementById('quranDlAllBtn');
+  if (dlAll) dlAll.addEventListener('click', armWholeQuranDownload);
+  document.querySelectorAll('[data-track-dl]').forEach(b => {
+    b.addEventListener('click', () => downloadArcMusic(b.dataset.trackDl));
+  });
+  arcSongDlUI();
+  const dlStop = document.getElementById('quranDlStopBtn');
+  if (dlStop) dlStop.addEventListener('click', () => { _quranDl.cancel = true; });
 
   // restore highlight after a re-render
   if (_ayahMode && _globalQuranSurah === state.quran.surah) markPlayingAyah(_ayahIdx);
   updateAyahBarUI();
   updateAyahOfflineInfo(state.quran.surah);
+  updateQuranStorageInfo();
+  quranDlUI(_quranDl.running);
 }
 
 function syncPersistentMediaDocks() {
@@ -5465,11 +5862,13 @@ function syncPersistentMediaDocks() {
   if (onQuranView) {
     ytDock.classList.remove('yt-pip');
     ytDock.classList.add('yt-inline');
+    if (typeof clearDockPos === 'function') clearDockPos(ytDock);
     if (ytDock.parentElement !== ytSlot) ytSlot.appendChild(ytDock);
   } else {
     ytDock.classList.remove('yt-inline');
     ytDock.classList.add('yt-pip');
     if (ytDock.parentElement !== document.body) document.body.appendChild(ytDock);
+    if (typeof applyDockPos === 'function') applyDockPos(ytDock, readDockPos().yt);
   }
   updateMiniQuranUI();
 }
@@ -6023,35 +6422,367 @@ window.addEventListener('focus', () => {
   if (osceTimerRunning) stepOsceTabTimer();
 });
 
+// ==================== DRAGGABLE MINI-PLAYERS (v21) ====================
+const DOCK_POS_KEY = 'arcana_dock_pos_v1';
+
+function readDockPos() {
+  try { return JSON.parse(localStorage.getItem(DOCK_POS_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+function writeDockPos(obj) {
+  try { localStorage.setItem(DOCK_POS_KEY, JSON.stringify(obj)); } catch (e) { }
+}
+
+function dockIsDraggable(el) {
+  if (!el || el.classList.contains('hidden')) return false;
+  if (el.id === 'persistentYtDock' && !el.classList.contains('yt-pip')) return false;
+  return true;
+}
+
+function clampDockToViewport(el) {
+  if (!dockIsDraggable(el) || !el.classList.contains('arc-dragged')) return;
+  const r = el.getBoundingClientRect();
+  const m = 6;
+  const maxL = Math.max(m, window.innerWidth - r.width - m);
+  const maxT = Math.max(m, window.innerHeight - r.height - m);
+  let l = parseFloat(el.style.left), t = parseFloat(el.style.top);
+  if (!isFinite(l) || !isFinite(t)) return;
+  const nl = Math.min(Math.max(m, l), maxL);
+  const nt = Math.min(Math.max(m, t), maxT);
+  if (nl !== l) el.style.left = nl + 'px';
+  if (nt !== t) el.style.top = nt + 'px';
+}
+
+function applyDockPos(el, pos) {
+  if (!el) return;
+  if (!pos || typeof pos.left !== 'number' || typeof pos.top !== 'number') return;
+  el.classList.add('arc-dragged');
+  el.style.left = pos.left + 'px';
+  el.style.top = pos.top + 'px';
+  el.style.right = 'auto';
+  el.style.bottom = 'auto';
+  requestAnimationFrame(() => clampDockToViewport(el));
+}
+
+function clearDockPos(el) {
+  if (!el) return;
+  el.classList.remove('arc-dragged');
+  el.style.left = ''; el.style.top = ''; el.style.right = ''; el.style.bottom = '';
+}
+
+function makeDockDraggable(el, key) {
+  if (!el) return;
+  const handle = el.querySelector('[data-dock-drag]') || el;
+  let drag = null, suppress = 0;
+
+  const onDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (!dockIsDraggable(el)) return;
+    suppress = 0;   // a fresh tap is never swallowed by the previous drag
+    const r = el.getBoundingClientRect();
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height, moved: false };
+  };
+  const onMove = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved) {
+      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+      drag.moved = true;
+      handle.classList.add('arc-dragging');
+    }
+    if (e.cancelable) e.preventDefault();
+    const m = 6;
+    const maxL = Math.max(m, window.innerWidth - drag.w - m);
+    const maxT = Math.max(m, window.innerHeight - drag.h - m);
+    const l = Math.min(Math.max(m, drag.l + dx), maxL);
+    const t = Math.min(Math.max(m, drag.t + dy), maxT);
+    el.classList.add('arc-dragged');
+    el.style.left = l + 'px';
+    el.style.top = t + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  };
+  const onUp = () => {
+    if (!drag) return;
+    const moved = drag.moved;
+    drag = null;
+    handle.classList.remove('arc-dragging');
+    if (moved) {
+      suppress = Date.now() + 500;
+      const r = el.getBoundingClientRect();
+      const all = readDockPos();
+      all[key] = { left: Math.round(r.left), top: Math.round(r.top) };
+      writeDockPos(all);
+    }
+  };
+  handle.addEventListener('pointerdown', onDown);
+  window.addEventListener('pointermove', onMove, { passive: false });
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+  el.addEventListener('click', (e) => {
+    if (Date.now() < suppress) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  applyDockPos(el, readDockPos()[key]);
+}
+
+function refreshDockPositions() {
+  const pos = readDockPos();
+  [['persistentMusicDock', 'music'], ['persistentYtDock', 'yt']].forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!dockIsDraggable(el)) return;
+    applyDockPos(el, pos[key]);
+  });
+}
+
+function initDraggableDocks() {
+  makeDockDraggable(document.getElementById('persistentMusicDock'), 'music');
+  makeDockDraggable(document.getElementById('persistentYtDock'), 'yt');
+  window.addEventListener('resize', refreshDockPositions);
+  window.addEventListener('orientationchange', () => setTimeout(refreshDockPositions, 250));
+}
+
+// only one YouTube stream at a time: two of them fight over the same connection
+function arcStopQuranVideo() {
+  if (!state.quran.showVideo) return;
+  state.quran.showVideo = false;
+  saveState();
+  const ytDock = document.getElementById('persistentYtDock');
+  const ytFrame = document.getElementById('persistentYtIframe');
+  if (ytFrame) ytFrame.src = '';
+  if (ytDock) ytDock.classList.add('hidden');
+}
+
+// ==================== LOCAL SONG PLAYER (v22) ====================
+const ARC_MUSIC_POS_KEY = 'arcana_music_pos_v1';
+const ARC_MEDIA_CACHE = 'arcana-media-v1';
+let _lastArcMusicSave = 0;
+let _arcMusicResume = 0;
+
+function arcMusicTrackById(id) { return ARC_TRACKS.find(t => t.id === id) || null; }
+
+// Songs-tab entries are addressed by their src; normalise them to the same shape.
+function arcTrackAny(id) {
+  if (!id) return null;
+  const t = arcMusicTrackById(id);
+  if (t) return t;
+  const s = ARC_SONGS.find(x => x.src === id);
+  if (!s) return null;
+  const secs = durToSeconds(s.dur);
+  return { id: s.src, t: s.title, s: s.sub, src: s.src, mb: secs ? Math.round(secs * 12 / 1024) : 0, song: true };
+}
+function arcMusicFirstLocal() { return ARC_TRACKS.find(t => t.src) || null; }
+function arcMediaUrl(path) { return new URL(path, location.href).href; }
+
+function arcMusicFormat(sec) {
+  if (!isFinite(sec) || sec < 0) return '00:00';
+  const m = Math.floor(sec / 60), s2 = Math.floor(sec % 60);
+  return String(m).padStart(2, '0') + ':' + String(s2).padStart(2, '0');
+}
+
+function arcMusicUpdateUI() {
+  const el = document.getElementById('arcMusicAudio');
+  if (!el) return;
+  const btn = document.getElementById('arcMusicPlayBtn');
+  const time = document.getElementById('arcMusicTime');
+  const seek = document.getElementById('arcMusicSeek');
+  if (btn) btn.textContent = el.paused ? '▶' : '⏸';
+  if (time) time.textContent = arcMusicFormat(el.currentTime) + ' / ' + arcMusicFormat(el.duration);
+  if (seek && isFinite(el.duration) && el.duration > 0) seek.value = Math.round((el.currentTime / el.duration) * 100);
+}
+
+function saveArcMusicPos() {
+  const el = document.getElementById('arcMusicAudio');
+  if (!_arcMusic.id || !el) return;
+  try {
+    localStorage.setItem(ARC_MUSIC_POS_KEY, JSON.stringify({
+      id: _arcMusic.id, t: Math.floor(el.currentTime || 0), ts: Date.now()
+    }));
+  } catch (e) { }
+}
+
+async function arcMediaCached(url) {
+  if (!('caches' in window)) return false;
+  try { const c = await caches.open(ARC_MEDIA_CACHE); return !!(await c.match(url)); } catch (e) { return false; }
+}
+
+async function arcMediaCachePut(url) {
+  if (!('caches' in window)) return false;
+  try {
+    const c = await caches.open(ARC_MEDIA_CACHE);
+    if (await c.match(url)) return true;
+    const res = await fetch(url, { cache: 'no-store' });
+    if (res && res.ok) { await c.put(url, res.clone()); return true; }
+  } catch (e) { }
+  return false;
+}
+
+async function arcSongDlUI() {
+  const btn = document.getElementById('arcMusicDlBtn');
+  const st = document.getElementById('arcMusicDlState');
+  const cur = _arcMusic.id ? arcTrackAny(_arcMusic.id) : arcMusicFirstLocal();
+  if (cur && cur.src) {
+    const has = await arcMediaCached(arcMediaUrl(cur.src));
+    if (btn) { btn.textContent = has ? '✓' : '⬇'; btn.title = has ? 'محفوظة أوفلاين' : 'تحميل أوفلاين'; }
+    if (st) st.textContent = has ? 'محفوظة أوفلاين ✓' : '';
+  }
+  for (const tr of ARC_TRACKS.filter(t => t.src)) {
+    const cardBtn = document.querySelector('[data-track-dl="' + tr.id + '"]');
+    const cardInfo = document.querySelector('[data-track-info="' + tr.id + '"]');
+    if (!cardBtn) continue;
+    const has = await arcMediaCached(arcMediaUrl(tr.src));
+    cardBtn.textContent = has ? '✓ محفوظة أوفلاين' : '⬇ تحميل أوفلاين';
+    if (cardInfo) cardInfo.textContent = has ? '' : '≈ ' + (tr.mb || 0) + ' ميجا';
+  }
+}
+
+async function downloadArcMusic(id) {
+  const want = id || _arcMusic.id;
+  const tr = (want && arcTrackAny(want) && arcTrackAny(want).src)
+    ? arcTrackAny(want)
+    : arcMusicFirstLocal();
+  if (!tr) return;
+  const url = arcMediaUrl(tr.src);
+  if (await arcMediaCached(url)) { showToast('«' + tr.t + '» محفوظة أوفلاين ✓'); return; }
+  const dockBtn = document.getElementById('arcMusicDlBtn');
+  const cardBtn = document.querySelector('[data-track-dl="' + tr.id + '"]');
+  const cardInfo = document.querySelector('[data-track-info="' + tr.id + '"]');
+  if (dockBtn) { dockBtn.disabled = true; dockBtn.textContent = '⏳'; }
+  if (cardBtn) { cardBtn.disabled = true; cardBtn.textContent = '⏳ بنحمّل…'; }
+  if (cardInfo) cardInfo.textContent = '≈ ' + (tr.mb || 0) + ' ميجا · استنى لما تخلص';
+  await ensureQuranStoragePersistent();
+  const ok = await arcMediaCachePut(url);
+  if (dockBtn) dockBtn.disabled = false;
+  if (cardBtn) cardBtn.disabled = false;
+  await arcSongDlUI();
+  showToast(ok ? '«' + tr.t + '» اتحفظت للاستماع أوفلاين ✓' : 'التحميل مش ناجح، جرّب تاني');
+}
+
+function arcMusicWarmCache(path) {
+  const url = arcMediaUrl(path);
+  arcMediaCached(url).then(has => {
+    if (has) return;
+    arcMediaCachePut(url).then(() => arcSongDlUI());
+  });
+}
+
 function arcMusicPlay(id) {
-  const tr = ARC_TRACKS.find(t => t.id === id);
+  const tr = arcTrackAny(id);
   const dock = document.getElementById('persistentMusicDock');
-  const frame = document.getElementById('arcMusicFrame');
-  const title = document.getElementById('arcMusicTitle');
-  if (!tr || !dock || !frame) return;
+  const el = document.getElementById('arcMusicAudio');
+  if (!tr || !dock || !el) return;
+  if (!tr.src) {
+    if (tr.yt) window.open('https://youtu.be/' + tr.yt, '_blank', 'noopener');
+    return;
+  }
   _arcMusic.id = id;
+  const title = document.getElementById('arcMusicTitle');
   if (title) title.textContent = '♪ ' + tr.t;
   const ytLink = document.getElementById('arcMusicYtLink');
-  if (ytLink) ytLink.href = 'https://youtu.be/' + id;
-  if (!frame.src.includes(id)) {
-    frame.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1&playsinline=1';
+  if (ytLink) {
+    if (tr.song) ytLink.classList.add('hidden');
+    else { ytLink.classList.remove('hidden'); ytLink.href = 'https://youtu.be/' + tr.id; }
   }
+  const src = arcMediaUrl(tr.src);
+  if (el.src !== src) { el.src = src; try { el.load(); } catch (e) { } }
+  el.volume = getVol('master');
+  el.play().catch(() => { });
   dock.classList.remove('hidden');
   if (dock.parentElement !== document.body) document.body.appendChild(dock);
+  refreshDockPositions();
+  arcStopQuranVideo();
+  arcMusicUpdateUI();
+  saveArcMusicPos();
+  arcMusicWarmCache(tr.src);
+  arcSongDlUI();
   document.querySelectorAll('[data-arc-track]').forEach(b => b.classList.toggle('is-live', b.dataset.arcTrack === id));
+  syncSongsHighlight();
 }
 
 function arcMusicClose() {
+  const el = document.getElementById('arcMusicAudio');
   const dock = document.getElementById('persistentMusicDock');
-  const frame = document.getElementById('arcMusicFrame');
-  if (frame) frame.src = 'about:blank';
+  if (el) { el.pause(); }
   if (dock) dock.classList.add('hidden');
   _arcMusic.id = '';
+  try { localStorage.removeItem(ARC_MUSIC_POS_KEY); } catch (e) { }
   document.querySelectorAll('[data-arc-track]').forEach(b => b.classList.remove('is-live'));
+  syncSongsHighlight();
+}
+
+function restoreArcMusic() {
+  let rec = null;
+  try { rec = JSON.parse(localStorage.getItem(ARC_MUSIC_POS_KEY) || 'null'); } catch (e) { }
+  if (!rec || !rec.id) return false;
+  const tr = arcTrackAny(rec.id);
+  const el = document.getElementById('arcMusicAudio');
+  const dock = document.getElementById('persistentMusicDock');
+  if (!tr || !tr.src || !el || !dock) return false;
+  _arcMusic.id = tr.id;
+  const title = document.getElementById('arcMusicTitle');
+  if (title) title.textContent = '♪ ' + tr.t;
+  const ytLink = document.getElementById('arcMusicYtLink');
+  if (ytLink) {
+    if (tr.song) ytLink.classList.add('hidden');
+    else { ytLink.classList.remove('hidden'); ytLink.href = 'https://youtu.be/' + tr.id; }
+  }
+  el.src = arcMediaUrl(tr.src);
+  el.volume = getVol('master');
+  _arcMusicResume = rec.t || 0;
+  const applyTime = () => {
+    if (_arcMusicResume > 0 && isFinite(el.duration) && el.duration > 0) {
+      try { el.currentTime = Math.min(_arcMusicResume, el.duration - 1); } catch (e) { }
+    }
+    _arcMusicResume = 0;
+    arcMusicUpdateUI();
+  };
+  el.addEventListener('loadedmetadata', applyTime, { once: true });
+  dock.classList.remove('hidden');
+  refreshDockPositions();
+  document.querySelectorAll('[data-arc-track]').forEach(b => b.classList.toggle('is-live', b.dataset.arcTrack === tr.id));
+  arcMusicUpdateUI();
+  arcSongDlUI();
+  return true;
+}
+
+function bindArcMusicPlayer() {
+  const el = document.getElementById('arcMusicAudio');
+  if (!el) return;
+  ['play', 'pause', 'timeupdate', 'loadedmetadata', 'ended', 'canplay'].forEach(evt => {
+    el.addEventListener(evt, () => {
+      arcMusicUpdateUI();
+      if (evt === 'pause' || evt === 'ended') saveArcMusicPos();
+      if (evt === 'timeupdate' && Date.now() - _lastArcMusicSave > 4000) { _lastArcMusicSave = Date.now(); saveArcMusicPos(); }
+      if (evt === 'play') { arcStopQuranVideo(); saveArcMusicPos(); }
+    });
+  });
+  const playBtn = document.getElementById('arcMusicPlayBtn');
+  if (playBtn) playBtn.addEventListener('click', () => {
+    if (el.paused) el.play().catch(() => { }); else el.pause();
+  });
+  const seek = document.getElementById('arcMusicSeek');
+  if (seek) seek.addEventListener('input', () => {
+    if (isFinite(el.duration) && el.duration > 0) el.currentTime = (Number(seek.value) / 100) * el.duration;
+  });
+  const dlBtn = document.getElementById('arcMusicDlBtn');
+  if (dlBtn) dlBtn.addEventListener('click', downloadArcMusic);
+  const closeBtn = document.getElementById('arcMusicCloseBtn');
+  if (closeBtn) closeBtn.addEventListener('click', arcMusicClose);
+  window.addEventListener('pagehide', () => { try { saveArcMusicPos(); } catch (e) { } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { try { saveArcMusicPos(); } catch (e) { } }
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   updateNotifBtnUI();
+  initDraggableDocks();
+  bindArcMusicPlayer();
+  try { restoreArcMusic(); } catch (e) { }
+  try { restoreQuranResume(); } catch (e) { }
+  window.addEventListener('pagehide', () => { try { saveQuranResume(); } catch (e) { } });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { try { saveQuranResume(); } catch (e) { } }
+  });
   document.addEventListener('click', (e) => {
     const card = e.target.closest && e.target.closest('[data-arc-track]');
     if (card) { arcMusicPlay(card.dataset.arcTrack); return; }

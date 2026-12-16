@@ -1,4 +1,9 @@
 const CACHE_NAME = 'arcana-y4-sem7-v20';
+// Downloaded Quran recitation lives in its own cache; it must survive SW updates.
+const QURAN_AUDIO_CACHE = 'arcana-quran-audio-v1';
+// Downloaded songs (the local mp3 the music player streams) live here.
+const MEDIA_CACHE = 'arcana-media-v1';
+const QURAN_CDN = 'cdn.islamic.network/quran/audio';
 const ASSETS = [
   './', './index.html', './manifest.json', './icon-192.png',
   './icon-512.png', './apple-touch-icon.png', './qbanks/cardio.json', './qbanks/endo.json',
@@ -37,13 +42,19 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== QURAN_AUDIO_CACHE && k !== MEDIA_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  // Downloaded audio (Quran ayahs, the song): cache first, so it starts instantly
+  // and keeps playing with no connection.
+  if (e.request.url.indexOf(QURAN_CDN) !== -1 || e.request.destination === 'audio' || e.request.destination === 'video') {
+    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request)));
+    return;
+  }
   e.respondWith(
     fetch(e.request)
       .then((res) => {
