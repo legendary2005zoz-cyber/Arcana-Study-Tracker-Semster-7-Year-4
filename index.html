@@ -1597,6 +1597,8 @@ function defaultState() {
     lastLevel: 1,
     focusSessions: 0,
     xpPenalty: 0,          // stored XP lost to a cancelled or abandoned session; subtracted in computeRpgStats
+    cancelBugXpRestored: false,
+    cancelBugXpCredit: 0,
     profile: { role: '', name: '', photo: '', done: false },   // دكتور/دكتورة + الاسم + الصورة
     boostIdx: 0,
     dangerIdx: 0,
@@ -1625,12 +1627,17 @@ function defaultState() {
 }
 
 let state = defaultState();
+let cancelBugXpRestorationNotice = false;
 let quranCache = {};
 let dashChart = null;
 let pendingHighlightId = null;
 
 // Pomodoro runtime state
-let pomo = { total: 25*60, left: 25*60, studySec: 25*60, breakSec: 5*60, running: false, interval: null, mode: '25/5', kind: 'pomo', warned1m: false };
+let pomo = { total: 25*60, left: 25*60, studySec: 25*60, breakSec: 5*60, osceSec: 7*60, running: false, interval: null, mode: '25/5', kind: 'pomo', warned1m: false };
+let activeStudyStake = false;
+let activeStakeSelectionKind = null;
+function hasActiveStudyStake() { return activeStudyStake; }
+function pomoSelectionKind() { return activeStudyStake && activeStakeSelectionKind ? activeStakeSelectionKind : pomo.kind; }
 let fcState = { idx: 0, flipped: false, modFilter: 'all' };
 let activeAudioEl = null;
 
@@ -1792,6 +1799,12 @@ function loadState() {
     const qRaw = localStorage.getItem(QURAN_CACHE_KEY);
     if (qRaw) quranCache = JSON.parse(qRaw);
   } catch (e) {}
+  if (!state.cancelBugXpRestored) {
+    state.cancelBugXpCredit = (Number(state.cancelBugXpCredit) || 0) + 50;
+    state.cancelBugXpRestored = true;
+    saveState();
+    cancelBugXpRestorationNotice = true;
+  }
   // Daily reset for adhkar & prayer checklist
   const tk = todayKey();
   if (!state.adhkarProgress || state.adhkarProgress.date !== tk) {
@@ -2308,6 +2321,7 @@ function computeRpgStats() {
   // Only penalties are stored as session stakes. Finished study minutes are already counted above.
   // Ignore any legacy xpBonus persisted by the previous build so it cannot inflate XP.
   xp -= (Number(state.xpPenalty) || 0);
+  xp += (Number(state.cancelBugXpCredit) || 0);
   if (xp < 0) xp = 0;
 
   let cur = RPG_LEVELS[0];
@@ -3031,19 +3045,19 @@ function renderDashboard() {
           <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
             <h3 class="font-bold text-sm flex items-center gap-1.5"><i data-lucide="timer" class="w-4 h-4" style="color:var(--arcana);"></i> ${pomo.kind === 'osce' ? 'OSCE Station Timer' : (pomo.kind === 'break' ? 'Break Timer' : 'Study Focus Timer')}</h3>
             <div class="flex rounded-lg border overflow-hidden text-[11px] font-bold" style="border-color:var(--border);">
-              <button class="timer-kind-btn px-2 py-1 ${pomo.kind==='pomo'?'text-white':''}" data-kind="pomo" style="${pomo.kind==='pomo'?'background:var(--arcana);':''}">Study</button>
-              <button class="timer-kind-btn px-2 py-1 ${pomo.kind==='break'?'text-white':''}" data-kind="break" style="${pomo.kind==='break'?'background:var(--islamic);':''}">Break</button>
-              <button class="timer-kind-btn px-2 py-1 ${pomo.kind==='osce'?'text-white':''}" data-kind="osce" style="${pomo.kind==='osce'?'background:var(--med2);':''}">OSCE</button>
+              <button class="timer-kind-btn px-2 py-1 ${pomoSelectionKind()==='pomo'?'text-white':''}" data-kind="pomo" style="${pomoSelectionKind()==='pomo'?'background:var(--arcana);':''}">Study</button>
+              <button class="timer-kind-btn px-2 py-1 ${pomoSelectionKind()==='break'?'text-white':''}" data-kind="break" style="${pomoSelectionKind()==='break'?'background:var(--islamic);':''}">Break</button>
+              <button class="timer-kind-btn px-2 py-1 ${pomoSelectionKind()==='osce'?'text-white':''}" data-kind="osce" style="${pomoSelectionKind()==='osce'?'background:var(--med2);':''}">OSCE</button>
             </div>
           </div>
 
           <div class="flex gap-1.5 mb-2 flex-wrap items-center justify-between">
             <div class="flex gap-1.5 flex-wrap">
-              ${pomo.kind === 'pomo' ? `
+              ${pomoSelectionKind() === 'pomo' ? `
                 <button class="pomo-preset px-2.5 py-1 rounded-lg text-xs font-semibold border ${pomo.mode==='25/5'?'text-white':''}" data-min="25" data-mode="25/5" style="${pomo.mode==='25/5'?'background:var(--arcana);border-color:var(--arcana);':'border-color:var(--border);'}">25m</button>
                 <button class="pomo-preset px-2.5 py-1 rounded-lg text-xs font-semibold border ${pomo.mode==='50/10'?'text-white':''}" data-min="50" data-mode="50/10" style="${pomo.mode==='50/10'?'background:var(--arcana);border-color:var(--arcana);':'border-color:var(--border);'}">50m</button>
                 <button class="pomo-preset px-2.5 py-1 rounded-lg text-xs font-semibold border ${pomo.mode==='90/15'?'text-white':''}" data-min="90" data-mode="90/15" style="${pomo.mode==='90/15'?'background:var(--arcana);border-color:var(--arcana);':'border-color:var(--border);'}">90m</button>
-              ` : pomo.kind === 'break' ? `
+              ` : pomoSelectionKind() === 'break' ? `
                 <button class="pomo-preset px-2.5 py-1 rounded-lg text-xs font-semibold border ${pomo.mode==='b5'?'text-white':''}" data-min="5" data-mode="b5" style="${pomo.mode==='b5'?'background:var(--islamic);border-color:var(--islamic);':'border-color:var(--border);'}">5m</button>
                 <button class="pomo-preset px-2.5 py-1 rounded-lg text-xs font-semibold border ${pomo.mode==='b10'?'text-white':''}" data-min="10" data-mode="b10" style="${pomo.mode==='b10'?'background:var(--islamic);border-color:var(--islamic);':'border-color:var(--border);'}">10m</button>
                 <button class="pomo-preset px-2.5 py-1 rounded-lg text-xs font-semibold border ${pomo.mode==='b15'?'text-white':''}" data-min="15" data-mode="b15" style="${pomo.mode==='b15'?'background:var(--islamic);border-color:var(--islamic);':'border-color:var(--border);'}">15m</button>
@@ -3147,13 +3161,19 @@ function bindDashboardEvents() {
 
   document.querySelectorAll('.pomo-preset').forEach(btn => {
     btn.addEventListener('click', () => {
-      stopPomo();
+      const active = hasActiveStudyStake();
+      const selectedKind = pomoSelectionKind();
       const mins = Number(btn.dataset.min);
       pomo.mode = btn.dataset.mode;
-      pomo.total = mins * 60;
-      pomo.left = pomo.total;
-      if (pomo.kind === 'pomo') pomo.studySec = mins * 60;
-      else if (pomo.kind === 'break') pomo.breakSec = mins * 60;
+      if (selectedKind === 'pomo') pomo.studySec = mins * 60;
+      else if (selectedKind === 'break') pomo.breakSec = mins * 60;
+      else pomo.osceSec = mins * 60;
+      if (!active) {
+        stopPomo();
+        pomo.kind = selectedKind;
+        pomo.total = mins * 60;
+        pomo.left = pomo.total;
+      }
       renderApp();
     });
   });
@@ -3187,21 +3207,35 @@ function bindDashboardEvents() {
   });
   const applyStudyBtn = document.getElementById('applyCustomStudyBtn');
   if (applyStudyBtn) applyStudyBtn.addEventListener('click', () => {
+    const active = hasActiveStudyStake();
     const val = Math.max(1, Math.min(240, parseInt(document.getElementById('customStudyMinInput').value, 10) || 25));
     state.customStudyMin = val;
     saveState();
-    stopPomo();
-    pomo.kind = 'pomo'; pomo.mode = 'custom_study'; pomo.studySec = val * 60; pomo.total = val * 60; pomo.left = pomo.total; pomo.warned1m = false;
+    if (active) {
+      STAKES.selectedKind = 'pomo';
+      activeStakeSelectionKind = 'pomo';
+    } else {
+      stopPomo();
+      pomo.kind = 'pomo'; pomo.total = val * 60; pomo.left = pomo.total;
+    }
+    pomo.mode = 'custom_study'; pomo.studySec = val * 60; pomo.warned1m = false;
     renderApp();
     showToast(`Study timer set to ${val} min`);
   });
   const applyBreakBtn = document.getElementById('applyCustomBreakBtn');
   if (applyBreakBtn) applyBreakBtn.addEventListener('click', () => {
+    const active = hasActiveStudyStake();
     const val = Math.max(1, Math.min(90, parseInt(document.getElementById('customBreakMinInput').value, 10) || 10));
     state.customBreakMin = val;
     saveState();
-    stopPomo();
-    pomo.kind = 'break'; pomo.mode = 'custom_break'; pomo.breakSec = val * 60; pomo.total = val * 60; pomo.left = pomo.total; pomo.warned1m = false;
+    if (active) {
+      STAKES.selectedKind = 'break';
+      activeStakeSelectionKind = 'break';
+    } else {
+      stopPomo();
+      pomo.kind = 'break'; pomo.total = val * 60; pomo.left = pomo.total;
+    }
+    pomo.mode = 'custom_break'; pomo.breakSec = val * 60; pomo.warned1m = false;
     renderApp();
     showToast(`Break timer set to ${val} min`);
   });
@@ -3209,9 +3243,16 @@ function bindDashboardEvents() {
   if (fcBtn) fcBtn.addEventListener('click', () => { state.activeNav = 'flashcards'; saveState(); renderApp(); });
   document.querySelectorAll('.timer-kind-btn').forEach(btn => {
     btn.addEventListener('click', () => {
+      const selectedKind = btn.dataset.kind;
+      if (hasActiveStudyStake()) {
+        STAKES.selectedKind = selectedKind;
+        activeStakeSelectionKind = selectedKind;
+        renderApp();
+        return;
+      }
       stopPomo();
-      pomo.kind = btn.dataset.kind;
-      if (pomo.kind === 'osce') { pomo.mode = 'osce7'; pomo.total = 7*60; }
+      pomo.kind = selectedKind;
+      if (pomo.kind === 'osce') { pomo.mode = 'osce' + Math.round((pomo.osceSec || 7*60) / 60); pomo.total = pomo.osceSec || 7*60; }
       else if (pomo.kind === 'break') { pomo.total = pomo.breakSec || 5*60; }
       else { pomo.total = pomo.studySec || 25*60; }
       pomo.left = pomo.total; pomo.warned1m = false;
@@ -6764,6 +6805,10 @@ document.getElementById('saveTopicLinksBtn').addEventListener('click', () => {
 loadState();
 updateSoundButtonUI();
 renderApp();
+if (cancelBugXpRestorationNotice) {
+  showToast('رجّعنا لك ٥٠ XP بسبب مشكلة إلغاء الجلسة.');
+  cancelBugXpRestorationNotice = false;
+}
 syncProfileUI();
 maybeOpenProfileGate();
 setInterval(updateHeaderWidgets, 1000);
@@ -6790,10 +6835,12 @@ let osceState = (() => {
     const saved = JSON.parse(localStorage.getItem('arcana_endo_osce_v1') || 'null');
     if (saved) return saved;
   } catch (e) {}
-  return { specialty: 'cardio', subTab: 'checklists', stationId: 'pulse', domain: 'All', scores: {}, mastered: {}, revealed: {} };
+  return { specialty: 'cardio', subTab: 'checklists', stationId: 'pulse', domain: 'All', scores: {}, mastered: {}, revealed: {}, stationLengthMin: 5 };
 })();
+osceState.stationLengthMin = [3, 5, 8].includes(Number(osceState.stationLengthMin)) ? Number(osceState.stationLengthMin) : 5;
+saveOsceState();
 
-let osceTimerSec = 480;
+let osceTimerSec = osceState.stationLengthMin * 60;
 let osceTimerRunning = false;
 let osceTimerInterval = null;
 
@@ -6884,6 +6931,10 @@ function renderOsceView() {
             `).join('')}
           </div>
           <div class="flex items-center gap-2 flex-wrap">
+            <div class="flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-2 py-1">
+              <span class="text-[11px] font-bold text-slate-500 mr-1">Length</span>
+              ${[3, 5, 8].map(min => `<button class="osce-length-btn px-2 py-1 rounded text-[11px] font-bold ${Number(osceState.stationLengthMin) === min ? activeBg + ' text-white' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}" data-osce-min="${min}">${min}m</button>`).join('')}
+            </div>
             <div class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-mono text-sm font-extrabold flex items-center gap-2">
               ⏱ <span id="osceTimerDisplay">${formatOsceTime(osceTimerSec)}</span>
               <button id="osceTimerToggle" class="px-2 py-0.5 rounded ${activeBg} text-white text-[11px] font-sans font-bold">${osceTimerRunning ? 'Pause' : 'Start'}</button>
@@ -7042,13 +7093,25 @@ function bindOsceEvents() {
     saveOsceState(); renderApp();
   });
 
+  document.querySelectorAll('.osce-length-btn').forEach(b => b.addEventListener('click', () => {
+    osceState.stationLengthMin = Number(b.dataset.osceMin);
+    saveOsceState();
+    if (!osceTimerRunning) {
+      osceTimerSec = osceState.stationLengthMin * 60;
+      window.__osceLastMinWarn = null;
+      const display = document.getElementById('osceTimerDisplay');
+      if (display) display.textContent = formatOsceTime(osceTimerSec);
+    }
+    renderApp();
+  }));
+
   const tToggle = document.getElementById('osceTimerToggle');
   if (tToggle) tToggle.addEventListener('click', () => {
     if (osceTimerRunning) {
       clearInterval(osceTimerInterval); osceTimerInterval = null; osceTimerRunning = false;
       releaseAppWakeLock();
     } else {
-      if (osceTimerSec <= 0) osceTimerSec = 480;
+      if (osceTimerSec <= 0) osceTimerSec = (Number(osceState.stationLengthMin) || 5) * 60;
       osceTimerRunning = true;
       window.__osceTimerEndAt = Date.now() + osceTimerSec * 1000;
       window.__osceLastMinWarn = null;
@@ -7060,7 +7123,7 @@ function bindOsceEvents() {
 
   const tReset = document.getElementById('osceTimerReset');
   if (tReset) tReset.addEventListener('click', () => {
-    clearInterval(osceTimerInterval); osceTimerInterval = null; osceTimerRunning = false; osceTimerSec = 480;
+    clearInterval(osceTimerInterval); osceTimerInterval = null; osceTimerRunning = false; osceTimerSec = (Number(osceState.stationLengthMin) || 5) * 60;
     window.__osceLastMinWarn = null;
     releaseAppWakeLock();
     const el = document.getElementById('osceTimerDisplay');
@@ -7607,6 +7670,7 @@ document.addEventListener('DOMContentLoaded', () => {
 const STAKES = {
   phase: 'idle',                  // idle | running | paused | done | lost
   total: 0,
+  selectedKind: null,
   pausedAt: 0,
   pauseLimit: 10 * 60 * 1000,
   started: false
@@ -7645,6 +7709,9 @@ function stakeNotice(kind, earnedXp) {
 
 function sessionStart() {
   STAKES.phase = 'running';
+  activeStudyStake = true;
+  activeStakeSelectionKind = pomo.kind;
+  STAKES.selectedKind = pomo.kind;
   STAKES.total = pomo.total || 1;
   STAKES.pausedAt = 0;
 }
@@ -7672,6 +7739,9 @@ function sessionLose(reason) {
   if (STAKES.phase !== 'running' && STAKES.phase !== 'paused') return;
   const pen = reason === 'cancel' ? STAKE_XP.cancel : STAKE_XP.abandon;
   STAKES.phase = 'lost';
+  activeStudyStake = false;
+  activeStakeSelectionKind = null;
+  STAKES.selectedKind = null;
   STAKES.pausedAt = 0;
   pauseWatchStop();
   if (reason === 'cancel') playPauseVoice('lose');   // he stopped it himself: the lost line, then the same -50 notice
@@ -7685,6 +7755,9 @@ function sessionLose(reason) {
 function sessionWin(earnedXp) {
   if (STAKES.phase === 'done') return;
   STAKES.phase = 'done';
+  activeStudyStake = false;
+  activeStakeSelectionKind = null;
+  STAKES.selectedKind = null;
   STAKES.pausedAt = 0;
   pauseWatchStop();
   saveState();
@@ -7873,7 +7946,7 @@ function bindSessionStakes() {
   if (card && !card.dataset.stakeBound) {
     card.dataset.stakeBound = '1';
     card.addEventListener('click', (e) => {
-      const hit = e.target.closest && e.target.closest('#pomoResetBtn, .pomo-preset, .timer-kind-btn, #applyCustomStudyBtn, #applyCustomBreakBtn');
+      const hit = e.target.closest && e.target.closest('#pomoResetBtn');
       if (!hit) return;
       if (STAKES.phase === 'running' || STAKES.phase === 'paused') sessionLose('cancel');
     }, true);
