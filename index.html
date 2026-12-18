@@ -6804,7 +6804,7 @@ document.getElementById('saveTopicLinksBtn').addEventListener('click', () => {
 
 loadState();
 updateSoundButtonUI();
-renderApp();
+try { renderApp(); } catch (e) {}   // OSCE renderer is defined in the next <script> block; re-rendered there
 if (cancelBugXpRestorationNotice) {
   showToast('رجّعنا لك ٥٠ XP بسبب مشكلة إلغاء الجلسة.');
   cancelBugXpRestorationNotice = false;
@@ -6829,6 +6829,48 @@ const OSCE_SPOTTERS = [{"id": "sp1", "domain": "Thyroid & Eyes", "img": "images/
 
 const CARDIO_OSCE_STATIONS = [{"id": "pulse", "title": "Station 1: Pulse Assessment (MNU p. 19)", "badge": "Official MNU Rubric", "items": [["A. Preparation", "1. Wearing white coat."], ["A. Preparation", "2. Greets the patient and introduces self."], ["A. Preparation", "3. Explains procedure and obtains consent."], ["B. Positioning & Exposure", "4. Patient's arm supported and relaxed."], ["B. Positioning & Exposure", "5. Forearm and wrist adequately exposed."], ["C. Palpation", "6. Places pads of index and middle fingers over radial artery."], ["C. Palpation", "7. Counts pulse rate over appropriate interval (30-60 sec)."], ["C. Palpation", "8. Assesses rhythm (regular vs irregular)."], ["C. Palpation", "9. Assesses character, volume, and vessel wall condition."], ["C. Palpation", "10. Checks radio-radial or radio-femoral delay if indicated."], ["D. Conclusion", "11. Thanks patient and reports findings clearly."]]}, {"id": "bp", "title": "Station 2: Blood Pressure Measurement (MNU p. 20)", "badge": "Official MNU Rubric", "items": [["A. Preparation", "1. Introduces self and confirms patient identity."], ["A. Preparation", "2. Explains procedure and obtains consent."], ["A. Preparation", "3. Ensures patient is seated, relaxed, back supported, feet flat."], ["A. Preparation", "4. Positions arm supported at heart level."], ["A. Preparation", "5. Selects appropriate cuff size and applies snugly on bare upper arm."], ["B. Palpatory", "6. Palpates radial pulse."], ["B. Palpatory", "7. Inflates cuff until pulse disappears and notes pressure."], ["B. Palpatory", "8. Deflates cuff completely."], ["B. Palpatory", "9. Reinflates cuff 20-30 mmHg above palpated SBP."], ["C. Auscultatory", "10. Places stethoscope diaphragm over brachial artery."], ["C. Auscultatory", "11. Deflates cuff slowly at 2-3 mmHg/sec."], ["C. Auscultatory", "12. Identifies first Korotkoff sound (SBP)."], ["C. Auscultatory", "13. Identifies disappearance of sounds (DBP)."], ["C. Auscultatory", "14. Records reading accurately in mmHg."], ["D. Completion", "15. Repeats measurement after >=1 minute if indicated."], ["D. Completion", "16. Informs patient of blood pressure reading."], ["D. Completion", "17. Thanks patient and documents findings."]]}, {"id": "cvs", "title": "Station 3: Cardiovascular Examination (MNU p. 22)", "badge": "Official MNU Rubric", "items": [["A. Pre-Exam", "1. Wearing white coat."], ["A. Pre-Exam", "2. Greets the patient and introduces self."], ["A. Pre-Exam", "3. Explains examination and obtains consent."], ["B. Inspection", "4. Inspects chest for deformity (pectus, kyphoscoliosis)."], ["B. Inspection", "5. Checks for precordial bulge."], ["B. Inspection", "6. Inspects for scars (sternotomy, thoracotomy, pacemaker)."], ["B. Inspection", "7. Observes for visible pulsations."], ["B. Inspection", "8. Checks for signs of respiratory distress."], ["C. Palpation", "9. Locates apex beat (intercostal space & midclavicular line)."], ["C. Palpation", "10. Assesses character of apex beat (heaving, tapping, hyperkinetic)."], ["C. Palpation", "11. Checks for left parasternal heave."], ["C. Palpation", "12. Palpates all valve areas for thrills."], ["D. Auscultation", "13. Uses stethoscope correctly (diaphragm & bell)."], ["D. Auscultation", "14. Auscultates systematically over all valve areas (A, P, Erb, T, M)."], ["D. Auscultation", "15. Identifies S1 and S2 heart sounds (timed with carotid)."], ["D. Auscultation", "16. Assesses intensity and splitting of heart sounds."], ["D. Auscultation", "17. Listens for added sounds or clicks (S3, S4, OS, clicks)."], ["D. Auscultation", "18. Identifies cardiac murmurs."], ["D. Auscultation", "19. Determines murmur timing (systolic/diastolic) and location."], ["D. Auscultation", "20. Assesses murmur propagation/radiation & dynamic maneuvers."]]}, {"id": "cardio_hx", "title": "Station 4: Cardiology History (Custom MNU Format)", "badge": "Custom 0 / 0.5 / 1", "items": [["1. Intro & Smoking", "Greet, consent, personal history & smoking status (Non/Smoker/Current <=1m/Ex >6m)."], ["2. Complaint", "Identify chief complaint with duration, onset (sudden/acute/gradual), and course."], ["3. Pulmonary", "Grade dyspnea by NYHA I-IV; ask orthopnea (pillows) and PND episodes."], ["4. Chest Pain", "Apply SOCRATES + 4Es (Exertion, Eating, Emotion, Cold) and screen red flags."], ["5. Systemic & IE", "Ask LL edema (bilateral vs unilateral), palpitations, syncope, fever/IE stigmata; thank."]]}, {"id": "ecg_4step", "title": "Station 5: 4-Step ECG Interpretation (Custom MNU Format)", "badge": "Custom 0 / 0.5 / 1", "items": [["1. Calibration", "Verify patient ID, date, paper speed (25 mm/s) and voltage (10 mm/mV)."], ["2. Rate & Rhythm", "Calculate HR (300/large boxes or 6-sec x10) and confirm Sinus Rhythm (P in II, regular R-R)."], ["3. Axis & Intervals", "Check Axis (Leads I & aVF), measure PR (0.12-0.20s), QRS (<0.12s), and QT."], ["4. ST-T & Action", "Identify ischemia/STEMI territory (Ant V1-V4, Lat I/aVL/V5-V6, Inf II/III/aVF) & state immediate action."]]}];
 const CARDIO_OSCE_SPOTTERS = [{"id": "c_rad", "domain": "Pulse & BP", "title": "Radial Pulse 3-Finger Palpation", "img": "images/osce-18.jpg", "clue": "Pads of fingers over radial artery at wrist with arm supported on pillow.", "answer": "Assess Rate (60-100 bpm), Rhythm (regular vs irregularly irregular), Force (SBP), Tension (DBP), Volume (Pulse Pressure), and Vessel wall."}, {"id": "c_rf", "domain": "Pulse & BP", "title": "Radio-Femoral Delay", "img": "images/osce-19.jpg", "clue": "Simultaneous palpation of radial and femoral arteries in a young hypertensive patient.", "answer": "Coarctation of the Aorta: weakened/delayed femoral pulse relative to radial pulse; check upper vs lower limb BP."}, {"id": "c_wh", "domain": "Pulse & BP", "title": "Water-Hammer (Collapsing) Pulse", "img": "images/osce-20.jpg", "clue": "Examiner grasps patient's forearm/wrist and elevates arm above shoulder level.", "answer": "Severe Aortic Regurgitation (or PDA): rapid upstroke & sudden diastolic collapse accentuated by arm elevation; associated with wide PP (>50% SBP)."}, {"id": "c_bp", "domain": "Pulse & BP", "title": "Auscultatory Blood Pressure Measurement", "img": "images/osce-21.jpg", "clue": "Cuff on bare upper arm at heart level, stethoscope over brachial artery, seated with feet flat.", "answer": "Inflate 20-30 mmHg above palpated SBP, deflate 2-3 mmHg/sec. Korotkoff Phase 1 = SBP; Phase 5 = DBP. 2024 HTN >=140/90 mmHg."}, {"id": "c_jvp", "domain": "JVP & Edema", "title": "45-Degree JVP Two-Ruler Measurement", "img": "images/osce-22.jpg", "clue": "Patient reclined at 45°, vertical ruler at sternal angle, horizontal ruler to top of Right IJV pulsation.", "answer": "Normal JVP <=4.5 cm above sternal angle. CVP = JVP + 5 cm (normal 7-11 cmH2O). Right IJV has direct continuity with SVC/RA and no valves."}, {"id": "c_pit", "domain": "JVP & Edema", "title": "Bilateral Pitting Lower Limb Edema", "img": "images/osce-23.jpg", "clue": "Thumb pressed firmly for 5-10 sec over medial malleolus / shin of tibia leaving an indentation.", "answer": "Cardiac Edema (4P & D): Pitting, Painless, Bilateral, Dependent, Precedes ascites (except TR = ascites precox)."}, {"id": "c_dvt", "domain": "JVP & Edema", "title": "Unilateral Swollen Erythematous Leg (DVT)", "img": "images/osce-24.jpg", "clue": "Marked unilateral calf/leg swelling, warmth, and erythema compared to the normal contralateral limb.", "answer": "Deep Vein Thrombosis (DVT) — vs lymphatic obstruction or cellulitis. Always measure calf circumference 10 cm below tibial tuberosity."}, {"id": "c_svc", "domain": "JVP & Edema", "title": "SVC Obstruction (Dilated Chest Wall Veins)", "img": "images/osce-25.jpg", "clue": "Facial plethora, neck fullness, and prominent dilated superficial collateral veins across upper chest.", "answer": "Superior Vena Cava Obstruction (Non-pulsating congested neck veins): 3 Ts (Teratoma, Thymoma, retrosternal Thyroid), Lymphoma, Bronchogenic Ca."}, {"id": "c_valv", "domain": "Precordium & Murmurs", "title": "Cardiac Auscultatory Valve Areas", "img": "images/osce-26.jpg", "clue": "5 color-coded precordial landmarks: 2nd RICS, 2nd LICS, 3rd LICS, 4th LICS, and 5th LICS MCL.", "answer": "Aortic (2nd RICS), Pulmonary (2nd LICS), Erb's point (3rd LICS — AR), Tricuspid (4th LICS), Mitral / Apex (5th LICS MCL)."}, {"id": "c_apex", "domain": "Precordium & Murmurs", "title": "Apex Beat Palpation (5th LICS MCL)", "img": "images/osce-27.jpg", "clue": "Examiner palpates the inferolateral precordium with fingertips while patient is supine.", "answer": "LV enlargement shifts apex down & out (6th/7th LICS, localized); RV enlargement shifts apex out only (5th LICS, diffuse + parasternal heave)."}, {"id": "c_lld", "domain": "Precordium & Murmurs", "title": "Left Lateral Decubitus (Mitral Stenosis)", "img": "images/osce-28.jpg", "clue": "Patient rolled onto left side; examiner places stethoscope bell lightly over the cardiac apex.", "answer": "Accentuates low-pitched mid-diastolic rumbling murmur of Mitral Stenosis (and S3/S4 gallop)."}, {"id": "c_sit", "domain": "Precordium & Murmurs", "title": "Sitting Leaning Forward (Aortic Regurgitation)", "img": "images/osce-29.jpg", "clue": "Patient sitting upright, leaning forward, holding breath in full expiration; diaphragm at Erb's point.", "answer": "Accentuates high-pitched early diastolic decrescendo murmur of Aortic Regurgitation (best heard at 3rd LICS / Erb's point)."}, {"id": "c_limb", "domain": "ECG & Arrhythmias", "title": "ECG Limb Lead Placement", "img": "images/osce-30.jpg", "clue": "Color-coded limb electrodes: Red (RA), Yellow (LA), Green (LL), Black (RL ground).", "answer": "Generates Standard Limb Leads (I, II, III) and Augmented Leads (aVR, aVL, aVF). Mnemonic: 'Ride Your Green Bike' clockwise from RA."}, {"id": "c_prec", "domain": "ECG & Arrhythmias", "title": "ECG Precordial Leads (V1-V6)", "img": "images/osce-31.jpg", "clue": "Chest electrodes placed from 4th RICS/LICS across to 5th LICS midaxillary line.", "answer": "V1 (4th RICS), V2 (4th LICS), V3 (midway V2-V4), V4 (5th LICS MCL), V5 (anterior axillary), V6 (midaxillary)."}, {"id": "c_wave", "domain": "ECG & Arrhythmias", "title": "Normal P-QRS-T Waveform & Intervals", "img": "images/osce-32.jpg", "clue": "Standard ECG grid at 25 mm/s and 10 mm/mV showing P wave, QRS complex, ST segment, and T wave.", "answer": "1 small box = 0.04s / 0.1 mV; 1 large box = 0.20s / 0.5 mV. Normal PR: 0.12-0.20s; Normal QRS: <0.12s."}, {"id": "c_ecg1", "domain": "ECG & Arrhythmias", "title": "Atrial Fibrillation (AFib)", "img": "images/osce-33.jpg", "clue": "ECG Strip Spotter 1: Irregular ventricular rhythm with undulating baseline.", "answer": "Irregularly irregular R-R intervals, absent discrete P waves, fibrillatory (f) waves. Rx: Rate/rhythm control + Anticoagulation (CHA2DS2-VASc)."}, {"id": "c_ecg2", "domain": "ECG & Arrhythmias", "title": "Supraventricular Tachycardia (SVT)", "img": "images/osce-34.jpg", "clue": "ECG Strip Spotter 2: Rapid regular narrow-complex tachycardia (~180 bpm).", "answer": "Regular narrow QRS tachycardia with absent/buried P waves. Rx: Vagal maneuvers -> IV Adenosine 6 mg (or synchronized DC shock if unstable)."}, {"id": "c_ecg3", "domain": "ECG & Arrhythmias", "title": "Monomorphic Ventricular Tachycardia (VT)", "img": "images/osce-35.jpg", "clue": "ECG Strip Spotter 3: Rapid regular wide-complex tachycardia (QRS >=0.12s).", "answer": "Monomorphic VT: Pulseless -> Immediate CPR + Defibrillation; Pulse + unstable -> Sync DC shock; Stable -> IV Amiodarone."}, {"id": "c_ecg4", "domain": "ECG & Arrhythmias", "title": "Inferior STEMI (II, III, aVF)", "img": "images/osce-36.jpg", "clue": "ECG Strip Spotter 4: Convex ST elevation in inferior leads with reciprocal depression in I & aVL.", "answer": "Inferior STEMI (RCA occlusion): Aspirin 300 mg + P2Y12 + Heparin + Primary PCI; check V4R for RV infarction (avoid nitrates)."}, {"id": "c_ecg5", "domain": "ECG & Arrhythmias", "title": "Complete Heart Block (3rd Degree AVB)", "img": "images/osce-37.jpg", "clue": "ECG Strip Spotter 5: Slow ventricular rate with P waves marching independently of QRS.", "answer": "Complete AV dissociation (P-P regular, R-R regular, no relationship). Rx: IV Atropine bridge -> Transcutaneous pacing -> Permanent pacemaker."}, {"id": "c_ecg6", "domain": "ECG & Arrhythmias", "title": "Ventricular Fibrillation (VF)", "img": "images/osce-38.jpg", "clue": "ECG Strip Spotter 6: Chaotic irregular deflections without identifiable P, QRS, or T waves.", "answer": "Ventricular Fibrillation (Cardiac Arrest): Immediate high-quality CPR + Unsynchronized biphasic defibrillation + Epinephrine/Amiodarone."}, {"id": "c_ecg7", "domain": "ECG & Arrhythmias", "title": "Inferior-Posterior STEMI", "img": "images/osce-39.jpg", "clue": "ECG Strip Spotter 7: Marked ST elevation in II, III, aVF with prominent anterior ST depression.", "answer": "Inferior STEMI (screen V7-V9 for posterior extension). Urgent Primary PCI; monitor for bradycardia/AV block (RCA -> AV node)."}, {"id": "c_ecg8", "domain": "ECG & Arrhythmias", "title": "Anterior STEMI (V1-V4 · LAD)", "img": "images/osce-40.jpg", "clue": "ECG Strip Spotter 8: Prominent tombstone ST elevation across precordial leads V1-V4.", "answer": "Anterior STEMI (LAD occlusion): DAPT + Heparin + Emergent Primary PCI; high risk of cardiogenic shock, LV failure, and VT/VF."}];
+
+// ==================== OSCE FULL-PAGE INFOGRAPHICS (30) ====================
+// One full-page cartoon infographic per card, extracted from the three MNU MED-703 OSCE banks.
+// Image files live in ./images/ (info-cardio-XX, info-neuro-XX, info-endo-XX).
+const OSCE_INFOGRAPHICS = {
+  cardio: [
+    { "img": "images/info-cardio-01.jpg", "title": "Chest Pain, Heart Failure & Syncope" },
+    { "img": "images/info-cardio-02.jpg", "title": "Pulse, BP Measurement & Hypertension" },
+    { "img": "images/info-cardio-03.jpg", "title": "Cardiac Exam & Infective Endocarditis" },
+    { "img": "images/info-cardio-04.jpg", "title": "JVP & Cardiac Edema" },
+    { "img": "images/info-cardio-05.jpg", "title": "Auscultation, S2 Splitting & Murmurs" },
+    { "img": "images/info-cardio-06.jpg", "title": "Valvular Disease: AS, AR, PS & PR" },
+    { "img": "images/info-cardio-07.jpg", "title": "Stable Angina, ACS & Reperfusion" },
+    { "img": "images/info-cardio-08.jpg", "title": "Heart Failure: HFrEF & Acute Profiles" },
+    { "img": "images/info-cardio-09.jpg", "title": "Pericarditis, Tamponade & Cardiac Workup" },
+    { "img": "images/info-cardio-10.jpg", "title": "ECG Protocol, AF & AV Blocks" },
+  ],
+  neuro: [
+    { "img": "images/info-neuro-01.jpg", "title": "GCS, Aphasia & Coma" },
+    { "img": "images/info-neuro-02.jpg", "title": "Cranial Nerves: Vision, Ptosis & Facial" },
+    { "img": "images/info-neuro-03.jpg", "title": "UMN vs LMN, Reflexes & Gaits" },
+    { "img": "images/info-neuro-04.jpg", "title": "Stroke, Thrombolysis & Territories" },
+    { "img": "images/info-neuro-05.jpg", "title": "ICH, SAH & CNS Infections" },
+    { "img": "images/info-neuro-06.jpg", "title": "Brain Imaging & Hemorrhages" },
+    { "img": "images/info-neuro-07.jpg", "title": "MS, Dementia & Delirium" },
+    { "img": "images/info-neuro-08.jpg", "title": "Myopathy, Myasthenia, GBS & Neuropathy" },
+    { "img": "images/info-neuro-09.jpg", "title": "Headaches, Trigeminal Neuralgia & Epilepsy" },
+    { "img": "images/info-neuro-10.jpg", "title": "Spinal Cord Syndromes & Parkinsonism" },
+  ],
+  endo: [
+    { "img": "images/info-endo-01.jpg", "title": "Obesity, Metabolic Syndrome & Lipids" },
+    { "img": "images/info-endo-02.jpg", "title": "Diabetes Classification & Therapy" },
+    { "img": "images/info-endo-03.jpg", "title": "Diabetic Complications & Foot" },
+    { "img": "images/info-endo-04.jpg", "title": "DKA, HHS & Hypoglycemia" },
+    { "img": "images/info-endo-05.jpg", "title": "Hyperthyroidism & Thyroid Storm" },
+    { "img": "images/info-endo-06.jpg", "title": "Hypothyroidism & Thyroiditis" },
+    { "img": "images/info-endo-07.jpg", "title": "Calcium: Hypo- & Hypercalcemia" },
+    { "img": "images/info-endo-08.jpg", "title": "Cushing's & Adrenal Insufficiency" },
+    { "img": "images/info-endo-09.jpg", "title": "Conn's, Pheo & MEN" },
+    { "img": "images/info-endo-10.jpg", "title": "Pituitary: Acromegaly, DI & SIADH" },
+  ],
+};
 
 let osceState = (() => {
   try {
@@ -6874,12 +6916,15 @@ function renderOsceView() {
   const spotters = isCardio ? CARDIO_OSCE_SPOTTERS : (isNeuro ? NEURO_OSCE_SPOTTERS : OSCE_SPOTTERS);
   const masteredCount = spotters.filter(s => osceState.mastered[s.id]).length;
   const isChk = osceState.subTab === 'checklists';
+  const isInfo = osceState.subTab === 'infographics';
+  const infoTotal = Object.keys(OSCE_INFOGRAPHICS).reduce((n, k) => n + OSCE_INFOGRAPHICS[k].length, 0);
   const activeBg = isCardio ? 'bg-rose-700' : (isNeuro ? 'bg-indigo-700' : 'bg-teal-600');
   const activeBorder = isCardio ? 'border-rose-700' : (isNeuro ? 'border-indigo-700' : 'border-teal-600');
   const badgeCls = isCardio ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' : (isNeuro ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' : 'bg-teal-500/15 text-teal-700 dark:text-teal-300');
   const specLabel = isCardio ? 'CARDIOLOGY OSCE' : (isNeuro ? 'NEUROLOGY OSCE' : 'ENDOCRINOLOGY OSCE');
   const specTitle = isCardio ? 'Cardiology OSCE Simulator &amp; ECG Spotter Atlas' : (isNeuro ? 'Neurology OSCE Simulator &amp; Clinical Spotter Atlas' : 'Endocrinology OSCE Simulator &amp; Spotter Atlas');
-  const specSub = isCardio ? 'Official MNU 0 / 0.5 / 1 Checklists (pp. 19, 20, 22) + History &amp; ECG Rubrics + 23 Clinical &amp; ECG Spotters' : (isNeuro ? 'Official MNU 0 / 0.5 / 1 Checklists (pp. 25–26: Mental/Speech, CN I–XII, Motor/Reflexes, Sensory/Cerebellar) + 16 Clinical Spotters' : 'Official MNU 0 / 0.5 / 1 Checklists (pp. 17 &amp; 21) + Custom Diabetic Foot Rubric + 16 Clinical Spotters');
+  const specSub = isCardio ? 'Official MNU 0 / 0.5 / 1 Checklists (pp. 19, 20, 21, 22) + History &amp; ECG Rubrics + 10 Stations &amp; 47 Clinical &amp; ECG Spotters' : (isNeuro ? 'Official MNU 0 / 0.5 / 1 Checklists (pp. 25–26: Mental/Speech, CN I–XII, Motor/Reflexes, Sensory/Cerebellar) + 8 Stations &amp; 34 Clinical Spotters' : 'Official MNU 0 / 0.5 / 1 Checklists (pp. 17 &amp; 21) + Custom Diabetic Foot Rubric + 6 Stations &amp; 32 Clinical Spotters');
+  const specSubFull = specSub + ' + 10 Full-Page Infographics';
 
   let html = `
     <div class="card p-4 sm:p-5 space-y-3">
@@ -6898,11 +6943,12 @@ function renderOsceView() {
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${badgeCls}">MED-703 · ${specLabel}</span>
           </div>
           <h2 class="text-lg sm:text-xl font-extrabold mt-1">${specTitle}</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">${specSub}</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">${specSubFull}</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <button class="subtab-btn osce-subtab ${isChk ? 'active ' + activeBg : ''}" data-osce-sub="checklists">📋 OSCE Checklists (${stations.length})</button>
-          <button class="subtab-btn osce-subtab ${!isChk ? 'active bg-purple-700' : ''}" data-osce-sub="spotters">🩺 Clinical Spotters (${spotters.length})</button>
+          <button class="subtab-btn osce-subtab ${(!isChk && !isInfo) ? 'active bg-purple-700' : ''}" data-osce-sub="spotters">🩺 Clinical Spotters (${spotters.length})</button>
+          <button class="subtab-btn osce-subtab ${isInfo ? 'active bg-purple-700' : ''}" data-osce-sub="infographics">🖼️ Infographics (${infoTotal})</button>
         </div>
       </div>
     </div>
@@ -6989,12 +7035,42 @@ function renderOsceView() {
         </div>
       </div>
     `;
+  } else if (isInfo) {
+    const list = OSCE_INFOGRAPHICS[spec] || [];
+    const specWord = isCardio ? 'Cardiology' : (isNeuro ? 'Neurology' : 'Endocrinology');
+    html += `
+      <div class="card p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-sm font-extrabold">${specWord} Infographics</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">${list.length} of ${infoTotal} full-page infographics \u00b7 tap any card to open it large</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${badgeCls}">🖼️ ${list.length} / ${infoTotal}</span>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+          ${list.map((it, idx) => `
+            <button type="button" class="osce-info-card text-left rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all focus:outline-none focus:ring-2 focus:ring-purple-500/60" data-info-idx="${idx}" aria-label="Open ${specWord} infographic ${idx + 1}: ${osceEsc(it.title)}">
+              <div class="aspect-[3/4] bg-slate-50 dark:bg-slate-800/60 flex items-center justify-center">
+                <img src="${it.img}" alt="${osceEsc(it.title)}" loading="lazy" decoding="async" class="w-full h-full object-contain">
+              </div>
+              <div class="p-2.5 border-t border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded ${badgeCls}">${String(idx + 1).padStart(2, '0')}</span>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">${specWord}</span>
+                </div>
+                <div class="mt-1 text-[12.5px] font-bold leading-snug">${osceEsc(it.title)}</div>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
   } else {
     const domains = isCardio
-      ? ['All', 'Pulse & BP', 'JVP & Edema', 'Precordium & Murmurs', 'ECG & Arrhythmias']
+      ? ['All', 'Pulse & BP', 'Hypertension', 'Acute Chest Pain', 'Endocarditis & General Exam', 'JVP & Edema', 'Heart Failure', 'Precordium & Murmurs', 'Valvular & Aortic', 'ACS & Angiography', 'Pericardial & PE', 'ECG & Arrhythmias']
       : (isNeuro
-        ? ['All', 'Cranial Nerves', 'Motor & Reflexes', 'Sensory & Dermatomes', 'Cerebellar & Gaits']
-        : ['All', 'Thyroid & Eyes', 'Diabetic Foot', 'Calcium & Adrenal', 'Diabetic Skin & Hands']);
+        ? ['All', 'Neuroradiology', 'Neuro-ophthalmology', 'Cranial Nerves', 'Neuromuscular', 'Movement Disorders', 'Motor & Reflexes', 'Sensory & Dermatomes', 'Cerebellar & Gaits']
+        : ['All', 'Lipids & Xanthomas', 'Insulin Resistance Signs', 'Diabetic Foot', 'Diabetic Complications', 'Diabetic Skin & Hands', 'Thyroid & Eyes', 'Calcium & Adrenal', 'Pituitary']);
     const activeDom = domains.includes(osceState.domain) ? osceState.domain : 'All';
     const list = activeDom === 'All' ? spotters : spotters.filter(s => s.domain === activeDom);
     html += `
@@ -7044,6 +7120,55 @@ function renderOsceView() {
   }
 
   return html;
+}
+
+function osceEsc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function osceLightboxKey(e) {
+  if (e.key === 'Escape' || e.key === 'Esc') closeOsceLightbox();
+}
+
+function closeOsceLightbox() {
+  const el = document.getElementById('osceInfoLightbox');
+  if (el) el.remove();
+  document.body.style.overflow = '';
+  document.removeEventListener('keydown', osceLightboxKey);
+}
+
+function openOsceLightbox(idx) {
+  const spec = osceState.specialty || 'cardio';
+  const list = OSCE_INFOGRAPHICS[spec] || [];
+  const it = list[idx];
+  if (!it) return;
+  closeOsceLightbox();
+  const specWord = spec === 'cardio' ? 'Cardiology' : (spec === 'neuro' ? 'Neurology' : 'Endocrinology');
+  const wrap = document.createElement('div');
+  wrap.id = 'osceInfoLightbox';
+  wrap.className = 'fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-6';
+  wrap.style.background = 'rgba(14,11,22,0.9)';
+  wrap.innerHTML = `
+    <div class="relative flex flex-col w-full max-w-4xl max-h-full" id="osceInfoDialog" role="dialog" aria-modal="true" aria-label="${osceEsc(it.title)}">
+      <div class="flex items-center justify-between gap-3 mb-2">
+        <div class="min-w-0">
+          <div class="text-white text-[11px] font-extrabold uppercase tracking-wider opacity-70">${specWord} \u00b7 Infographic ${String(idx + 1).padStart(2, '0')}</div>
+          <div class="text-white text-sm sm:text-base font-extrabold truncate">${osceEsc(it.title)}</div>
+        </div>
+        <button type="button" id="osceInfoClose" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-extrabold text-white shadow" style="background: var(--arcana);">\u2715 Close</button>
+      </div>
+      <div class="flex-1 min-h-0 flex items-center justify-center rounded-2xl overflow-hidden" style="background: var(--card);">
+        <img src="${it.img}" alt="${osceEsc(it.title)}" class="block max-h-[78vh] w-auto max-w-full object-contain">
+      </div>
+    </div>`;
+  document.body.appendChild(wrap);
+  document.body.style.overflow = 'hidden';
+  document.addEventListener('keydown', osceLightboxKey);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) closeOsceLightbox(); });
+  const dlg = document.getElementById('osceInfoDialog');
+  if (dlg) dlg.addEventListener('click', (e) => e.stopPropagation());
+  const closeBtn = document.getElementById('osceInfoClose');
+  if (closeBtn) { closeBtn.addEventListener('click', closeOsceLightbox); closeBtn.focus(); }
 }
 
 function bindOsceEvents() {
@@ -7154,6 +7279,10 @@ function bindOsceEvents() {
     spotters.forEach(s => osceState.revealed[s.id] = anyHidden);
     saveOsceState(); renderApp();
   });
+
+  document.querySelectorAll('.osce-info-card').forEach(b => b.addEventListener('click', () => {
+    openOsceLightbox(parseInt(b.dataset.infoIdx, 10));
+  }));
 }
 
 
@@ -8015,6 +8144,14 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') lvbClose();
 });
 
+// renderApp() runs at the end of the previous <script> block, before this block defines
+// renderOsceView(); if the saved tab is OSCE the pane is left empty, so render once more here.
+if (typeof state !== 'undefined' && state && state.activeNav === 'osce') {
+  try { renderApp(); } catch (e) {}
+}
 </script>
+<script src="./osce-data.js"></script>
+<script src="./osce-viva.js"></script>
+<script src="./session-persist.js"></script>
 </body>
 </html>
