@@ -8,6 +8,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@500;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    // Dark mode is driven only by our own html.dark class (the moon button),
+    // never by the device's prefers-color-scheme setting.
+    window.tailwind = window.tailwind || {};
+    tailwind.config = { darkMode: 'class' };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
@@ -456,6 +462,50 @@
       .stake-notice-big { font-size: 12.5px; }
       .stake-notice-xp { font-size: 13px; }
       .profile-role-btn { font-size: 14px; }
+    }
+    /* ---- Theme chooser (light / dark / follow device) ---- */
+    .theme-menu {
+      position: fixed; z-index: 95; min-width: 216px; padding: 6px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: 0 14px 34px rgba(20, 8, 36, 0.20);
+    }
+    .theme-opt {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      min-height: 46px; padding: 9px 11px; border: 0; border-radius: 10px;
+      background: transparent; color: var(--text); cursor: pointer; text-align: right;
+      font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700;
+    }
+    .theme-opt:hover { background: rgba(99, 61, 139, 0.08); }
+    .theme-opt.active { background: rgba(99, 61, 139, 0.12); color: var(--arcana); }
+    .theme-opt-ic { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+    .theme-opt-lb { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+    .theme-opt-hint { font-size: 10px; font-weight: 600; color: var(--muted); }
+    .theme-opt.active .theme-opt-hint { color: var(--arcana); opacity: .75; }
+    .theme-opt-tick { opacity: 0; font-weight: 900; color: var(--arcana); flex-shrink: 0; }
+    .theme-opt.active .theme-opt-tick { opacity: 1; }
+
+    /* ---- Live exam countdown (Cairo time) ---- */
+    .exam-cd { display: inline-flex; align-items: stretch; gap: 6px; }
+    .exam-cd .cd-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 46px; padding: 6px 6px 5px; border-radius: 12px; background: rgba(255,255,255,0.16); }
+    .exam-cd .cd-num { font-size: 20px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+    .exam-cd .cd-lbl { font-size: 9.5px; font-weight: 700; margin-top: 4px; opacity: .9; font-family: 'Cairo', sans-serif; }
+    .exam-cd .cd-over-msg { display: none; }
+    .exam-cd.is-over .cd-cell { display: none; }
+    .exam-cd.is-over .cd-over-msg { display: inline-flex; align-items: center; padding: 8px 12px; border-radius: 12px; font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 13px; background: rgba(220,38,38,0.14); color: #DC2626; }
+    .exam-cd.tinted .cd-cell { background: var(--cd-soft, rgba(99,61,139,0.10)); }
+    .exam-cd.tinted .cd-num { color: var(--cd-color, #633D8B); }
+    .exam-cd.tinted .cd-lbl { color: var(--cd-color, #633D8B); opacity: .75; }
+    .exam-cd.on-color { color: #fff; }
+    .exam-cd-lg .cd-cell { min-width: 58px; padding: 8px 9px 7px; }
+    .exam-cd-lg .cd-num { font-size: 26px; }
+    .exam-cd-lg .cd-lbl { font-size: 10.5px; }
+    .exam-cd-inline { font-family: 'Cairo', sans-serif; font-weight: 700; white-space: nowrap; }
+    @media (max-width: 480px) {
+      .exam-cd { gap: 4px; }
+      .exam-cd .cd-cell { min-width: 38px; padding: 5px 4px 4px; }
+      .exam-cd .cd-num { font-size: 17px; }
+      .exam-cd-lg .cd-cell { min-width: 46px; }
+      .exam-cd-lg .cd-num { font-size: 21px; }
     }
   </style>
   <link rel="stylesheet" href="./games/games.css" />
@@ -1199,8 +1249,10 @@ const MODULES = {
     color: '#7D2337',
     softVar: 'var(--med2-soft)',
     finalDate: '2026-12-21',
+    finalTime: '10:00',
     finalLabel: 'Mon 21 Dec · 10:00–1:00',
     osceDate: '2026-12-26',
+    osceTime: '09:00',
     osceDateDay1: '2026-12-26',
     osceDateDay2: '2026-12-27',
     osceLabelDay1: 'Sat 26 Dec · 9:00 (Day 1)',
@@ -1277,8 +1329,10 @@ const MODULES = {
     color: '#266A4F',
     softVar: 'var(--obs1-soft)',
     finalDate: '2027-01-05',
+    finalTime: '11:00',
     finalLabel: 'Tue 5 Jan · 11:00–1:30',
     osceDate: '2027-01-09',
+    osceTime: '09:00',
     osceDateDay1: '2027-01-09',
     osceDateDay2: '2027-01-10',
     osceLabelDay1: 'Sat 9 Jan · 9:00 (Day 1)',
@@ -1346,8 +1400,10 @@ const MODULES = {
     color: '#B45309',
     softVar: 'var(--peds1-soft)',
     finalDate: '2027-01-17',
+    finalTime: '11:30',
     finalLabel: 'Sun 17 Jan · 11:30–2:00',
     osceDate: '2027-01-20',
+    osceTime: '09:00',
     osceDateDay1: '2027-01-20',
     osceDateDay2: '2027-01-21',
     osceLabelDay1: 'Wed 20 Jan · 9:00 (Day 1)',
@@ -1561,7 +1617,9 @@ function todayKey() {
 
 function defaultState() {
   return {
-    theme: 'light',
+    themeMode: 'light',    // 'light' | 'dark' | 'system' — light until the user picks another mode
+    theme: 'light',        // the theme actually on screen right now (resolved from themeMode)
+    themeChosen: false,    // legacy flag, only used to migrate older saves
     activeNav: 'dashboard',
     modSubTab: { med2: 'lectures', obs1: 'lectures', peds1: 'lectures' },
     islamicSubTab: 'adhkar',
@@ -2207,17 +2265,29 @@ function getModuleOsceLabel(modId) {
   const day = (state.osceDays && state.osceDays[modId]) === 2 ? 2 : 1;
   return day === 2 ? mod.osceLabelDay2 : mod.osceLabelDay1;
 }
+function getModuleOsceTime(modId) {
+  const mod = MODULES[modId];
+  return mod.osceTime || '09:00';
+}
+// Nearest exam that has not finished yet (4h window after the start), by real start time.
 function getNextUpcomingExam() {
   const exams = [];
+  const nowMs = Date.now();
+  const windowMs = 4 * 3600 * 1000;
   ['med2', 'obs1', 'peds1'].forEach(id => {
     const mod = MODULES[id];
-    const dFinal = daysUntil(mod.finalDate);
-    if (dFinal >= 0) exams.push({ modId: id, modTitle: mod.title, kind: 'Final Written', dateStr: mod.finalDate, label: mod.finalLabel, days: dFinal, color: mod.color, place: mod.place });
+    if (mod.finalDate) {
+      const ms = cairoWallToMs(mod.finalDate, mod.finalTime || '00:00');
+      if (ms + windowMs > nowMs) exams.push({ modId: id, modTitle: mod.title, kind: 'Final Written', dateStr: mod.finalDate, timeStr: mod.finalTime || '00:00', label: mod.finalLabel, targetMs: ms, color: mod.color, place: mod.place });
+    }
     const osceD = getModuleOsceDate(id);
-    const dOsce = daysUntil(osceD);
-    if (dOsce >= 0) exams.push({ modId: id, modTitle: mod.title, kind: `OSCE Day ${(state.osceDays && state.osceDays[id]) === 2 ? 2 : 1}`, dateStr: osceD, label: getModuleOsceLabel(id), days: dOsce, color: mod.color, place: mod.place });
+    if (osceD) {
+      const osceT = getModuleOsceTime(id);
+      const ms = cairoWallToMs(osceD, osceT);
+      if (ms + windowMs > nowMs) exams.push({ modId: id, modTitle: mod.title, kind: `OSCE Day ${(state.osceDays && state.osceDays[id]) === 2 ? 2 : 1}`, dateStr: osceD, timeStr: osceT, label: getModuleOsceLabel(id), targetMs: ms, color: mod.color, place: mod.place });
+    }
   });
-  exams.sort((a, b) => a.days - b.days);
+  exams.sort((a, b) => a.targetMs - b.targetMs);
   return exams[0] || null;
 }
 
@@ -2538,12 +2608,240 @@ function getModuleStats(modId) {
   };
 }
 
+// ==================== EXAM COUNTDOWN (all math in Africa/Cairo) ====================
+const CAIRO_TZ = 'Africa/Cairo';
+const _cairoPartsFmt = new Intl.DateTimeFormat('en-US', {
+  timeZone: CAIRO_TZ, hour12: false,
+  year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit'
+});
+// Wall-clock parts of an instant as seen in Cairo, whatever the device clock says.
+function cairoParts(ms) {
+  const out = {};
+  _cairoPartsFmt.formatToParts(new Date(ms)).forEach(p => {
+    if (p.type !== 'literal') out[p.type] = parseInt(p.value, 10);
+  });
+  if (out.hour === 24) out.hour = 0;
+  return out;
+}
+function cairoOffsetMs(ms) {
+  const p = cairoParts(ms);
+  const asIfUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  return asIfUtc - Math.floor(ms / 1000) * 1000;
+}
+// 'YYYY-MM-DD' + 'HH:MM' read as Cairo wall time -> epoch ms. Two passes settle DST edges.
+function cairoWallToMs(dateStr, timeStr) {
+  const [y, m, d] = String(dateStr).split('-').map(Number);
+  const tm = String(timeStr || '00:00').split(':');
+  const hh = Number(tm[0]) || 0, mi = Number(tm[1]) || 0;
+  const naive = Date.UTC(y, m - 1, d, hh, mi, 0);
+  const ms = naive - cairoOffsetMs(naive);
+  return naive - cairoOffsetMs(ms);
+}
+// {d,h,m,s,over} for the moment the exam starts.
+function examCountdown(targetDate, targetTime) {
+  const targetMs = cairoWallToMs(targetDate, targetTime);
+  const diffMs = targetMs - Date.now();
+  const over = diffMs <= 0;
+  const total = Math.max(0, Math.floor(diffMs / 1000));
+  return {
+    d: Math.floor(total / 86400),
+    h: Math.floor((total % 86400) / 3600),
+    m: Math.floor((total % 3600) / 60),
+    s: total % 60,
+    over, totalSec: total, targetMs
+  };
+}
+// Whole days from today (Cairo date) to an ISO date.
 function daysUntil(isoStr) {
-  const now = new Date();
-  const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const [y, m, d] = isoStr.split('-').map(Number);
-  const target = new Date(y, m - 1, d);
-  return Math.round((target - todayMid) / 86400000);
+  const [y, m, d] = String(isoStr).split('-').map(Number);
+  const now = cairoParts(Date.now());
+  const today = Date.UTC(now.year, now.month - 1, now.day);
+  return Math.round((Date.UTC(y, m - 1, d) - today) / 86400000);
+}
+
+// ---- Arabic plural agreement: 0 -> unit, 1 -> واحد, 2 -> dual, 3-10 -> plural, 11+ -> singular ----
+const AR_UNIT_NOUN = {
+  d: { two: 'يومين', few: 'أيام', many: 'يوم' },
+  h: { two: 'ساعتين', few: 'ساعات', many: 'ساعة' },
+  m: { two: 'دقيقتين', few: 'دقايق', many: 'دقيقة' },
+  s: { two: 'ثانيتين', few: 'ثواني', many: 'ثانية' }
+};
+const AR_UNIT_ONE = { d: 'يوم واحد', h: 'ساعة واحدة', m: 'دقيقة واحدة', s: 'ثانية واحدة' };
+// Bare noun that fits the number, for the small label under each box.
+function arNoun(n, unit) {
+  const t = AR_UNIT_NOUN[unit];
+  if (n === 2) return t.two;
+  if (n >= 3 && n <= 10) return t.few;
+  return t.many;
+}
+// Full phrase with the number: "3 أيام" / "يوم واحد" / "يومين" / "11 يوم".
+function arCount(n, unit) {
+  if (n === 1) return AR_UNIT_ONE[unit];
+  if (n === 2) return AR_UNIT_NOUN[unit].two;
+  if (n >= 3 && n <= 10) return n + ' ' + AR_UNIT_NOUN[unit].few;
+  return n + ' ' + AR_UNIT_NOUN[unit].many;
+}
+// "باقي 3 أيام و 4 ساعات" — the two biggest non-zero units.
+function arRemainPhrase(cd) {
+  if (cd.over) return 'الامتحان بدأ';
+  const seq = [['d', cd.d], ['h', cd.h], ['m', cd.m], ['s', cd.s]];
+  const out = [];
+  for (let i = 0; i < seq.length && out.length < 2; i++) {
+    const u = seq[i][0], v = seq[i][1];
+    if (v > 0) out.push(arCount(v, u));
+    else if (out.length) break;
+  }
+  if (!out.length) out.push(arCount(0, 'd'));
+  return 'باقي ' + out.join(' و ');
+}
+
+function hexToRgba(hex, alpha) {
+  const h = String(hex || '').replace('#', '');
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  const n = parseInt(full, 16);
+  if (isNaN(n)) return 'rgba(99, 61, 139, ' + alpha + ')';
+  return 'rgba(' + ((n >> 16) & 255) + ', ' + ((n >> 8) & 255) + ', ' + (n & 255) + ', ' + alpha + ')';
+}
+
+// Four-cell countdown box. The ticker fills the numbers every second.
+function cdBoxHtml(dateStr, timeStr, color, extraClass) {
+  const cells = ['d', 'h', 'm', 's'].map(u =>
+    '<div class="cd-cell"><span class="cd-num" data-cd-num="' + u + '">--</span>' +
+    '<span class="cd-lbl" data-cd-lbl="' + u + '">' + arNoun(0, u) + '</span></div>'
+  ).join('');
+  return '<div class="exam-cd ' + (extraClass || 'tinted') + '" data-cd-date="' + dateStr + '" data-cd-time="' + (timeStr || '00:00') + '"' +
+    ' style="--cd-color:' + color + '; --cd-soft:' + hexToRgba(color, 0.10) + ';">' + cells +
+    '<span class="cd-over-msg">الامتحان بدأ</span></div>';
+}
+
+// One interval for the whole page: cleared before every new one, so repeated renderApp() never stacks timers.
+let examCountdownTimer = null;
+function startExamCountdownTicker() {
+  if (examCountdownTimer) { clearInterval(examCountdownTimer); examCountdownTimer = null; }
+  tickExamCountdowns();
+  examCountdownTimer = setInterval(tickExamCountdowns, 1000);
+}
+function tickExamCountdowns() {
+  const nodes = document.querySelectorAll('[data-cd-date]');
+  for (let i = 0; i < nodes.length; i++) {
+    const el = nodes[i];
+    const cd = examCountdown(el.getAttribute('data-cd-date'), el.getAttribute('data-cd-time') || '00:00');
+    if (el.classList.contains('exam-cd')) {
+      el.classList.toggle('is-over', cd.over);
+      if (cd.over) continue;
+      [['d', cd.d], ['h', cd.h], ['m', cd.m], ['s', cd.s]].forEach(pair => {
+        const u = pair[0], v = pair[1];
+        const num = el.querySelector('[data-cd-num="' + u + '"]');
+        const lbl = el.querySelector('[data-cd-lbl="' + u + '"]');
+        if (num) num.textContent = (u === 'd' || v >= 10) ? String(v) : '0' + v;
+        if (lbl) lbl.textContent = arNoun(v, u);
+      });
+    } else {
+      el.textContent = cd.over
+        ? (el.getAttribute('data-cd-fmt') === 'short' ? 'بدأ' : 'الامتحان بدأ')
+        : arRemainPhrase(cd);
+    }
+  }
+}
+
+// ==================== THEME: light / dark / follow device ====================
+const THEME_MODES = ['light', 'dark', 'system'];
+const THEME_META = {
+  light:  { icon: 'sun',        label: 'نهاري',       hint: 'الموقع فاتح دايماً' },
+  dark:   { icon: 'moon',       label: 'ليلي',        hint: 'الموقع غامق دايماً' },
+  system: { icon: 'smartphone', label: 'زي الموبايل', hint: 'يتبع إعداد الجهاز' }
+};
+function systemPrefersDark() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); }
+  catch (e) { return false; }
+}
+// The mode the user picked. Anything unset or unrecognised falls back to light,
+// so a brand-new visitor is light no matter what the device is set to.
+function themeMode() {
+  if (THEME_MODES.indexOf(state.themeMode) === -1) {
+    state.themeMode = (state.themeChosen && state.theme === 'dark') ? 'dark' : 'light';
+  }
+  return state.themeMode;
+}
+function effectiveTheme() {
+  const m = themeMode();
+  return m === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : m;
+}
+function applyTheme() {
+  state.theme = effectiveTheme();
+  document.documentElement.classList.toggle('dark', state.theme === 'dark');
+  updateThemeButton();
+}
+function updateThemeButton() {
+  const btn = document.getElementById('themeToggleBtn');
+  if (!btn) return;
+  const meta = THEME_META[themeMode()];
+  btn.title = 'الوضع: ' + meta.label + ' — اضغط للاختيار: نهاري / ليلي / زي الموبايل';
+  btn.setAttribute('aria-label', btn.title);
+  if (btn.getAttribute('data-theme-icon') !== meta.icon) {
+    btn.innerHTML = '<i data-lucide="' + meta.icon + '" class="w-4 h-4"></i>';
+    btn.setAttribute('data-theme-icon', meta.icon);
+    if (window.lucide) lucide.createIcons();
+  }
+}
+function setThemeMode(mode) {
+  if (THEME_MODES.indexOf(mode) === -1) return;
+  state.themeMode = mode;
+  state.themeChosen = true;
+  applyTheme();
+  saveState();
+  renderApp();
+  if (typeof showToast === 'function') showToast('🎨 الوضع: ' + THEME_META[mode].label);
+}
+function closeThemeMenu() {
+  const m = document.getElementById('themeMenu');
+  if (m) m.remove();
+  document.removeEventListener('click', _themeMenuOutside, true);
+  document.removeEventListener('keydown', _themeMenuKey, true);
+  window.removeEventListener('scroll', closeThemeMenu, true);
+}
+function _themeMenuOutside(e) {
+  const m = document.getElementById('themeMenu');
+  if (m && !m.contains(e.target) && !(e.target.closest && e.target.closest('#themeToggleBtn'))) closeThemeMenu();
+}
+function _themeMenuKey(e) { if (e.key === 'Escape') closeThemeMenu(); }
+function openThemeMenu() {
+  if (document.getElementById('themeMenu')) { closeThemeMenu(); return; }
+  const btn = document.getElementById('themeToggleBtn');
+  if (!btn) return;
+  const cur = themeMode();
+  const menu = document.createElement('div');
+  menu.id = 'themeMenu';
+  menu.className = 'theme-menu';
+  menu.setAttribute('role', 'menu');
+  menu.innerHTML = THEME_MODES.map(mode => {
+    const meta = THEME_META[mode];
+    const on = mode === cur;
+    return '<button type="button" class="theme-opt' + (on ? ' active' : '') + '" role="menuitemradio" aria-checked="' + on + '" data-theme-mode="' + mode + '">' +
+      '<span class="theme-opt-ic" aria-hidden="true"><i data-lucide="' + meta.icon + '" class="w-4 h-4"></i></span>' +
+      '<span class="theme-opt-lb">' + meta.label + '<span class="theme-opt-hint">' + meta.hint + '</span></span>' +
+      '<span class="theme-opt-tick" aria-hidden="true">✓</span></button>';
+  }).join('');
+  document.body.appendChild(menu);
+  if (window.lucide) lucide.createIcons();
+  const r = btn.getBoundingClientRect();
+  const mw = menu.offsetWidth || 230;
+  const left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8));
+  menu.style.top = Math.round(r.bottom + 6) + 'px';
+  menu.style.left = Math.round(left) + 'px';
+  menu.querySelectorAll('.theme-opt').forEach(b => {
+    b.addEventListener('click', ev => {
+      ev.stopPropagation();
+      setThemeMode(b.getAttribute('data-theme-mode'));
+      closeThemeMenu();
+    });
+  });
+  setTimeout(() => {
+    document.addEventListener('click', _themeMenuOutside, true);
+    document.addEventListener('keydown', _themeMenuKey, true);
+    window.addEventListener('scroll', closeThemeMenu, true);   // never leave it floating over the page
+  }, 0);
 }
 
 function escapeHtml(s) {
@@ -2566,7 +2864,7 @@ function renderApp(options = {}) {
   const switchOnly = !!options.switchOnly;
   // safety net: if a saved tab id no longer exists, fall back to the dashboard
   if (!document.getElementById('pane-' + state.activeNav)) state.activeNav = 'dashboard';
-  document.documentElement.classList.toggle('dark', state.theme === 'dark');
+  applyTheme();   // light / dark / follow-device, resolved from state.themeMode
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.nav === state.activeNav);
   });
@@ -2620,6 +2918,7 @@ function renderApp(options = {}) {
   updateEmailSyncHeaderUI();
   updateFooterCounts();
   updateHeaderWidgets();
+  startExamCountdownTicker();   // one shared 1s interval; cleared and re-created on every render
   if (window.lucide) lucide.createIcons();
 
   if (pendingHighlightId) {
@@ -2964,32 +3263,30 @@ function renderDashboard() {
       const nextEx = getNextUpcomingExam();
       if (!nextEx) return '';
       return `
-      <div class="card p-4 mb-5 border-l-4 flex flex-wrap items-center justify-between gap-3" style="border-left-color:${nextEx.color}; background: linear-gradient(135deg, var(--card), var(--arcana-soft));">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl flex flex-col items-center justify-center text-white font-extrabold shadow-sm" style="background:${nextEx.color};">
-            <span class="text-lg leading-none">${nextEx.days}</span>
-            <span class="text-[9px] uppercase tracking-wider opacity-90">days</span>
+      <div class="card p-4 mb-5 border-l-4 flex flex-wrap items-center justify-between gap-4" style="border-left-color:${nextEx.color}; background: linear-gradient(135deg, var(--card), var(--arcana-soft));">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-sm shrink-0" style="background:${nextEx.color};">
+            <i data-lucide="alarm-clock" class="w-6 h-6"></i>
           </div>
-          <div>
+          <div class="min-w-0">
             <div class="text-[11px] font-bold uppercase tracking-wider" style="color:${nextEx.color};">⏰ Next Exam Reminder</div>
             <div class="font-extrabold text-base">${nextEx.modTitle} — ${nextEx.kind}</div>
             <div class="text-xs" style="color:var(--muted);">${nextEx.label} · ${nextEx.place}</div>
+            <div class="text-xs font-bold font-arabic mt-1.5" style="color:${nextEx.color};">
+              <span dir="rtl" data-cd-date="${nextEx.dateStr}" data-cd-time="${nextEx.timeStr}" data-cd-fmt="full">…</span> <span dir="rtl">على الامتحان الجاي</span>
+            </div>
           </div>
         </div>
-        <div class="flex items-center gap-2 text-xs font-arabic">
-          <span class="px-3 py-1.5 rounded-xl font-bold" style="background:rgba(220,38,38,0.12); color:#DC2626;">
-            باقي ${nextEx.days === 0 ? 'النهارده!' : nextEx.days === 1 ? 'يوم واحد!' : nextEx.days + ' يوم على الامتحان الجاي'}
-          </span>
-        </div>
+        ${cdBoxHtml(nextEx.dateStr, nextEx.timeStr, nextEx.color, 'tinted exam-cd-lg')}
       </div>`;
     })()}
 
     <!-- MODULE COUNTDOWN CARDS -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
       ${allStats.map(({ id, mod, st }) => {
-        const dFinal = daysUntil(mod.finalDate);
         const osceDay = (state.osceDays && state.osceDays[id]) === 2 ? 2 : 1;
-        const dOsce = daysUntil(getModuleOsceDate(id));
+        const osceDate = getModuleOsceDate(id);
+        const osceTime = getModuleOsceTime(id);
         const osceLbl = getModuleOsceLabel(id);
         return `
         <div class="card overflow-hidden flex flex-col">
@@ -2998,12 +3295,17 @@ function renderDashboard() {
               <div class="font-bold text-base">${mod.title}</div>
               <div class="text-xs opacity-90">${mod.subtitle}</div>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-white/20 text-xs font-bold">${dFinal >= 0 ? dFinal + 'd left' : 'Done'}</span>
+            <i data-lucide="hourglass" class="w-4 h-4 opacity-90"></i>
+          </div>
+          <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2" style="background:${hexToRgba(mod.color, 0.06)}; border-bottom: 1px solid var(--border);">
+            <span class="text-[11px] font-bold font-arabic" style="color:${mod.color};">العد التنازلي للفاينل</span>
+            ${cdBoxHtml(mod.finalDate, mod.finalTime, mod.color, 'tinted')}
           </div>
           <div class="p-4 flex-1 flex flex-col justify-between gap-3">
             <div class="text-xs space-y-1.5">
-              <div class="flex justify-between"><span style="color:var(--muted);">Final Exam:</span><strong>${mod.finalLabel}</strong></div>
-              <div class="flex justify-between items-center"><span style="color:var(--muted);">OSCE Exam:</span><strong>${osceLbl} (${dOsce >= 0 ? dOsce + 'd' : 'Done'})</strong></div>
+              <div class="flex justify-between gap-2"><span style="color:var(--muted);">Final Exam:</span><strong class="text-right">${mod.finalLabel}</strong></div>
+              <div class="flex justify-between gap-2"><span style="color:var(--muted);">OSCE Exam:</span><strong class="text-right">${osceLbl}</strong></div>
+              <div class="flex justify-end"><span class="exam-cd-inline text-[11px]" dir="rtl" data-cd-date="${osceDate}" data-cd-time="${osceTime}" data-cd-fmt="short" style="color:${mod.color};">…</span></div>
               <div class="flex items-center justify-between pt-1">
                 <span class="text-[11px]" style="color:var(--muted);">Your OSCE Day:</span>
                 <div class="inline-flex rounded-lg border overflow-hidden text-[11px] font-bold" style="border-color:var(--border);">
@@ -4871,10 +5173,19 @@ function triggerPrayerBanner(msg, isExactTime = false) {
 document.querySelectorAll('.nav-btn').forEach(btn => {
   btn.addEventListener('click', () => { state.activeNav = btn.dataset.nav; saveState(); renderApp({ switchOnly: true }); });
 });
-document.getElementById('themeToggleBtn').addEventListener('click', () => {
-  state.theme = state.theme === 'dark' ? 'light' : 'dark';
-  saveState(); renderApp();
+document.getElementById('themeToggleBtn').addEventListener('click', (e) => {
+  e.stopPropagation();
+  openThemeMenu();   // three options: نهاري / ليلي / زي الموبايل
 });
+// "زي الموبايل" follows the device live, without a reload.
+if (window.matchMedia) {
+  try {
+    const _mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const _onSystemTheme = () => { if (themeMode() === 'system') { applyTheme(); renderApp(); } };
+    if (_mq.addEventListener) _mq.addEventListener('change', _onSystemTheme);
+    else if (_mq.addListener) _mq.addListener(_onSystemTheme);
+  } catch (e) {}
+}
 document.getElementById('soundToggleBtn').addEventListener('click', () => {
   state.soundEnabled = !state.soundEnabled;
   if (!state.soundEnabled && activeAudioEl) { activeAudioEl.pause(); }
@@ -6068,7 +6379,7 @@ function checkLocalNotifications() {
       let body = todays.length
         ? `النهارده ${todays.length} محاضرة: ` + todays.slice(0, 3).join(' · ') + (todays.length > 3 ? ` و${todays.length - 3} كمان` : '')
         : 'مفيش محاضرات جديدة النهارده — يوم كويس لمراجعة اللي وراك.';
-      if (days !== null) body += ` · فاضل ${days} يوم على ${nextMod}`;
+      if (days !== null) body += days === 0 ? ` · امتحان ${nextMod} النهارده` : ` · فاضل ${arCount(days, 'd')} على ${nextMod}`;
       fire(`${todayISO}|morning`, 'صباح الخير يا دكتور ☀️', body, 'arcana-morning');
     }
   }
