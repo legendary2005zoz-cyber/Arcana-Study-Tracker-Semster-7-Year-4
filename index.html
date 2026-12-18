@@ -6916,6 +6916,8 @@ function renderOsceView() {
   const spotters = isCardio ? CARDIO_OSCE_SPOTTERS : (isNeuro ? NEURO_OSCE_SPOTTERS : OSCE_SPOTTERS);
   const masteredCount = spotters.filter(s => osceState.mastered[s.id]).length;
   const isChk = osceState.subTab === 'checklists';
+  const isViva = osceState.subTab === 'viva';
+  const vivaTotal = (typeof window.osceVivaCount === 'function') ? window.osceVivaCount() : 0;
   const isInfo = osceState.subTab === 'infographics';
   const infoTotal = Object.keys(OSCE_INFOGRAPHICS).reduce((n, k) => n + OSCE_INFOGRAPHICS[k].length, 0);
   const activeBg = isCardio ? 'bg-rose-700' : (isNeuro ? 'bg-indigo-700' : 'bg-teal-600');
@@ -6947,8 +6949,9 @@ function renderOsceView() {
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <button class="subtab-btn osce-subtab ${isChk ? 'active ' + activeBg : ''}" data-osce-sub="checklists">📋 OSCE Checklists (${stations.length})</button>
-          <button class="subtab-btn osce-subtab ${(!isChk && !isInfo) ? 'active bg-purple-700' : ''}" data-osce-sub="spotters">🩺 Clinical Spotters (${spotters.length})</button>
+          <button class="subtab-btn osce-subtab ${(!isChk && !isInfo && !isViva) ? 'active bg-purple-700' : ''}" data-osce-sub="spotters">🩺 Clinical Spotters (${spotters.length})</button>
           <button class="subtab-btn osce-subtab ${isInfo ? 'active bg-purple-700' : ''}" data-osce-sub="infographics">🖼️ Infographics (${infoTotal})</button>
+          <button class="subtab-btn osce-subtab ${isViva ? 'active bg-purple-700' : ''}" data-osce-sub="viva">🗣️ Viva${vivaTotal ? ' (' + vivaTotal + ')' : ''}</button>
         </div>
       </div>
     </div>
@@ -7065,6 +7068,12 @@ function renderOsceView() {
         </div>
       </div>
     `;
+  } else if (isViva) {
+    if (typeof window.renderOsceVivaSection === 'function') {
+      html += window.renderOsceVivaSection();
+    } else {
+      html += `<div class="card p-4 text-sm text-slate-500 dark:text-slate-400">Viva section is unavailable right now.</div>`;
+    }
   } else {
     const domains = isCardio
       ? ['All', 'Pulse & BP', 'Hypertension', 'Acute Chest Pain', 'Endocarditis & General Exam', 'JVP & Edema', 'Heart Failure', 'Precordium & Murmurs', 'Valvular & Aortic', 'ACS & Angiography', 'Pericardial & PE', 'ECG & Arrhythmias']
@@ -7283,6 +7292,9 @@ function bindOsceEvents() {
   document.querySelectorAll('.osce-info-card').forEach(b => b.addEventListener('click', () => {
     openOsceLightbox(parseInt(b.dataset.infoIdx, 10));
   }));
+  if (osceState.subTab === 'viva' && typeof window.bindOsceVivaSection === 'function') {
+    window.bindOsceVivaSection();
+  }
 }
 
 
