@@ -454,8 +454,14 @@
     .stake-notice[data-kind="pause"] .stake-notice-xp { color: #C29B52; font-size: 17px; font-weight: 900; letter-spacing: .4px; }
     .stake-notice[data-kind="pause"].warn { border-color: rgba(245,158,11,0.85); }
     .stake-notice[data-kind="pause"].warn .stake-notice-xp { color: #F59E0B; }
-    .stake-notice[data-kind="pause"].urgent { border-color: rgba(239,68,68,0.9); box-shadow: 0 14px 34px rgba(239,68,68,0.34); }
-    .stake-notice[data-kind="pause"].urgent .stake-notice-xp { color: #F87171; }
+    .stake-notice[data-kind="pause"].urgent {
+      border-color: rgba(248,113,113,0.98);
+      background: linear-gradient(135deg, #3B0A11, #701016);
+      box-shadow: 0 14px 34px rgba(239,68,68,0.45);
+    }
+    .stake-notice[data-kind="pause"].urgent .stake-notice-xp { color: #FF4D4D; animation: pauseUrgentPulse 1s ease-in-out infinite; }
+    .stake-notice[data-kind="pause"].urgent .stake-notice-big { color: #FF9B9B; }
+    .stake-notice[data-kind="pause"].urgent .stake-notice-sub { color: #FFC9C9; }
     .stake-notice[data-kind="pause"].urgent .stake-notice-icon { animation: pauseUrgentPulse 1s ease-in-out infinite; }
     @keyframes pauseUrgentPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.16); opacity: .72; } }
     @media (max-width: 420px) {
@@ -1949,6 +1955,7 @@ function applyLiveVolumes() {
   if (activeAudioEl && activeAudioEl._arcanaChannel) {
     activeAudioEl.volume = getVol(activeAudioEl._arcanaChannel);
   }
+  if (typeof pauseSirenLevel === 'function') pauseSirenLevel();
 }
 
 function audioRoleIsDoctora() {
@@ -5189,6 +5196,7 @@ if (window.matchMedia) {
 document.getElementById('soundToggleBtn').addEventListener('click', () => {
   state.soundEnabled = !state.soundEnabled;
   if (!state.soundEnabled && activeAudioEl) { activeAudioEl.pause(); }
+  if (typeof pauseSirenLevel === 'function') pauseSirenLevel();
   saveState();
   updateSoundButtonUI();
   showToast(state.soundEnabled ? 'Voice & Sound Effects ON 🎙️' : 'Sound Muted 🔇');
@@ -8125,6 +8133,8 @@ const STAKES = {
   selectedKind: null,
   pausedAt: 0,
   pauseLimit: 10 * 60 * 1000,
+  pauseUsed: 0,                   // paused time already spent in this session
+  userPaused: false,              // the pause was his, not the auto-loop switching phase
   started: false
 };
 const STAKE_XP = { cancel: 50, abandon: 30 };
@@ -8166,6 +8176,13 @@ function sessionStart() {
   STAKES.selectedKind = pomo.kind;
   STAKES.total = pomo.total || 1;
   STAKES.pausedAt = 0;
+  STAKES.pauseUsed = 0;           // a fresh session gets the full ten minutes
+  STAKES.userPaused = false;
+}
+
+// What is left of the ten minutes after the pauses already spent in this session.
+function pauseRemainingMs() {
+  return Math.max(0, (STAKES.pauseLimit || 0) - (STAKES.pauseUsed || 0));
 }
 
 function sessionPause() {
@@ -8174,7 +8191,8 @@ function sessionPause() {
   STAKES.pausedAt = Date.now();
   // A pause he made gets the warning line and the ten-minute countdown. A break is
   // not a pause, so it stays quiet and keeps the old abandon rule untouched.
-  if (!pomo.running && sessionIsStudy()) {
+  STAKES.userPaused = !pomo.running && sessionIsStudy();
+  if (STAKES.userPaused) {
     playPauseVoice('pause');
     pauseWatchStart();
   }
@@ -8182,6 +8200,13 @@ function sessionPause() {
 
 function sessionResume() {
   if (STAKES.phase !== 'paused') return;
+  // Coming back banks the pause he just took: the countdown next time starts from
+  // what is left of the ten minutes, not from 10:00 again.
+  if (STAKES.userPaused) {
+    STAKES.pauseUsed = Math.min(STAKES.pauseLimit || 0,
+      (STAKES.pauseUsed || 0) + Math.max(0, Date.now() - (STAKES.pausedAt || Date.now())));
+    STAKES.userPaused = false;
+  }
   STAKES.phase = 'running';
   STAKES.pausedAt = 0;
   pauseWatchStop();
@@ -8283,6 +8308,7 @@ function loadPauseTick() {
 
 function pauseTickOnce() {
   if (!PAUSE_TICK.shown) return;
+  if (PAUSE_SIREN.on) return;                         // the siren owns the last 30 seconds
   if (!state.soundEnabled) return;
   if (voiceIsTalking()) return;                       // never talk over a recorded voice
   if (Date.now() - clockTickAt < 350) return;         // and never on top of the session clock
@@ -8335,6 +8361,7 @@ function pauseWatchPaint() {
   if (xpEl) xpEl.textContent = txt;
   el.classList.toggle('warn', secs <= 120);
   el.classList.toggle('urgent', secs <= 30);
+  if (secs <= 30 && secs > 0) pauseSirenStart(); else pauseSirenStop();
   if (!el.classList.contains('open')) el.classList.add('open');
   PAUSE_TICK.lastSec = secs;
 }
@@ -8347,7 +8374,7 @@ function pauseWatchStep() {
 }
 
 function pauseWatchStart() {
-  PAUSE_TICK.deadline = (STAKES.pausedAt || Date.now()) + STAKES.pauseLimit;
+  PAUSE_TICK.deadline = (STAKES.pausedAt || Date.now()) + pauseRemainingMs();
   PAUSE_TICK.shown = true;
   PAUSE_TICK.lastSec = -1;
   clearTimeout(stakeNotice._t);
@@ -8363,6 +8390,7 @@ function pauseWatchStop() {
   if (PAUSE_TICK.timer) { clearInterval(PAUSE_TICK.timer); PAUSE_TICK.timer = null; }
   PAUSE_TICK.shown = false;
   PAUSE_TICK.lastSec = -1;
+  pauseSirenStop();
   pauseTickStop();
   const x = document.getElementById('stakeNoticeClose');
   if (x) x.style.display = '';
@@ -8371,6 +8399,78 @@ function pauseWatchStop() {
 }
 
 function pauseWatchActive() { return !!PAUSE_TICK.shown; }
+
+// ---- The final-30-seconds siren -------------------------------------------
+// The last 30 seconds of the pause countdown wail like an ambulance siren. It is
+// synthesised here, so there is no file to download, and it rides the danger
+// channel volume and the global sound switch. It is torn down the moment the
+// countdown stops: a resume, a cancel, the abandon penalty, or a reload.
+const PAUSE_SIREN = { osc: null, gain: null, filter: null, on: false };
+
+function pauseSirenStop() {
+  const s = PAUSE_SIREN;
+  s.on = false;
+  if (!s.osc) return;
+  const osc = s.osc, gain = s.gain;
+  s.osc = null; s.gain = null; s.filter = null;
+  try {
+    const ctx = osc.context;
+    const t = ctx.currentTime;
+    if (gain) {
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    }
+    osc.stop(t + 0.08);
+  } catch (e) {}
+}
+
+function pauseSirenStart() {
+  if (PAUSE_SIREN.on) return;
+  if (!state.soundEnabled) return;
+  const vol = getVol('danger');
+  if (vol <= 0.001) return;
+  try {
+    const ctx = getFxCtx();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    filter.type = 'lowpass';
+    filter.frequency.value = 2000;
+    filter.Q.value = 0.7;
+    // wee-oo wail: the pitch slides between two tones, one cycle a second,
+    // scheduled well past the whole 30-second window.
+    const LOW = 720, HIGH = 1120, half = 0.5;
+    osc.frequency.setValueAtTime(LOW, now);
+    for (let i = 0; i < 90; i++) {
+      osc.frequency.linearRampToValueAtTime(i % 2 === 0 ? HIGH : LOW, now + (i + 1) * half);
+    }
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.002, 0.1 * vol), now + 0.12);
+    osc.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    osc.onended = () => {
+      if (PAUSE_SIREN.osc === osc) { PAUSE_SIREN.on = false; PAUSE_SIREN.osc = null; PAUSE_SIREN.gain = null; PAUSE_SIREN.filter = null; }
+    };
+    osc.start(now);
+    osc.stop(now + 45);
+    PAUSE_SIREN.osc = osc; PAUSE_SIREN.gain = gain; PAUSE_SIREN.filter = filter;
+    PAUSE_SIREN.on = true;
+  } catch (e) { PAUSE_SIREN.on = false; }
+}
+
+// The volume mixer and the mute switch change the wail while it is sounding.
+function pauseSirenLevel() {
+  const s = PAUSE_SIREN;
+  if (!s.on || !s.gain || !s.osc) return;
+  try {
+    const vol = state.soundEnabled ? getVol('danger') : 0;
+    const t = s.osc.context.currentTime;
+    s.gain.gain.cancelScheduledValues(t);
+    s.gain.gain.setTargetAtTime(Math.max(0.0001, 0.1 * vol), t, 0.05);
+  } catch (e) {}
+}
 
 // The 1s heartbeat: keeps the session honest across every timer path (start, pause,
 // resume, auto-loop into the break and back) without any DOM state of its own.
@@ -8383,7 +8483,7 @@ function sessionTick() {
   }
   if (STAKES.phase === 'paused') {
     if (pomo.running) { sessionResume(); return; }
-    if (Date.now() - STAKES.pausedAt > STAKES.pauseLimit) sessionLose('abandon');
+    if (Date.now() - STAKES.pausedAt >= pauseRemainingMs()) sessionLose('abandon');
     return;
   }
   // idle / done / lost: a fresh study or OSCE run arms a new session
