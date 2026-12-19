@@ -566,6 +566,55 @@
       .exam-cd-lg .cd-cell { min-width: 46px; }
       .exam-cd-lg .cd-num { font-size: 21px; }
     }
+    /* ===== Exam Pearls (interactive browse / search / self-test) ===== */
+    .pearls-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pearls-search { flex: 1 1 240px; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 16px; }
+    .pearls-search:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+    .pearls-select { padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 13px; font-weight: 600; max-width: 100%; }
+    .pearls-mode { display: inline-flex; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--card); }
+    .pearls-mode button { padding: 9px 14px; font-size: 12.5px; font-weight: 800; background: transparent; color: var(--muted); border: 0; cursor: pointer; }
+    .pearls-mode button.on { background: var(--med2); color: #fff; }
+    .pearls-group { margin-top: 16px; }
+    .pearls-group-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+    .pearls-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; }
+    .pearls-group-name { font-size: 13.5px; font-weight: 800; }
+    .pearls-group-lec { font-size: 10.5px; font-weight: 700; color: var(--muted); background: var(--card); border: 1px solid var(--border); padding: 2px 7px; border-radius: 999px; }
+    .pearls-group-cnt { font-size: 10.5px; font-weight: 600; color: var(--muted); margin-left: auto; }
+    .pearls-grid { display: grid; gap: 9px; grid-template-columns: 1fr; }
+    @media (min-width: 640px) { .pearls-grid { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 1024px) { .pearls-grid { grid-template-columns: 1fr 1fr 1fr; } }
+    .pearl-card { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--pc, var(--med2)); border-radius: 12px; padding: 10px 12px; }
+    .pearl-card.self { cursor: pointer; }
+    .pearl-card.self:active { transform: scale(0.995); }
+    .pearl-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .pearl-kind { font-size: 10px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--pc, var(--med2)); }
+    html.dark .pearl-kind { color: var(--pcl, var(--pc)); }
+    .pearls-title { color: var(--med2); }
+    html.dark .pearls-title { color: #E7A7B4; }
+    .pearl-dept { font-size: 9.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px; }
+    .pearl-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; margin-top: 3px; }
+    .pearl-answer { font-size: 12.5px; line-height: 1.55; margin-top: 5px; }
+    .pearl-hint { display: none; font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 7px; }
+    .pearl-card.self .pearl-answer { display: none; }
+    .pearl-card.self .pearl-hint-show { display: block; }
+    .pearl-card.self .pearl-hint-hide { display: none; }
+    .pearl-card.self.revealed .pearl-answer { display: block; }
+    .pearl-card.self.revealed .pearl-hint-show { display: none; }
+    .pearl-card.self.revealed .pearl-hint-hide { display: block; }
+    .pearl-card.self.revealed { background: var(--bg); box-shadow: inset 0 0 0 1px var(--pc, var(--med2)); }
+    .pc-hide { display: none !important; }
+    .pearls-pdfs { display: grid; gap: 8px; grid-template-columns: 1fr; }
+    @media (min-width: 640px) { .pearls-pdfs { grid-template-columns: 1fr 1fr 1fr; } }
+    .pearls-pdf { display: flex; flex-direction: column; gap: 3px; text-decoration: none; color: inherit; background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--pc); border-radius: 12px; padding: 10px 12px; }
+    .pearls-pdf-name { font-size: 12.5px; font-weight: 800; }
+    .pearls-pdf-meta { font-size: 11px; color: var(--muted); line-height: 1.4; }
+    .pearls-pdf-open { font-size: 11px; font-weight: 800; color: var(--pc); margin-top: 4px; }
+    html.dark .pearls-pdf-open { color: var(--pcl, var(--pc)); }
+    @media (max-width: 639px) {
+      .pearls-search, .pearls-select { flex: 1 1 100%; width: 100%; }
+      .pearls-mode { width: 100%; }
+      .pearls-mode button { flex: 1; }
+    }
   </style>
   <link rel="stylesheet" href="./games/games.css" />
   <link rel="manifest" href="./manifest.json" />
@@ -4252,39 +4301,196 @@ function updatePomoDisplay() {
   if (b) b.textContent = pomo.running ? 'Pause' : (pomo.kind==='osce'?'Start OSCE':(pomo.kind==='break'?'Start Break':'Start Study'));
 }
 
-// ==================== 7b. EXAM PEARLS (per-subject PDF booklets) ====================
-const EXAM_PEARLS = {
-  med2: [
-    { id: 'cardio', name: 'Cardiology', color: '#7D2337', pages: 11, file: './pearls/cardiology-exam-pearls.pdf', blurb: '14 syndromes and 27 pearls across the 7 cardiology lectures.' },
-    { id: 'endo', name: 'Endocrinology', color: '#B45309', pages: 21, file: './pearls/endocrinology-exam-pearls.pdf', blurb: '46 syndromes and 34 pearls across the 11 endocrinology lectures.' },
-    { id: 'neuro', name: 'Neurology', color: '#1E4D7B', pages: 17, file: './pearls/neurology-exam-pearls.pdf', blurb: '34 syndromes and 30 pearls across the 12 neurology lectures.' }
-  ]
-};
+// ==================== 7b. EXAM PEARLS (interactive: browse, search, self-test) ====================
+const PEARL_DATA = {"med2":{"subjects":[{"id":"cardio","name":"Cardiology","color":"#7D2337","light":"#E38FA0","pages":11,"file":"./pearls/cardiology-exam-pearls.pdf","blurb":"14 syndromes · 27 pearls across the cardiology lectures."},{"id":"endo","name":"Endocrinology","color":"#B45309","light":"#E8B173","pages":21,"file":"./pearls/endocrinology-exam-pearls.pdf","blurb":"46 syndromes · 34 pearls across the endocrinology lectures."},{"id":"neuro","name":"Neurology","color":"#1E4D7B","light":"#8FB6DE","pages":17,"file":"./pearls/neurology-exam-pearls.pdf","blurb":"34 syndromes · 30 pearls across the neurology lectures."}],"groups":[{"id":"cardio|Pericardial Diseases","subj":"cardio","name":"Pericardial Diseases","lec":"C-L1","lecTitle":"Pericardial diseases"},{"id":"cardio|Ischemic Heart Disease","subj":"cardio","name":"Ischemic Heart Disease","lec":"C-L2","lecTitle":"Ischemic heart disease"},{"id":"cardio|Acute coronary syndrome","subj":"cardio","name":"Acute coronary syndrome","lec":"C-L3","lecTitle":"Acute coronary syndrome"},{"id":"cardio|Hypertension","subj":"cardio","name":"Hypertension","lec":"C-L4","lecTitle":"Hypertension"},{"id":"cardio|Infective Endocarditis","subj":"cardio","name":"Infective Endocarditis","lec":"C-L7","lecTitle":"Infective endocarditis"},{"id":"cardio|Mitral valve diseases","subj":"cardio","name":"Mitral valve diseases","lec":"C-L10","lecTitle":"Mitral & Tricuspid valves diseases"},{"id":"cardio|Arrhythmias","subj":"cardio","name":"Arrhythmias","lec":"C-L12","lecTitle":"Arrhythmia"},{"id":"endo|Diabetes mellitus","subj":"endo","name":"Diabetes mellitus","lec":"E-L1","lecTitle":"DM"},{"id":"endo|Diabetes complications","subj":"endo","name":"Diabetes complications","lec":"E-L2","lecTitle":"Chronic complications of DM"},{"id":"endo|Hypoglycaemia / DM topics","subj":"endo","name":"Hypoglycaemia / DM topics","lec":"E-L3","lecTitle":"Acute complications of DM"},{"id":"endo|Obesity","subj":"endo","name":"Obesity","lec":"E-L4","lecTitle":"Obesity & Dyslipidemia"},{"id":"endo|Thyrotoxicosis","subj":"endo","name":"Thyrotoxicosis","lec":"E-L5","lecTitle":"Thyrotoxicosis & Graves disease"},{"id":"endo|Hypothyroidism","subj":"endo","name":"Hypothyroidism","lec":"E-L6","lecTitle":"Hypothyroidism"},{"id":"endo|Hypocalcemia","subj":"endo","name":"Hypocalcemia","lec":"E-L7","lecTitle":"Hypocalcemia"},{"id":"endo|Hypercalcemia","subj":"endo","name":"Hypercalcemia","lec":"E-L8","lecTitle":"Hypercalcemia"},{"id":"endo|Adrenal Disorders","subj":"endo","name":"Adrenal Disorders","lec":"E-L9","lecTitle":"Adrenal disorders"},{"id":"endo|Acromegaly","subj":"endo","name":"Acromegaly","lec":"E-L11","lecTitle":"Acromegaly"},{"id":"endo|Polyuria & Diabetes Insipidus","subj":"endo","name":"Polyuria & Diabetes Insipidus","lec":"E-L12","lecTitle":"Pituitary disorders"},{"id":"neuro|Cerebrovascular Disorders","subj":"neuro","name":"Cerebrovascular Disorders","lec":"N-L3","lecTitle":"Stroke 1 & 2"},{"id":"neuro|Haemorrhagic Stroke","subj":"neuro","name":"Haemorrhagic Stroke","lec":"N-L3","lecTitle":"Stroke 1 & 2"},{"id":"neuro|Multiple Sclerosis","subj":"neuro","name":"Multiple Sclerosis","lec":"N-L4","lecTitle":"Multiple sclerosis"},{"id":"neuro|CNS Infections + Coma","subj":"neuro","name":"CNS Infections + Coma","lec":"N-L5","lecTitle":"CNS infection"},{"id":"neuro|Dementia","subj":"neuro","name":"Dementia","lec":"N-L7","lecTitle":"Dementia"},{"id":"neuro|Muscle & NMJ Disorders","subj":"neuro","name":"Muscle & NMJ Disorders","lec":"N-L8","lecTitle":"Muscle & NMJ disorders"},{"id":"neuro|Diseases of the Peripheral Nerves","subj":"neuro","name":"Diseases of the Peripheral Nerves","lec":"N-L9","lecTitle":"Polyneuropathy"},{"id":"neuro|Headache","subj":"neuro","name":"Headache","lec":"N-L10","lecTitle":"Headache"},{"id":"neuro|Epilepsy","subj":"neuro","name":"Epilepsy","lec":"N-L11","lecTitle":"Epilepsy"},{"id":"neuro|Spinal Cord Disorders","subj":"neuro","name":"Spinal Cord Disorders","lec":"N-L12","lecTitle":"Spinal cord disorders"},{"id":"neuro|Movement Disorders","subj":"neuro","name":"Movement Disorders","lec":"N-L14","lecTitle":"Movement disorders"},{"id":"neuro|Ataxia","subj":"neuro","name":"Ataxia","lec":"","lecTitle":""}],"items":[{"k":"s","n":1,"g":"cardio|Pericardial Diseases","t":"Dressler syndrome","a":"Autoimmune pericarditis days to weeks after MI: pleuritic pain, friction rub, raised inflammatory markers.","d":"Cardio"},{"k":"s","n":2,"g":"cardio|Ischemic Heart Disease","t":"Takayasu's syndrome (arteritis)","a":"Inflammation of the aorta and its branches causing narrowing and ischaemia; one cause of coronary arteritis.","d":"Cardio"},{"k":"s","n":3,"g":"cardio|Ischemic Heart Disease","t":"Prinzmetal (variant) angina","a":"Coronary artery spasm causing angina at rest with transient ST elevation.","d":"Cardio"},{"k":"s","n":4,"g":"cardio|Acute coronary syndrome","t":"Acute coronary syndrome (ACS)","a":"The spectrum of acute myocardial ischaemia: unstable angina, NSTEMI and STEMI, from plaque rupture or erosion.","d":"Cardio"},{"k":"s","n":5,"g":"cardio|Acute coronary syndrome","t":"Chronic coronary syndrome","a":"Stable angina brought on by exertion from a fixed coronary stenosis.","d":"Cardio"},{"k":"s","n":6,"g":"cardio|Acute coronary syndrome","t":"Takotsubo cardiomyopathy","a":"Stress cardiomyopathy with apical ballooning after severe stress, mimicking MI and usually recovering.","d":"Cardio"},{"k":"s","n":7,"g":"cardio|Mitral valve diseases","t":"Ortner's syndrome","a":"Hoarseness from an enlarged left atrium compressing the left recurrent laryngeal nerve in mitral stenosis.","d":"Cardio"},{"k":"s","n":8,"g":"cardio|Mitral valve diseases","t":"Carcinoid syndrome","a":"Serotonin from a carcinoid tumour damages the right-sided valves, tricuspid and pulmonary.","d":"Cardio"},{"k":"s","n":9,"g":"cardio|Mitral valve diseases","t":"Marfan syndrome","a":"Connective-tissue defect causing aortic root dilatation and dissection, with tall stature and long limbs.","d":"Cardio"},{"k":"s","n":10,"g":"cardio|Arrhythmias","t":"Long QT syndrome","a":"Inherited channelopathy with a prolonged QT, risking torsades de pointes and sudden death.","d":"Cardio"},{"k":"s","n":11,"g":"cardio|Arrhythmias","t":"Brugada syndrome","a":"Sodium-channel channelopathy with a high risk of VF and sudden cardiac death.","d":"Cardio"},{"k":"s","n":12,"g":"cardio|Arrhythmias","t":"Wolff-Parkinson-White syndrome","a":"An accessory pathway gives a short PR, wide QRS and delta wave, with paroxysmal SVT.","d":"Cardio"},{"k":"s","n":13,"g":"cardio|Arrhythmias","t":"Sick sinus syndrome","a":"SA-node dysfunction from fibrosis: bradycardia, sinus arrest, SA exit block and chronotropic incompetence.","d":"Cardio"},{"k":"s","n":14,"g":"cardio|Arrhythmias","t":"Tachy-brady syndrome","a":"Alternating sinus bradyarrhythmia and atrial tachyarrhythmia, usually AF or flutter; part of sick sinus syndrome.","d":"Cardio"},{"k":"s","n":15,"g":"endo|Diabetes mellitus","t":"Metabolic syndrome","a":"Central obesity with insulin resistance, dyslipidaemia and hypertension, activating the RAAS and the sympathetic system.","d":"Endo"},{"k":"s","n":16,"g":"endo|Diabetes mellitus","t":"Diabetic ketoacidosis (DKA)","a":"Insulin deficiency with ketonaemia, metabolic acidosis and dehydration, mostly in type 1 diabetes.","d":"Endo"},{"k":"s","n":17,"g":"endo|Diabetes mellitus","t":"Hypoglycaemia","a":"Low blood glucose with autonomic then neuroglycopenic symptoms, the main limit on tight control.","d":"Endo"},{"k":"s","n":18,"g":"endo|Diabetes complications","t":"Carpal tunnel syndrome","a":"Median nerve compression under the flexor retinaculum; common in diabetes, hypothyroidism and acromegaly.","d":"Endo"},{"k":"s","n":19,"g":"endo|Diabetes complications","t":"Ulnar compression syndrome","a":"Ulnar nerve compression at the cubital tunnel, with weakness and numbness of the hand.","d":"Endo"},{"k":"s","n":20,"g":"endo|Diabetes complications","t":"Hyperosmolar hyperglycemic syndrome (HHS)","a":"Very high glucose with hyperosmolality and severe dehydration without significant ketosis; ARDS is a rare complication.","d":"Endo"},{"k":"s","n":21,"g":"endo|Diabetes complications","t":"Acute respiratory distress syndrome (ARDS)","a":"Non-cardiogenic pulmonary oedema with severe hypoxaemia; listed as a complication of HHS.","d":"Chest"},{"k":"s","n":22,"g":"endo|Obesity","t":"Pickwickian syndrome (obesity hypoventilation)","a":"Severe obesity with hypoventilation, daytime hypercapnia and breathlessness.","d":"Chest"},{"k":"s","n":23,"g":"endo|Obesity","t":"Dumping syndrome","a":"Rapid gastric emptying after gastric surgery: nausea, vomiting, weakness and reactive hypoglycaemia after meals.","d":"GIT"},{"k":"s","n":24,"g":"endo|Thyrotoxicosis","t":"Thyroid storm","a":"Decompensated thyrotoxicosis with fever, tachyarrhythmia, agitation and heart failure.","d":"Endo"},{"k":"s","n":25,"g":"endo|Thyrotoxicosis","t":"Graves' disease","a":"Autoimmune TSH-receptor stimulation causing diffuse goitre, thyrotoxicosis and ophthalmopathy.","d":"Endo"},{"k":"s","n":26,"g":"endo|Hypothyroidism","t":"Thick euthyroid syndrome","a":"Abnormal thyroid function tests in severe non-thyroidal illness, returning to normal as the illness resolves.","d":"Endo"},{"k":"s","n":27,"g":"endo|Hypothyroidism","t":"Myxoedema coma","a":"Severe decompensated hypothyroidism with hypothermia, bradycardia, hypoventilation and impaired consciousness.","d":"Endo"},{"k":"s","n":28,"g":"endo|Hypocalcemia","t":"Polyglandular syndrome (Schmidt's syndrome)","a":"Autoimmune failure of more than one endocrine gland, type 1 and type 2.","d":"Endo"},{"k":"s","n":29,"g":"endo|Hypocalcemia","t":"Pseudohypoparathyroidism (Albright)","a":"PTH resistance with obesity, short stature, learning difficulty and hypocalcaemia; the file spells it Alpert.","d":"Endo"},{"k":"s","n":30,"g":"endo|Hypercalcemia","t":"Milk-alkali syndrome","a":"Hypercalcaemia and alkalosis from excess calcium carbonate or antacids.","d":"Endo"},{"k":"s","n":31,"g":"endo|Hypercalcemia","t":"Osteitis fibrosa cystica","a":"Bone resorption from hyperparathyroidism with subperiosteal erosions, bone cysts and brown tumours.","d":"Endo"},{"k":"s","n":32,"g":"endo|Hypercalcemia","t":"Hungry bone syndrome","a":"After parathyroidectomy, a sharp fall in calcium and phosphate as bone takes them up rapidly.","d":"Endo"},{"k":"s","n":33,"g":"endo|Adrenal Disorders","t":"Cushing syndrome","a":"Cortisol excess, exogenous or ACTH-dependent: central obesity, striae, hypertension, hyperglycaemia, osteoporosis.","d":"Endo"},{"k":"s","n":34,"g":"endo|Adrenal Disorders","t":"Nelson's syndrome","a":"After bilateral adrenalectomy for Cushing disease the pituitary adenoma grows, with hyperpigmentation.","d":"Endo"},{"k":"s","n":35,"g":"endo|Adrenal Disorders","t":"Addison's disease","a":"Primary adrenal insufficiency with weakness, weight loss, hypotension, hyperpigmentation and hyperkalaemia.","d":"Endo"},{"k":"s","n":36,"g":"endo|Adrenal Disorders","t":"Peutz-Jeghers syndrome","a":"Hamartomatous intestinal polyps with pigmentation of the lips and buccal mucosa.","d":"GIT"},{"k":"s","n":37,"g":"endo|Adrenal Disorders","t":"Addisonian crisis","a":"Acute adrenal failure with shock, vomiting and hyponatraemia, triggered by stress, infection or sudden steroid withdrawal.","d":"Endo"},{"k":"s","n":38,"g":"endo|Adrenal Disorders","t":"Waterhouse-Friderichsen syndrome","a":"Bilateral adrenal haemorrhage in meningococcaemia, causing adrenal insufficiency and shock.","d":"Endo"},{"k":"s","n":39,"g":"endo|Adrenal Disorders","t":"Simmonds' disease","a":"Panhypopituitarism from pituitary necrosis or infarction.","d":"Endo"},{"k":"s","n":40,"g":"endo|Adrenal Disorders","t":"Conn's syndrome","a":"Aldosterone-producing adrenal adenoma: hypertension with hypokalaemia, alkalosis and suppressed renin.","d":"Endo"},{"k":"s","n":41,"g":"endo|Adrenal Disorders","t":"Zollinger-Ellison syndrome","a":"Gastrinoma secreting gastrin: high acidity with multiple, recurrent ulcers.","d":"GIT"},{"k":"s","n":42,"g":"endo|Adrenal Disorders","t":"Phaeochromocytoma","a":"Catecholamine-secreting adrenal tumour with paroxysmal hypertension, headache, sweating and palpitations.","d":"Endo"},{"k":"s","n":43,"g":"endo|Acromegaly","t":"Acromegaly","a":"GH and IGF-1 excess in adults with acral enlargement, organomegaly and metabolic complications.","d":"Endo"},{"k":"s","n":44,"g":"endo|Acromegaly","t":"Galactorrhea-amenorrhea syndrome","a":"Prolactin excess causing galactorrhoea with amenorrhoea, usually from a pituitary adenoma.","d":"Endo"},{"k":"s","n":45,"g":"endo|Acromegaly","t":"Turner syndrome","a":"45,X: ovarian dysgenesis, primary amenorrhoea, webbed neck and coarctation of the aorta.","d":"Endo"},{"k":"s","n":46,"g":"endo|Acromegaly","t":"Down syndrome","a":"Trisomy 21; a cause of short stature with learning difficulty.","d":"Genetics"},{"k":"s","n":47,"g":"endo|Acromegaly","t":"Sotos syndrome (cerebral gigantism)","a":"Overgrowth with excessive height in childhood and delayed motor and cognitive development.","d":"Endo"},{"k":"s","n":48,"g":"endo|Acromegaly","t":"Klinefelter syndrome","a":"47,XXY: small testes, gynaecomastia and infertility, with tall stature.","d":"Endo"},{"k":"s","n":49,"g":"endo|Polyuria & Diabetes Insipidus","t":"Polycystic ovarian syndrome (PCOS)","a":"Hyperandrogenism with anovulation and polycystic ovaries, linked to insulin resistance.","d":"Endo"},{"k":"s","n":50,"g":"endo|Polyuria & Diabetes Insipidus","t":"Hypopituitarism","a":"Deficiency of anterior pituitary hormones with secondary hypothyroidism, adrenal failure and hypogonadism.","d":"Endo"},{"k":"s","n":51,"g":"endo|Polyuria & Diabetes Insipidus","t":"Diabetes insipidus","a":"ADH deficiency or renal resistance with polyuria and dilute urine.","d":"Endo"},{"k":"s","n":52,"g":"endo|Polyuria & Diabetes Insipidus","t":"Sheehan syndrome","a":"Pituitary necrosis after postpartum haemorrhage, causing panhypopituitarism.","d":"Endo"},{"k":"s","n":53,"g":"endo|Polyuria & Diabetes Insipidus","t":"Wolfram syndrome (DIDMOAD)","a":"Diabetes insipidus, diabetes mellitus, optic atrophy and deafness from a vasopressin-gene mutation.","d":"Endo"},{"k":"s","n":54,"g":"endo|Polyuria & Diabetes Insipidus","t":"SIADH","a":"Excess ADH causes impaired water excretion and hyponatraemia with normal volume status.","d":"Endo"},{"k":"s","n":55,"g":"endo|Polyuria & Diabetes Insipidus","t":"Nephrotic syndrome","a":"Heavy proteinuria with hypoalbuminaemia, oedema and hyperlipidaemia.","d":"Nephro"},{"k":"s","n":56,"g":"endo|Polyuria & Diabetes Insipidus","t":"Fanconi syndrome","a":"Proximal tubular dysfunction with glycosuria, aminoaciduria, phosphaturia and hypophosphataemia.","d":"Nephro"},{"k":"s","n":57,"g":"endo|Polyuria & Diabetes Insipidus","t":"Laron syndrome (Levi-Laron)","a":"GH resistance, the end organ does not respond to GH, giving proportionate dwarfism.","d":"Endo"},{"k":"s","n":58,"g":"endo|Polyuria & Diabetes Insipidus","t":"Froehlich's syndrome","a":"Hypothalamo-pituitary tumour such as craniopharyngioma, with obesity and hypogonadism.","d":"Endo"},{"k":"s","n":59,"g":"endo|Polyuria & Diabetes Insipidus","t":"Laurence-Moon-Biedl syndrome","a":"Rare autosomal recessive disorder: obesity, hypogonadism, polydactyly and retinal disease.","d":"Endo"},{"k":"s","n":60,"g":"endo|Polyuria & Diabetes Insipidus","t":"Kallmann syndrome","a":"Hypogonadotropic hypogonadism with anosmia and midline defects.","d":"Endo"},{"k":"s","n":61,"g":"neuro|Cerebrovascular Disorders","t":"Cerebral salt wasting syndrome","a":"Hyponatraemia after subarachnoid haemorrhage from renal sodium loss.","d":"Neuro"},{"k":"s","n":62,"g":"neuro|Cerebrovascular Disorders","t":"Horner's syndrome","a":"Ptosis, miosis and anhidrosis on the same side from a lesion of the sympathetic pathway, such as the lateral medulla.","d":"Neuro"},{"k":"s","n":63,"g":"neuro|Multiple Sclerosis","t":"Multiple sclerosis","a":"Immune-mediated demyelination disseminated in time and space.","d":"Neuro"},{"k":"s","n":64,"g":"neuro|Multiple Sclerosis","t":"Clinically isolated syndrome (CIS)","a":"A first single demyelinating attack in the CNS that resembles MS and may convert to it.","d":"Neuro"},{"k":"s","n":65,"g":"neuro|Multiple Sclerosis","t":"Neuromyelitis optica (NMO)","a":"Optic neuritis with longitudinally extensive myelitis, mediated by AQP4 antibodies.","d":"Neuro"},{"k":"s","n":66,"g":"neuro|CNS Infections + Coma","t":"Wernicke's encephalopathy","a":"Thiamine deficiency with confusion, ataxia and ophthalmoplegia.","d":"Neuro"},{"k":"s","n":67,"g":"neuro|CNS Infections + Coma","t":"Vegetative state (apallic syndrome)","a":"Loss of awareness with preserved sleep-wake cycles and no awareness of surroundings.","d":"Neuro"},{"k":"s","n":68,"g":"neuro|CNS Infections + Coma","t":"Locked-in syndrome","a":"Ventral pontine lesion: quadriplegia and anarthria with full consciousness, only eye movement spared.","d":"Neuro"},{"k":"s","n":69,"g":"neuro|CNS Infections + Coma","t":"Status epilepticus","a":"A continuous seizure, or repeated seizures without recovery, that is a medical emergency.","d":"Neuro"},{"k":"s","n":70,"g":"neuro|CNS Infections + Coma","t":"Acquired immunodeficiency syndrome (AIDS)","a":"Immune deficiency from HIV with opportunistic infections and tumours.","d":"ID"},{"k":"s","n":71,"g":"neuro|Dementia","t":"Frontal lobe syndrome","a":"Personality, behaviour and executive change from a lesion of the frontal lobe.","d":"Neuro"},{"k":"s","n":72,"g":"neuro|Dementia","t":"Normal pressure hydrocephalus","a":"Enlarged ventricles with normal CSF pressure and the triad of gait apraxia, urinary incontinence and dementia.","d":"Neuro"},{"k":"s","n":73,"g":"neuro|Dementia","t":"Hydrocephalus","a":"Excess CSF with raised pressure, causing headache, vomiting, papilloedema and impaired consciousness.","d":"Neuro"},{"k":"s","n":74,"g":"neuro|Muscle & NMJ Disorders","t":"Muscular dystrophy (Duchenne/Becker)","a":"Dystrophin-related progressive proximal weakness; Duchenne is earlier and more severe than Becker.","d":"Neuro"},{"k":"s","n":75,"g":"neuro|Muscle & NMJ Disorders","t":"Polymyositis and dermatomyositis","a":"Immune-mediated muscle inflammation with proximal weakness; dermatomyositis adds a characteristic rash.","d":"Neuro"},{"k":"s","n":76,"g":"neuro|Muscle & NMJ Disorders","t":"Myasthenia gravis","a":"Antibodies against the postsynaptic neuromuscular junction giving fatigable weakness, worse in the evening.","d":"Neuro"},{"k":"s","n":77,"g":"neuro|Diseases of the Peripheral Nerves","t":"Guillain-Barré syndrome","a":"Acute inflammatory demyelinating polyradiculoneuropathy: ascending symmetrical weakness with areflexia.","d":"Neuro"},{"k":"s","n":78,"g":"neuro|Diseases of the Peripheral Nerves","t":"Sjögren's syndrome","a":"Autoimmune dryness of the eyes and mouth; a recognised cause of peripheral neuropathy.","d":"Rheum/Immuno"},{"k":"s","n":79,"g":"neuro|Epilepsy","t":"West syndrome","a":"Infantile spasms in the first months of life with hypsarrhythmia and developmental delay.","d":"Neuro"},{"k":"s","n":80,"g":"neuro|Spinal Cord Disorders","t":"Cauda equina syndrome","a":"Saddle anaesthesia with urinary retention, overflow incontinence, leg weakness and radicular pain.","d":"Neuro"},{"k":"s","n":81,"g":"neuro|Spinal Cord Disorders","t":"Brown-Séquard syndrome","a":"Cord hemisection: ipsilateral weakness and loss of proprioception, contralateral loss of pain and temperature.","d":"Neuro"},{"k":"s","n":82,"g":"neuro|Spinal Cord Disorders","t":"Syringomyelia","a":"A fluid-filled cavity in the cord with dissociated cape-like sensory loss and lower motor signs at the level.","d":"Neuro"},{"k":"s","n":83,"g":"neuro|Spinal Cord Disorders","t":"Posterior spinal artery syndrome","a":"Unilateral posterior quadrant injury: loss of proprioception and vibration below the lesion.","d":"Neuro"},{"k":"s","n":84,"g":"neuro|Spinal Cord Disorders","t":"Posterior cord syndrome (tabes dorsalis)","a":"Dorsal column damage in syphilis: loss of proprioception and vibration with motor and pain spared.","d":"Neuro"},{"k":"s","n":85,"g":"neuro|Spinal Cord Disorders","t":"Central cord syndrome","a":"Central cervical cord compression; the arms are weaker than the legs.","d":"Neuro"},{"k":"s","n":86,"g":"neuro|Spinal Cord Disorders","t":"Anterior cord syndrome (anterior spinal artery syndrome)","a":"Anterior two-thirds injury: motor and pain/temperature loss with the dorsal columns preserved.","d":"Neuro"},{"k":"s","n":87,"g":"neuro|Spinal Cord Disorders","t":"Morvan's syndrome","a":"Vasomotor and trophic change in syringomyelia: painless finger ulcers and nail infection.","d":"Neuro"},{"k":"s","n":88,"g":"neuro|Movement Disorders","t":"Akinetic-rigidity syndrome","a":"A parkinsonian pattern of rigidity and slowness with loss of facial expression, from basal ganglia lesions.","d":"Neuro"},{"k":"s","n":89,"g":"neuro|Movement Disorders","t":"Hyperkinetic syndrome","a":"Excess movement: tremor, chorea, dystonia and tics, from basal ganglia disturbance.","d":"Neuro"},{"k":"s","n":90,"g":"neuro|Movement Disorders","t":"Parkinson's disease","a":"Degeneration of the substantia nigra with bradykinesia, rigidity, rest tremor and postural instability.","d":"Neuro"},{"k":"s","n":91,"g":"neuro|Movement Disorders","t":"Hemiballismus","a":"Violent proximal flinging movements from a lesion of the contralateral subthalamic nucleus.","d":"Neuro"},{"k":"s","n":92,"g":"neuro|Movement Disorders","t":"Tourette's syndrome","a":"Multiple motor and vocal tics, primary and idiopathic.","d":"Neuro"},{"k":"s","n":93,"g":"neuro|Ataxia","t":"Arnold-Chiari syndrome","a":"Cerebellar tonsils descend through the foramen magnum, compressing the brainstem and causing ataxia.","d":"Neuro"},{"k":"s","n":94,"g":"neuro|Ataxia","t":"Thalamic syndrome","a":"Central pain and odd sensation in one side of the body after a thalamic lesion.","d":"Neuro"},{"k":"p","n":1,"g":"cardio|Pericardial Diseases","t":"Pericarditis, chest pain","a":"Chest pain is the most common symptom of pericarditis.","d":""},{"k":"p","n":2,"g":"cardio|Pericardial Diseases","t":"Pericarditis, echocardiography","a":"Echocardiogram: most helpful, and the gold standard.","d":""},{"k":"p","n":3,"g":"cardio|Pericardial Diseases","t":"Pericardial thickening on imaging","a":"CT or MRI are the gold standards for pericardial thickening.","d":""},{"k":"p","n":4,"g":"cardio|Ischemic Heart Disease","t":"Antianginal therapy","a":"Nitrates, short-acting, are first line.","d":""},{"k":"p","n":5,"g":"cardio|Acute coronary syndrome","t":"Cause of death","a":"The most common cause of death are CVDs, and the most common one is acute coronary syndrome.","d":""},{"k":"p","n":6,"g":"cardio|Acute coronary syndrome","t":"Coronary imaging","a":"Coronary angiography is the gold standard for visualising coronary anatomy and the extent of coronary disease.","d":""},{"k":"p","n":7,"g":"cardio|Acute coronary syndrome","t":"Reperfusion in STEMI","a":"Primary PCI is the preferred reperfusion strategy for STEMI if performed in a timely manner by experienced operators.","d":""},{"k":"p","n":8,"g":"cardio|Hypertension","t":"First-line antihypertensives","a":"First-line medications include thiazide diuretics, ACE inhibitors, ARBs and calcium channel blockers.","d":""},{"k":"p","n":9,"g":"cardio|Hypertension","t":"Preferred first-line classes","a":"ACEI, ARBs, CCBs and thiazide or thiazide-like diuretics are the four preferred first-line classes for most patients.","d":""},{"k":"p","n":10,"g":"cardio|Hypertension","t":"Beta-blockers","a":"Not first-line unless a compelling indication, such as CAD, heart failure or tachyarrhythmia.","d":""},{"k":"p","n":11,"g":"cardio|Hypertension","t":"CCBs","a":"CCBs are recommended as first-line agents in various guidelines for managing hypertension.","d":""},{"k":"p","n":12,"g":"cardio|Infective Endocarditis","t":"Causative organism","a":"Streptococcus viridans is the commonest.","d":""},{"k":"p","n":13,"g":"cardio|Infective Endocarditis","t":"Clinical picture","a":"Persistent fever is the most common symptom.","d":""},{"k":"p","n":14,"g":"cardio|Infective Endocarditis","t":"Eye involvement","a":"Eye involvement is the most serious: retinal emboli or immune complex haemorrhages.","d":""},{"k":"p","n":15,"g":"cardio|Infective Endocarditis","t":"Imaging","a":"The most important is transthoracic echo for vegetation and valve lesions; TEE is more sensitive.","d":""},{"k":"p","n":16,"g":"cardio|Mitral valve diseases","t":"Mitral stenosis, aetiology","a":"Most commonly due to rheumatic fever.","d":""},{"k":"p","n":17,"g":"cardio|Mitral valve diseases","t":"Mitral stenosis, diagnosis","a":"Transthoracic ECHO (TTE) is the most important for diagnosis and grading.","d":""},{"k":"p","n":18,"g":"cardio|Mitral valve diseases","t":"Mitral stenosis, opening snap","a":"The opening snap of the mitral valve is heard best at or medial to the apex in expiration.","d":""},{"k":"p","n":19,"g":"cardio|Mitral valve diseases","t":"Mitral stenosis, murmur","a":"The low-pitched rumbling mid-diastolic murmur is heard best at the apex with the patient in the left lateral position.","d":""},{"k":"p","n":20,"g":"cardio|Mitral valve diseases","t":"Mitral regurgitation, murmur","a":"The holosystolic murmur radiates to the left axilla and is heard best over the apex, 5th ICS at the left mid-clavicular line.","d":""},{"k":"p","n":21,"g":"cardio|Mitral valve diseases","t":"Pulmonary stenosis, cause","a":"Congenital defect is the most common cause.","d":""},{"k":"p","n":22,"g":"cardio|Mitral valve diseases","t":"Pulmonary regurgitation, cause","a":"Pulmonary hypertension is the most common acquired cause.","d":""},{"k":"p","n":23,"g":"cardio|Mitral valve diseases","t":"Aortic regurgitation, murmur","a":"The early diastolic high-pitched blowing decrescendo murmur is heard best in the 2nd right and 3rd left ICS immediately after S2.","d":""},{"k":"p","n":24,"g":"cardio|Arrhythmias","t":"Atrial fibrillation","a":"The most common sustained arrhythmia in adults.","d":""},{"k":"p","n":25,"g":"cardio|Arrhythmias","t":"AF complication","a":"Stroke is the most dangerous complication.","d":""},{"k":"p","n":26,"g":"cardio|Arrhythmias","t":"AF management","a":"In the ABC pathway the most important is A: anticoagulation to avoid stroke.","d":""},{"k":"p","n":27,"g":"cardio|Arrhythmias","t":"Sudden cardiac death","a":"VT and VF account for the most common causes of SCD.","d":""},{"k":"p","n":28,"g":"endo|Diabetes mellitus","t":"Metformin","a":"Biguanides are first line in type 2 management; metformin has become the most commonly used agent for type 2 diabetes in children and teenagers.","d":""},{"k":"p","n":29,"g":"endo|Diabetes mellitus","t":"Immunity","a":"The most common immunodeficiency syndrome is DM.","d":""},{"k":"p","n":30,"g":"endo|Diabetes mellitus","t":"Dyslipidaemia in DM","a":"The most common abnormality is low HDL with high triglycerides.","d":""},{"k":"p","n":31,"g":"endo|Diabetes complications","t":"Microvascular complications","a":"The most common is diabetic neuropathy.","d":""},{"k":"p","n":32,"g":"endo|Diabetes complications","t":"Retinopathy","a":"Maculopathy is most common in type 2 patients and can cause severe visual loss.","d":""},{"k":"p","n":33,"g":"endo|Diabetes complications","t":"Nephropathy","a":"Diabetes has become the most common cause of end-stage renal failure in the US.","d":""},{"k":"p","n":34,"g":"endo|Diabetes complications","t":"Neuropathy","a":"The most common complication of DM at all; the most common type is diabetic peripheral sensory polyneuropathy, glove and stocking.","d":""},{"k":"p","n":35,"g":"endo|Diabetes complications","t":"Cranial nerve palsy","a":"The most common are III, IV, VI and VII; the most commonly affected nerve of the eye is oculomotor, then trochlear and abducent.","d":""},{"k":"p","n":36,"g":"endo|Diabetes complications","t":"Amyotrophy","a":"The most common proximal neuropathy, affecting the quadriceps.","d":""},{"k":"p","n":37,"g":"endo|Hypoglycaemia / DM topics","t":"DKA, early symptoms","a":"The most common early symptoms of DKA are the insidious increase in polydipsia and polyuria.","d":""},{"k":"p","n":38,"g":"endo|Hypoglycaemia / DM topics","t":"HHS, first-line fluid","a":"Rapid and aggressive intravascular volume replacement is always the first line; isotonic sodium chloride is the fluid of choice.","d":""},{"k":"p","n":39,"g":"endo|Obesity","t":"Skin-fold thickness","a":"Triceps is the most reliable of the four standard skin thicknesses; waist and hip circumference are the most important anthropometric measures.","d":""},{"k":"p","n":40,"g":"endo|Obesity","t":"Bariatric surgery, electrolytes","a":"Hypokalaemia is the most important of the electrolyte derangements.","d":""},{"k":"p","n":41,"g":"endo|Obesity","t":"Statins","a":"Statins are first-line therapy to lower LDL synthesis in the liver.","d":""},{"k":"p","n":42,"g":"endo|Thyrotoxicosis","t":"Tremor","a":"Fine tremors are best detected in outstretched hands or protruded tongue.","d":""},{"k":"p","n":43,"g":"endo|Thyrotoxicosis","t":"TSH receptor antibodies","a":"Not preferred as a test, and it can be false positive.","d":""},{"k":"p","n":44,"g":"endo|Thyrotoxicosis","t":"Radioiodine","a":"Without moderate to severe orbitopathy or a large goitre, radioiodine is the preferred definitive therapy.","d":""},{"k":"p","n":45,"g":"endo|Thyrotoxicosis","t":"Surgery","a":"For patients with very large or obstructive goitre, surgery is preferred.","d":""},{"k":"p","n":46,"g":"endo|Hypothyroidism","t":"Cause","a":"Iodine deficiency is the most common cause.","d":""},{"k":"p","n":47,"g":"endo|Hypothyroidism","t":"Diagnosis","a":"TSH is the initial test; a high TSH is the most common finding.","d":""},{"k":"p","n":48,"g":"endo|Hypocalcemia","t":"Causes","a":"The most important causes of hypocalcaemia start with hypoparathyroidism.","d":""},{"k":"p","n":49,"g":"endo|Hypercalcemia","t":"Pseudogout","a":"Chondrocalcinosis, most commonly in the wrists and knees.","d":""},{"k":"p","n":50,"g":"endo|Adrenal Disorders","t":"Addison's disease, cause","a":"Autoimmune adrenalitis is the most common cause, 80%, isolated or part of a polyglandular syndrome.","d":""},{"k":"p","n":51,"g":"endo|Adrenal Disorders","t":"Endocrine secondary hypertension","a":"The most common endocrinal cause at all is DM.","d":""},{"k":"p","n":52,"g":"endo|Adrenal Disorders","t":"Pituitary surgery","a":"Transsphenoidal is the most common route for selective adenomectomy.","d":""},{"k":"p","n":53,"g":"endo|Acromegaly","t":"Cause","a":"A GH-secreting pituitary adenoma is the most common cause, about 95%.","d":""},{"k":"p","n":54,"g":"endo|Acromegaly","t":"OGTT","a":"OGTT is the most specific dynamic test; the GH suppression test by OGTT is the gold standard for a definitive diagnosis.","d":""},{"k":"p","n":55,"g":"endo|Acromegaly","t":"Surgery","a":"Trans-sphenoidal is the most common route, otherwise transfrontal.","d":""},{"k":"p","n":56,"g":"endo|Acromegaly","t":"GH excess pathology","a":"Pituitary GH-secreting hyperplasia is commonest, or adenoma.","d":""},{"k":"p","n":57,"g":"endo|Acromegaly","t":"Best single test","a":"The best single test for the diagnosis of acromegaly is measurement of IGF-1.","d":""},{"k":"p","n":58,"g":"endo|Polyuria & Diabetes Insipidus","t":"Central DI, cause","a":"Idiopathic is the commonest cause, 30 to 50% of cases.","d":""},{"k":"p","n":59,"g":"endo|Polyuria & Diabetes Insipidus","t":"Central DI, treatment","a":"Desmopressin (DDAVP) is the drug of choice and the mainstay of therapy.","d":""},{"k":"p","n":60,"g":"endo|Polyuria & Diabetes Insipidus","t":"SIADH, cause","a":"Ectopic ADH from small cell carcinoma of the lung is the most common.","d":""},{"k":"p","n":61,"g":"endo|Polyuria & Diabetes Insipidus","t":"Short stature","a":"Familial and constitutional short stature is the commonest.","d":""},{"k":"p","n":62,"g":"neuro|Cerebrovascular Disorders","t":"Stroke","a":"Stroke is the commonest cerebrovascular disease.","d":""},{"k":"p","n":63,"g":"neuro|Cerebrovascular Disorders","t":"Ischaemic stroke","a":"Ischaemic stroke is 80% of all strokes and the most common type.","d":""},{"k":"p","n":64,"g":"neuro|Cerebrovascular Disorders","t":"First-line investigations","a":"FBC and ESR, PT, INR and PTT, plasma glucose, urea and electrolytes, cholesterol and urine analysis.","d":""},{"k":"p","n":65,"g":"neuro|Haemorrhagic Stroke","t":"ICH, cause","a":"Hypertension-related ICH is the commonest spontaneous ICH.","d":""},{"k":"p","n":66,"g":"neuro|Haemorrhagic Stroke","t":"ICH, sites","a":"In order of frequency the most common site of primary cerebral haemorrhage is the putamen.","d":""},{"k":"p","n":67,"g":"neuro|Haemorrhagic Stroke","t":"Putaminal haemorrhage","a":"The commonest type of ICH.","d":""},{"k":"p","n":68,"g":"neuro|Haemorrhagic Stroke","t":"Thalamic haemorrhage","a":"The most common and most serious.","d":""},{"k":"p","n":69,"g":"neuro|Haemorrhagic Stroke","t":"CT","a":"Non-contrast CT is the initial gold standard for rapid detection of acute haemorrhage.","d":""},{"k":"p","n":70,"g":"neuro|Haemorrhagic Stroke","t":"General measures","a":"The most important complication is aspiration.","d":""},{"k":"p","n":71,"g":"neuro|Haemorrhagic Stroke","t":"SAH imaging","a":"Brain CT is first-line, about 95 to 98% sensitive within 24 hours for SAH.","d":""},{"k":"p","n":72,"g":"neuro|Haemorrhagic Stroke","t":"Aneurysm localisation","a":"Digital subtraction angiography is the gold standard to localise the aneurysm or malformation.","d":""},{"k":"p","n":73,"g":"neuro|Multiple Sclerosis","t":"RRMS","a":"Relapsing-remitting MS is the most common type of MS.","d":""},{"k":"p","n":74,"g":"neuro|Multiple Sclerosis","t":"Plaques","a":"Most commonly seen in the periventricular white matter.","d":""},{"k":"p","n":75,"g":"neuro|CNS Infections + Coma","t":"Temporal lobe infection","a":"Most common and leads to behavioural changes.","d":""},{"k":"p","n":76,"g":"neuro|Dementia","t":"Alzheimer disease","a":"AD is the most common cause of dementia in persons aged 65 years.","d":""},{"k":"p","n":77,"g":"neuro|Muscle & NMJ Disorders","t":"Becker dystrophy","a":"The 2nd most common form of muscular dystrophy.","d":""},{"k":"p","n":78,"g":"neuro|Muscle & NMJ Disorders","t":"Muscular dystrophy, diagnosis","a":"Genetic testing is the gold standard.","d":""},{"k":"p","n":79,"g":"neuro|Muscle & NMJ Disorders","t":"Polymyositis","a":"Most common in middle-aged women and rarely affects children.","d":""},{"k":"p","n":80,"g":"neuro|Muscle & NMJ Disorders","t":"Myasthenia gravis, treatment","a":"Anticholinesterases are the first line of treatment.","d":""},{"k":"p","n":81,"g":"neuro|Diseases of the Peripheral Nerves","t":"Cranial nerve lesions","a":"The commonest is bilateral facial paralysis; the 2nd common is bulbar and muscles of mastication.","d":""},{"k":"p","n":82,"g":"neuro|Diseases of the Peripheral Nerves","t":"Mononeuropathy","a":"Nerves vulnerable to compression are the commonest: median, ulnar, radial.","d":""},{"k":"p","n":83,"g":"neuro|Headache","t":"Headache referral","a":"The most common reason for neurologic referral.","d":""},{"k":"p","n":84,"g":"neuro|Headache","t":"Acute attack treatment","a":"Pain relievers available without prescription are usually the first line of treatment.","d":""},{"k":"p","n":85,"g":"neuro|Headache","t":"Cluster headache, timing","a":"Acute treatment is most effective when given within 15 minutes of pain onset.","d":""},{"k":"p","n":86,"g":"neuro|Headache","t":"Cluster headache","a":"Inhaling 100% oxygen at 12 to 15 litres per minute for 15 minutes is the gold standard.","d":""},{"k":"p","n":87,"g":"neuro|Headache","t":"Raised intracranial pressure","a":"The most important neurologic manifestation is papilloedema.","d":""},{"k":"p","n":88,"g":"neuro|Headache","t":"Trigeminal neuralgia","a":"Carbamazepine is the gold standard, and first-line.","d":""},{"k":"p","n":89,"g":"neuro|Spinal Cord Disorders","t":"Imaging","a":"MRI spine is the imaging modality of choice to evaluate the spinal cord.","d":""},{"k":"p","n":90,"g":"neuro|Spinal Cord Disorders","t":"Site","a":"The most common areas affected are the cervical or thoracic spinal cord.","d":""},{"k":"p","n":91,"g":"neuro|Movement Disorders","t":"Levodopa","a":"Levodopa remains the gold standard of treatment.","d":""}]}};
+
+// Live filter state for the pearls tab. Kept out of `state` on purpose: it is a
+// view filter, not saved progress, and it must survive a re-render without a write.
+const pearlUI = { mode: 'browse', q: '', subj: 'all', grp: 'all', type: 'all' };
+
+function pearlCounts(modId) {
+  const d = PEARL_DATA[modId];
+  if (!d) return { syndromes: 0, pearls: 0, total: 0 };
+  let s = 0, p = 0;
+  d.items.forEach(it => { if (it.k === 's') s++; else p++; });
+  return { syndromes: s, pearls: p, total: s + p };
+}
 
 function renderPearlsTab(modId) {
   const mod = MODULES[modId];
-  const items = EXAM_PEARLS[modId] || [];
-  return `
+  const data = PEARL_DATA[modId];
+  if (!data) return '';
+  const subjColor = {}, subjLight = {}, subjName = {};
+  data.subjects.forEach(s => { subjColor[s.id] = s.color; subjLight[s.id] = s.light || s.color; subjName[s.id] = s.name; });
+  const n = pearlCounts(modId);
+  const items = data.items;
+  const groups = data.groups;
+  const groupSubj = {};
+  groups.forEach(g => { groupSubj[g.id] = g.subj; });
+
+  const subjTotal = {};
+  items.forEach(it => { const s = groupSubj[it.g]; subjTotal[s] = (subjTotal[s] || 0) + 1; });
+
+  const cardsFor = (g) => items
+    .filter(it => it.g === g.id)
+    .sort((a, b) => (a.k === b.k ? a.n - b.n : (a.k === 's' ? -1 : 1)))
+    .map(it => {
+      const label = it.k === 's' ? `Syndrome ${it.n}` : `Pearl ${it.n}`;
+      const dept = it.d ? `<span class="pearl-dept">${escapeHtml(it.d)}</span>` : '';
+      const hay = `${it.t} ${it.a} ${g.name} ${it.d || ''}`.toLowerCase();
+      return `<article class="pearl-card${pearlUI.mode === 'self' ? ' self' : ''}" data-k="${it.k}" data-subj="${g.subj}" data-g="${escapeHtml(g.id)}" data-q="${escapeHtml(hay)}" style="--pc:${subjColor[g.subj]};--pcl:${subjLight[g.subj]};">
+        <div class="pearl-meta"><span class="pearl-kind">${label}</span>${dept}</div>
+        <div class="pearl-title">${escapeHtml(it.t)}</div>
+        <div class="pearl-answer">${escapeHtml(it.a)}</div>
+        <div class="pearl-hint pearl-hint-show">Tap to reveal</div>
+        <div class="pearl-hint pearl-hint-hide">Tap to hide</div>
+      </article>`;
+    }).join('');
+
+  const groupBlocks = groups.map(g => {
+    const cards = cardsFor(g);
+    if (!cards) return '';
+    const sc = items.filter(it => it.g === g.id && it.k === 's').length;
+    const pc = items.filter(it => it.g === g.id && it.k === 'p').length;
+    const bits = [];
+    if (sc) bits.push(`${sc} syndrome${sc === 1 ? '' : 's'}`);
+    if (pc) bits.push(`${pc} pearl${pc === 1 ? '' : 's'}`);
+    const lecTag = g.lec ? `${escapeHtml(g.lec)}${g.lecTitle ? ' · ' + escapeHtml(g.lecTitle) : ''}` : '';
+    return `<section class="pearls-group" data-g="${escapeHtml(g.id)}">
+      <div class="pearls-group-head">
+        <span class="pearls-dot" style="background:${subjColor[g.subj]};"></span>
+        <span class="pearls-group-name">${escapeHtml(g.name)}</span>
+        <span class="pearls-group-lec">${lecTag}</span>
+        <span class="pearls-group-cnt">${bits.join(' · ')}</span>
+      </div>
+      <div class="pearls-grid">${cards}</div>
+    </section>`;
+  }).join('');
+
+  const subjOpts = [`<option value="all">All subjects</option>`]
+    .concat(data.subjects.map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${subjTotal[s.id] || 0})</option>`))
+    .join('');
+
+  const grpOpts = [`<option value="all">All lectures</option>`]
+    .concat(data.subjects.map(s => {
+      const gs = groups.filter(g => g.subj === s.id);
+      if (!gs.length) return '';
+      return `<optgroup label="${escapeHtml(s.name)}">` + gs.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}${g.lec ? ' · ' + g.lec : ''}</option>`).join('') + '</optgroup>';
+    }))
+    .join('');
+
+  const pdfs = data.subjects.map(s => `<a href="${s.file}" target="_blank" rel="noopener" class="pearls-pdf" style="--pc:${s.color};--pcl:${s.light || s.color};">
+      <span class="pearls-pdf-name">${escapeHtml(s.name)}</span>
+      <span class="pearls-pdf-meta">${s.pages} pages · ${escapeHtml(s.blurb)}</span>
+      <span class="pearls-pdf-open">PDF &#8599;</span>
+    </a>`).join('');
+
+  return `<div id="pearlsRoot">
     <div class="card p-4 mb-3">
-      <h3 class="font-bold text-sm" style="color:${mod.color};">Exam Pearls</h3>
-      <p class="text-xs mt-1" style="color:var(--muted);">One booklet per subject. Each card opens the PDF in a new tab, so the tracker stays where it is.</p>
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="font-bold text-sm pearls-title">Exam Pearls</h3>
+          <p class="text-xs mt-1" style="color:var(--muted);">${n.syndromes} syndromes and ${n.pearls} pearls, every one under its lecture. Search across all of them, or switch to self-test and tap a card to show the answer.</p>
+        </div>
+        <div class="pearls-mode" id="pearlsMode">
+          <button type="button" data-mode="browse" class="${pearlUI.mode === 'browse' ? 'on' : ''}">Browse</button>
+          <button type="button" data-mode="self" class="${pearlUI.mode === 'self' ? 'on' : ''}">Self-test</button>
+        </div>
+      </div>
+      <div class="pearls-toolbar mt-3">
+        <input id="pearlSearch" class="pearls-search" type="search" autocomplete="off" placeholder="Search syndromes, pearls, lectures..." />
+        <select id="pearlSubj" class="pearls-select">${subjOpts}</select>
+        <select id="pearlGrp" class="pearls-select">${grpOpts}</select>
+        <select id="pearlType" class="pearls-select">
+          <option value="all">Syndromes &amp; pearls</option>
+          <option value="s">Syndromes only</option>
+          <option value="p">Pearls only</option>
+        </select>
+      </div>
+      <div class="text-[11px] mt-2" id="pearlCount" style="color:var(--muted);">${n.total} cards</div>
     </div>
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      ${items.map(it => `
-        <a href="${it.file}" target="_blank" rel="noopener" class="card p-4 flex flex-col" style="border-left:6px solid ${it.color}; text-decoration:none; color:inherit;">
-          <div class="flex items-start justify-between gap-2">
-            <div class="text-[11px] font-bold uppercase tracking-wide" style="color:${it.color};">${it.name}</div>
-            <span class="px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap" style="background:${it.color}1F; color:${it.color};">${it.pages} pages</span>
-          </div>
-          <div class="font-extrabold text-base mt-1">Exam Pearls</div>
-          <p class="text-xs mt-2 leading-relaxed" style="color:var(--muted);">${it.blurb}</p>
-          <div class="mt-auto pt-3">
-            <span class="inline-block px-3 py-1.5 rounded-lg text-xs font-bold text-white" style="background:${it.color};">Open PDF \u2197</span>
-          </div>
-        </a>
-      `).join('')}
+    <div id="pearlsList">${groupBlocks}</div>
+    <div class="card p-4 mt-4">
+      <h3 class="font-bold text-sm pearls-title">The PDF booklets</h3>
+      <p class="text-xs mt-1 mb-3" style="color:var(--muted);">The same content as printed booklets, one per subject.</p>
+      <div class="pearls-pdfs">${pdfs}</div>
     </div>
-  `;
+  </div>`;
+}
+
+function bindPearlsEvents(modId) {
+  const list = document.getElementById('pearlsList');
+  if (!list) return;
+  const data = PEARL_DATA[modId];
+  const search = document.getElementById('pearlSearch');
+  const subjSel = document.getElementById('pearlSubj');
+  const grpSel = document.getElementById('pearlGrp');
+  const typeSel = document.getElementById('pearlType');
+  const countEl = document.getElementById('pearlCount');
+  const modeWrap = document.getElementById('pearlsMode');
+
+  const apply = () => {
+    const q = (pearlUI.q || '').trim().toLowerCase();
+    let shown = 0, total = 0;
+    list.querySelectorAll('.pearl-card').forEach(card => {
+      total++;
+      const on = (!q || card.dataset.q.indexOf(q) !== -1)
+        && (pearlUI.subj === 'all' || card.dataset.subj === pearlUI.subj)
+        && (pearlUI.grp === 'all' || card.dataset.g === pearlUI.grp)
+        && (pearlUI.type === 'all' || card.dataset.k === pearlUI.type);
+      card.classList.toggle('pc-hide', !on);
+      if (on) shown++;
+    });
+    list.querySelectorAll('.pearls-group').forEach(sec => {
+      sec.classList.toggle('pc-hide', !sec.querySelector('.pearl-card:not(.pc-hide)'));
+    });
+    if (countEl) countEl.textContent = shown === total ? `${total} cards` : `${shown} of ${total} cards`;
+  };
+
+  const fillGroups = () => {
+    if (!grpSel || !data) return;
+    const keep = pearlUI.grp;
+    const opts = ['<option value="all">All lectures</option>'];
+    data.subjects.forEach(s => {
+      if (pearlUI.subj !== 'all' && pearlUI.subj !== s.id) return;
+      const gs = data.groups.filter(g => g.subj === s.id);
+      if (!gs.length) return;
+      opts.push(`<optgroup label="${escapeHtml(s.name)}">` + gs.map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)}${g.lec ? ' · ' + g.lec : ''}</option>`).join('') + '</optgroup>');
+    });
+    grpSel.innerHTML = opts.join('');
+    const stillThere = Array.from(grpSel.options).some(o => o.value === keep);
+    grpSel.value = stillThere ? keep : 'all';
+    pearlUI.grp = grpSel.value;
+  };
+
+  if (search) {
+    search.value = pearlUI.q;
+    search.addEventListener('input', e => { pearlUI.q = e.target.value; apply(); });
+  }
+  if (subjSel) {
+    subjSel.value = pearlUI.subj;
+    subjSel.addEventListener('change', e => { pearlUI.subj = e.target.value; fillGroups(); apply(); });
+  }
+  if (grpSel) grpSel.addEventListener('change', e => { pearlUI.grp = e.target.value; apply(); });
+  if (typeSel) {
+    typeSel.value = pearlUI.type;
+    typeSel.addEventListener('change', e => { pearlUI.type = e.target.value; apply(); });
+  }
+  if (modeWrap) {
+    modeWrap.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      pearlUI.mode = b.dataset.mode;
+      modeWrap.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      list.querySelectorAll('.pearl-card').forEach(c => c.classList.toggle('self', pearlUI.mode === 'self'));
+    }));
+  }
+  list.addEventListener('click', e => {
+    if (pearlUI.mode !== 'self') return;
+    const card = e.target.closest('.pearl-card');
+    if (card) card.classList.toggle('revealed');
+  });
+
+  fillGroups();
+  apply();
 }
 
 // ==================== 7. MODULE VIEW (LECTURES / OSCE / ERRORS / NOTES) ====================
@@ -4316,7 +4522,7 @@ function renderModuleView(modId) {
       <button class="subtab-btn ${sub==='practicals'?'active':''}" data-sub="practicals" style="${sub==='practicals'?`background:${mod.color};`:''}">Skill Labs &amp; Clinical (${mod.practicals.length})</button>
       <button class="subtab-btn ${sub==='errors'?'active':''}" data-sub="errors" style="${sub==='errors'?`background:${mod.color};`:''}">Error Log (${(state.errors[modId]||[]).length})</button>
       <button class="subtab-btn ${sub==='notes'?'active':''}" data-sub="notes" style="${sub==='notes'?`background:${mod.color};`:''}">Weak Points &amp; Notes</button>
-      ${(EXAM_PEARLS[modId]||[]).length ? `<button class="subtab-btn ${sub==='pearls'?'active':''}" data-sub="pearls" style="${sub==='pearls'?`background:${mod.color};`:''}">Exam Pearls (${EXAM_PEARLS[modId].length})</button>` : ''}
+      ${(PEARL_DATA[modId]||{items:[]}).items.length ? `<button class="subtab-btn ${sub==='pearls'?'active':''}" data-sub="pearls" style="${sub==='pearls'?`background:${mod.color};`:''}">Exam Pearls (${PEARL_DATA[modId].items.length})</button>` : ''}
     </div>
 
     ${sub === 'lectures' ? renderLecturesTab(modId) : ''}
@@ -4584,6 +4790,8 @@ function bindModuleEvents(modId) {
   document.querySelectorAll('.subtab-btn').forEach(btn => {
     btn.addEventListener('click', () => { state.modSubTab[modId] = btn.dataset.sub; saveState(); renderApp(); });
   });
+
+  if (document.getElementById('pearlsList')) bindPearlsEvents(modId);
 
   const sIn = document.getElementById('lecSearchInput');
   if (sIn) sIn.addEventListener('input', e => { state.filters[modId].q = e.target.value; renderApp(); document.getElementById('lecSearchInput').focus(); });
