@@ -602,6 +602,18 @@
     .pearl-card.self.revealed .pearl-hint-show { display: none; }
     .pearl-card.self.revealed .pearl-hint-hide { display: block; }
     .pearl-card.self.revealed { background: var(--bg); box-shadow: inset 0 0 0 1px var(--pc, var(--med2)); }
+    /* ===== Exam Pearls — lecture infographic thumbnails + full-size lightbox ===== */
+    .pearls-art { display: flex; flex-wrap: wrap; gap: 9px; margin: 2px 0 10px; }
+    .pearl-art { width: 116px; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); overflow: hidden; cursor: pointer; text-align: center; }
+    .pearl-art:active { transform: scale(0.99); }
+    .pearl-art img { display: block; width: 100%; height: auto; background: #fff; }
+    .pearl-art-cap { display: block; padding: 5px 4px 6px; font-size: 10px; font-weight: 800; letter-spacing: .02em; color: var(--pc, var(--med2)); }
+    html.dark .pearl-art-cap { color: var(--pcl, var(--pc)); }
+    .pearl-lb { position: fixed; inset: 0; z-index: 10000; background: #0A0510; overscroll-behavior: contain; display: flex; align-items: flex-start; justify-content: center; padding: 10px; overflow: auto; -webkit-overflow-scrolling: touch; }
+    .pearl-lb[hidden] { display: none; }
+    .pearl-lb img { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto; border-radius: 10px; background: #fff; }
+    .pearl-lb-close { position: fixed; top: 10px; right: 10px; z-index: 10001; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.6); color: #fff; font-size: 17px; font-weight: 800; line-height: 1; cursor: pointer; }
+    body.pearl-lb-open { overflow: hidden; }
     .pc-hide { display: none !important; }
     @media (max-width: 639px) {
       .pearls-search, .pearls-select { flex: 1 1 100%; width: 100%; }
@@ -4309,6 +4321,81 @@ function pearlCounts(modId) {
   return { syndromes: s, pearls: p, total: s + p };
 }
 
+// ==================== 7b-i. LECTURE INFOGRAPHIC ART ====================
+// The cartoon infographic pages of the Exam Pearls booklet, one file per lecture
+// page. A page that covers two lectures is listed under both lecture groups.
+const PEARL_ART = {
+  'cardio|Pericardial Diseases': [{ src: 'pearls/art/cardio-01-pericardial-and-ischemic.jpg' }],
+  'cardio|Ischemic Heart Disease': [{ src: 'pearls/art/cardio-01-pericardial-and-ischemic.jpg' }],
+  'cardio|Acute coronary syndrome': [{ src: 'pearls/art/cardio-02-acute-coronary-syndrome.jpg' }],
+  'cardio|Hypertension': [{ src: 'pearls/art/cardio-03-hypertension-and-endocarditis.jpg' }],
+  'cardio|Infective Endocarditis': [{ src: 'pearls/art/cardio-03-hypertension-and-endocarditis.jpg' }],
+  'cardio|Mitral valve diseases': [{ src: 'pearls/art/cardio-04-valvular-heart-diseases.jpg' }],
+  'cardio|Arrhythmias': [{ src: 'pearls/art/cardio-05-arrhythmias.jpg' }],
+  'endo|Diabetes mellitus': [{ src: 'pearls/art/endo-01-diabetes-mellitus.jpg' }],
+  'endo|Diabetes complications': [{ src: 'pearls/art/endo-02-diabetes-complications.jpg' }],
+  'endo|Hypoglycaemia / DM topics': [{ src: 'pearls/art/endo-03-acute-dm-and-obesity.jpg' }],
+  'endo|Obesity': [{ src: 'pearls/art/endo-03-acute-dm-and-obesity.jpg' }],
+  'endo|Thyrotoxicosis': [{ src: 'pearls/art/endo-04-thyroid-disorders.jpg' }],
+  'endo|Hypothyroidism': [{ src: 'pearls/art/endo-04-thyroid-disorders.jpg' }],
+  'endo|Hypocalcemia': [{ src: 'pearls/art/endo-05-calcium-disorders.jpg' }],
+  'endo|Hypercalcemia': [{ src: 'pearls/art/endo-05-calcium-disorders.jpg' }],
+  'endo|Adrenal Disorders': [{ src: 'pearls/art/endo-06-adrenal-disorders-part-1.jpg', tag: 'Part 1' }, { src: 'pearls/art/endo-07-adrenal-disorders-part-2.jpg', tag: 'Part 2' }],
+  'endo|Acromegaly': [{ src: 'pearls/art/endo-08-acromegaly-and-growth.jpg' }],
+  'endo|Polyuria & Diabetes Insipidus': [{ src: 'pearls/art/endo-09-pituitary-and-di-part-1.jpg', tag: 'Part 1' }, { src: 'pearls/art/endo-10-pituitary-and-di-part-2.jpg', tag: 'Part 2' }],
+  'neuro|Cerebrovascular Disorders': [{ src: 'pearls/art/neuro-01-cerebrovascular-disorders.jpg' }],
+  'neuro|Haemorrhagic Stroke': [{ src: 'pearls/art/neuro-02-haemorrhagic-stroke.jpg' }],
+  'neuro|Multiple Sclerosis': [{ src: 'pearls/art/neuro-03-multiple-sclerosis.jpg' }],
+  'neuro|CNS Infections + Coma': [{ src: 'pearls/art/neuro-04-cns-infections-coma-dementia.jpg' }],
+  'neuro|Dementia': [{ src: 'pearls/art/neuro-04-cns-infections-coma-dementia.jpg' }],
+  'neuro|Muscle & NMJ Disorders': [{ src: 'pearls/art/neuro-05-muscle-and-nmj.jpg' }],
+  'neuro|Diseases of the Peripheral Nerves': [{ src: 'pearls/art/neuro-06-peripheral-nerves-and-headache.jpg' }],
+  'neuro|Headache': [{ src: 'pearls/art/neuro-06-peripheral-nerves-and-headache.jpg' }],
+  'neuro|Epilepsy': [{ src: 'pearls/art/neuro-07-epilepsy-and-spinal-cord.jpg' }],
+  'neuro|Spinal Cord Disorders': [{ src: 'pearls/art/neuro-07-epilepsy-and-spinal-cord.jpg' }],
+  'neuro|Movement Disorders': [{ src: 'pearls/art/neuro-08-movement-disorders-and-ataxia.jpg' }],
+  'neuro|Ataxia': [{ src: 'pearls/art/neuro-08-movement-disorders-and-ataxia.jpg' }]
+};
+
+// Full-size view for a lecture infographic. One overlay on <body>, opened by any
+// thumbnail card, dismissed by a tap anywhere (picture, backdrop or the ✕) or Esc.
+function bindPearlArtLightbox() {
+  if (window.__pearlArtLbBound) return;
+  window.__pearlArtLbBound = true;
+  if (!document.getElementById('pearlArtLb')) {
+    document.body.insertAdjacentHTML('beforeend', `<div id="pearlArtLb" class="pearl-lb" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="Lecture infographic">
+      <button type="button" class="pearl-lb-close" id="pearlArtLbClose" aria-label="Close infographic">\u2715</button>
+      <img id="pearlArtLbImg" alt="" />
+    </div>`);
+  }
+  const closeLb = () => {
+    const lb = document.getElementById('pearlArtLb');
+    if (!lb || lb.hidden) return;
+    lb.hidden = true;
+    lb.setAttribute('aria-hidden', 'true');
+    const img = document.getElementById('pearlArtLbImg');
+    if (img) img.removeAttribute('src');
+    document.body.classList.remove('pearl-lb-open');
+  };
+  const openLb = (src, title) => {
+    const lb = document.getElementById('pearlArtLb');
+    const img = document.getElementById('pearlArtLbImg');
+    if (!lb || !img || !src) return;
+    img.src = src;
+    img.alt = title ? `${title} infographic` : 'Lecture infographic';
+    lb.hidden = false;
+    lb.setAttribute('aria-hidden', 'false');
+    lb.scrollTop = 0;
+    document.body.classList.add('pearl-lb-open');
+  };
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest ? e.target.closest('.pearl-art') : null;
+    if (t) { e.preventDefault(); openLb(t.dataset.art, t.dataset.artTitle); return; }
+    if (e.target.closest && e.target.closest('#pearlArtLb')) closeLb();
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
+}
+
 function renderPearlsTab(modId) {
   const mod = MODULES[modId];
   const data = PEARL_DATA[modId];
@@ -4349,6 +4436,10 @@ function renderPearlsTab(modId) {
     if (sc) bits.push(`${sc} syndrome${sc === 1 ? '' : 's'}`);
     if (pc) bits.push(`${pc} pearl${pc === 1 ? '' : 's'}`);
     const lecTag = g.lec ? `${escapeHtml(g.lec)}${g.lecTitle ? ' · ' + escapeHtml(g.lecTitle) : ''}` : '';
+    const art = (PEARL_ART[g.id] || []).map(a => `<button type="button" class="pearl-art" data-art="${escapeHtml(a.src)}" data-art-title="${escapeHtml(g.name + (a.tag ? ' · ' + a.tag : ''))}" style="--pc:${subjColor[g.subj]};--pcl:${subjLight[g.subj]};" aria-label="Open the ${escapeHtml(g.name)} infographic full size">
+          <img src="${escapeHtml(a.src)}" alt="${escapeHtml(g.name)} infographic" loading="lazy" decoding="async" />
+          <span class="pearl-art-cap">Infographic${a.tag ? ' · ' + escapeHtml(a.tag) : ''}</span>
+        </button>`).join('');
     return `<section class="pearls-group" data-g="${escapeHtml(g.id)}">
       <div class="pearls-group-head">
         <span class="pearls-dot" style="background:${subjColor[g.subj]};"></span>
@@ -4356,6 +4447,7 @@ function renderPearlsTab(modId) {
         <span class="pearls-group-lec">${lecTag}</span>
         <span class="pearls-group-cnt">${bits.join(' · ')}</span>
       </div>
+      ${art ? `<div class="pearls-art">${art}</div>` : ''}
       <div class="pearls-grid">${cards}</div>
     </section>`;
   }).join('');
@@ -4403,6 +4495,7 @@ function renderPearlsTab(modId) {
 function bindPearlsEvents(modId) {
   const list = document.getElementById('pearlsList');
   if (!list) return;
+  bindPearlArtLightbox();
   const data = PEARL_DATA[modId];
   const search = document.getElementById('pearlSearch');
   const subjSel = document.getElementById('pearlSubj');

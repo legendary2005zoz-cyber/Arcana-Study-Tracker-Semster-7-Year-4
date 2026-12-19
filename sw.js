@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arcana-y4-sem7-v22';
+const CACHE_NAME = 'arcana-y4-sem7-v23';
 // Downloaded Quran recitation lives in its own cache; it must survive SW updates.
 const QURAN_AUDIO_CACHE = 'arcana-quran-audio-v1';
 // Downloaded songs (the local mp3 the music player streams) live here.
