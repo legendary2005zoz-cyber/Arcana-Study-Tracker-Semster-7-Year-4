@@ -6342,8 +6342,14 @@ const QBANK_META = {
   neuro:  { name: 'Neurology', color: '#1E4D7B' },
   obs:    { name: 'Obstetrics I', color: '#8B5CF6' },
   peds1:  { name: 'Pediatrics Vol. 1', color: '#0D7490' },
-  peds2:  { name: 'Pediatrics Vol. 2', color: '#059669' }
+  peds2:  { name: 'Pediatrics Vol. 2', color: '#059669' },
+  mnu_neuro: { name: 'MNU · Neurology', color: '#5B21B6' },
+  mnu_endo:  { name: 'MNU · Endocrinology', color: '#9A3412' }
 };
+
+// The six Arcana banks, and the separate MNU training group shown under its own heading.
+const ARCANA_QBANK_KEYS = ['cardio', 'endo', 'neuro', 'obs', 'peds1', 'peds2'];
+const MNU_QBANK_KEYS = ['mnu_neuro', 'mnu_endo'];
 
 const qbCache = {};
 let qbState = {
@@ -6506,10 +6512,23 @@ function renderQBankView() {
 
     <!-- Subject Switcher -->
     <div class="flex flex-wrap items-center gap-2 mb-3">
-      ${Object.entries(QBANK_META).map(([k, m]) => `
-        <button class="qb-subj-btn px-3.5 py-2 rounded-xl text-xs font-bold border ${qbState.subject===k?'text-white':''}" data-subj="${k}" style="${qbState.subject===k?`background:${m.color};border-color:${m.color};`:'border-color:var(--border);'}">${m.icon} ${m.name}</button>
-      `).join('')}
+      ${ARCANA_QBANK_KEYS.map(k => { const m = QBANK_META[k]; return `
+        <button class="qb-subj-btn px-3.5 py-2 rounded-xl text-xs font-bold border ${qbState.subject===k?'text-white':''}" data-subj="${k}" style="${qbState.subject===k?`background:${m.color};border-color:${m.color};`:'border-color:var(--border);'}">${m.icon || ''} ${m.name}</button>
+      `; }).join('')}
+    </div>
 
+    <!-- MNU training group -->
+    <div class="card p-3 mb-4">
+      <div class="flex flex-wrap items-center gap-2 mb-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider">MNU training</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded-full font-extrabold" style="background:var(--gold);color:#3b2a00;">Interactive</span>
+        <span class="text-[11px]" style="color:var(--muted);">Tap an option to check it · SAQs reveal the model answer</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        ${MNU_QBANK_KEYS.map(k => { const m = QBANK_META[k]; return `
+          <button class="qb-subj-btn px-3.5 py-2 rounded-xl text-xs font-bold border ${qbState.subject===k?'text-white':''}" data-subj="${k}" style="${qbState.subject===k?`background:${m.color};border-color:${m.color};`:'border-color:var(--border);'}">${m.icon || ''} ${m.name}</button>
+        `; }).join('')}
+      </div>
     </div>
 
     <!-- Filters -->
@@ -6634,6 +6653,7 @@ function renderQBankView() {
               <strong style="color:var(--arcana);">Explanation:</strong> ${escapeHtml(q.explanation)}
             </div>
           ` : ''}
+          ${q.ref ? `<div class="mt-2 text-[11px]" style="color:var(--muted);">📄 Source: ${escapeHtml(q.ref)}</div>` : ''}
         </div>`;
       }).join('') : `<div class="card p-8 text-center text-sm" style="color:var(--muted);">No questions match this filter.</div>`}
     </div>
