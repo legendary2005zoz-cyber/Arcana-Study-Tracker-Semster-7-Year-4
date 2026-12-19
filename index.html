@@ -6785,15 +6785,17 @@ function toggleGlobalQuranSurah(surahNum) {
   const sameTrack = _globalQuranSurah === surahNum && !wasAyah
     && String(globalAudioEl.currentSrc || globalAudioEl.src || '').indexOf('/audio-surah/') !== -1;
   if (sameTrack) {
-    if (globalAudioEl.paused) globalAudioEl.play().catch(() => {});
-    else globalAudioEl.pause();
+    if (globalAudioEl.paused) { _quranUserPaused = false; globalAudioEl.play().catch(() => {}); }
+    else { _quranUserPaused = true; globalAudioEl.pause(); }
   } else {
     _globalQuranSurah = surahNum;
+    _quranUserPaused = false;
     globalAudioEl.src = `https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${surahNum}.mp3`;
     const idle = _qIdle();
     if (idle) { idle.removeAttribute('src'); idle.dataset.preloadFor = ''; }
     globalAudioEl.play().catch(() => {});
   }
+  quranMediaSessionState();
   saveQuranResume();
   updateMiniQuranUI();
   updateAyahBarUI();
@@ -6803,6 +6805,125 @@ function toggleGlobalQuranSurah(surahNum) {
 let _ayahRetry = { key: '', count: 0, timer: null };
 let _quranUserPaused = false;      // true only when HE pressed pause
 let _ayahStallTimer = null;
+let _surahStallTimer = null;
+let _surahRecoverAt = 0;           // last whole-surah stream recovery, used as a backoff
+
+// ---- whole-surah stream recovery ----
+// The whole-surah player is ONE long file (up to ~120 MB) with no ayah hand-off, so
+// nothing in the player ever notices that it died: if the stream drops, or the phone
+// pauses it, the element just sits there paused or frozen and stays silent. Put it
+// back where it was instead.
+function resumeSurahFile(reload) {
+  const el = globalAudioEl;
+  if (!el || _ayahMode || !_globalQuranSurah) return;
+  const now = Date.now();
+  if (reload && now - _surahRecoverAt < 12000) return;   // never hammer the CDN
+  if (reload) _surahRecoverAt = now;
+  const at = Math.max(0, Number(el.currentTime) || 0);
+  const startAt = Math.max(0, at - 1.5);                 // rewind a beat so no words are lost
+  if (!reload) {
+    el.play().catch(() => { resumeSurahFile(true); });
+    return;
+  }
+  try { el.load(); } catch (e) { }
+  const go = () => {
+    try { if (startAt > 0.2) el.currentTime = startAt; } catch (e) { }
+    el.play().catch(() => { });
+  };
+  el.addEventListener('canplay', go, { once: true });
+  el.addEventListener('loadedmetadata', go, { once: true });
+}
+
+// ---- OS media session ----
+// Without this the phone treats the page as a silent web page: the media notification
+// never appears, the screen lock can take the audio session away, and there are no
+// lock-screen controls. Registering it keeps the session alive and gives him the
+// play/pause/next controls on the lock screen.
+let _msKey = '', _msPosAt = 0;
+function quranMediaSessionUpdate() {
+  if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+  try {
+    const meta = SURAHS.find(s => s[0] === _globalQuranSurah);
+    if (!meta) { navigator.mediaSession.metadata = null; _msKey = ''; return; }
+    const key = _globalQuranSurah + ':' + (_ayahMode ? _ayahIdx : 's');
+    if (key !== _msKey) {
+      _msKey = key;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: (_ayahMode ? 'آية ' + (_ayahIdx + 1) + ' · ' : '') + 'سورة ' + meta[1],
+        artist: 'الشيخ مشاري راشد العفاسي',
+        album: 'القرآن الكريم',
+        artwork: [{ src: './icon-512.png', sizes: '512x512', type: 'image/png' }]
+      });
+    }
+  } catch (e) { }
+  const el = globalAudioEl;
+  if (el && !_ayahMode && isFinite(el.duration) && el.duration > 0) {
+    const now = Date.now();
+    if (now - _msPosAt > 1000) {
+      _msPosAt = now;
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: el.duration,
+          position: Math.min(Math.max(0, el.currentTime), el.duration),
+          playbackRate: el.playbackRate || 1
+        });
+      } catch (e) { }
+    }
+  }
+}
+function quranMediaSessionState() {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    navigator.mediaSession.playbackState = (globalAudioEl && !globalAudioEl.paused) ? 'playing' : 'paused';
+  } catch (e) { }
+  quranMediaSessionUpdate();
+}
+function quranMediaSessionBind() {
+  if (!('mediaSession' in navigator)) return;
+  const set = (a, h) => { try { navigator.mediaSession.setActionHandler(a, h); } catch (e) { } };
+  set('play', () => {
+    if (!_globalQuranSurah || !globalAudioEl) return;
+    _quranUserPaused = false;
+    if (_ayahMode) globalAudioEl.play().catch(() => retryAyahNow(true));
+    else globalAudioEl.play().catch(() => resumeSurahFile(true));
+    quranMediaSessionState();
+  });
+  set('pause', () => {
+    _quranUserPaused = true;
+    if (globalAudioEl) { try { globalAudioEl.pause(); } catch (e) { } }
+    saveQuranResume();
+    quranMediaSessionState();
+  });
+  set('stop', () => {
+    _quranUserPaused = true;
+    if (globalAudioEl) { try { globalAudioEl.pause(); } catch (e) { } }
+    saveQuranResume();
+    quranMediaSessionState();
+  });
+  set('nexttrack', () => {
+    if (!_globalQuranSurah) return;
+    if (_ayahMode) { if (_ayahIdx + 1 < surahAyahCount(_globalQuranSurah)) playAyahAt(_globalQuranSurah, _ayahIdx + 1); }
+    else if (_globalQuranSurah < 114) toggleGlobalQuranSurah(_globalQuranSurah + 1);
+  });
+  set('previoustrack', () => {
+    if (!_globalQuranSurah) return;
+    if (_ayahMode) { if (_ayahIdx > 0) playAyahAt(_globalQuranSurah, _ayahIdx - 1); }
+    else if (_globalQuranSurah > 1) toggleGlobalQuranSurah(_globalQuranSurah - 1);
+  });
+  set('seekbackward', () => {
+    if (!_globalQuranSurah || !globalAudioEl) return;
+    if (_ayahMode) { if (_ayahIdx > 0) playAyahAt(_globalQuranSurah, _ayahIdx - 1); }
+    else { try { globalAudioEl.currentTime = Math.max(0, globalAudioEl.currentTime - 10); } catch (e) { } }
+  });
+  set('seekforward', () => {
+    if (!_globalQuranSurah || !globalAudioEl) return;
+    if (_ayahMode) { if (_ayahIdx + 1 < surahAyahCount(_globalQuranSurah)) playAyahAt(_globalQuranSurah, _ayahIdx + 1); }
+    else { try { globalAudioEl.currentTime = globalAudioEl.currentTime + 10; } catch (e) { } }
+  });
+  set('seekto', (d) => {
+    if (globalAudioEl && !_ayahMode && d && isFinite(d.seekTime)) { try { globalAudioEl.currentTime = d.seekTime; } catch (e) { } }
+  });
+}
 
 function ayahKey() { return _globalQuranSurah + ':' + _ayahIdx; }
 
@@ -6836,8 +6957,8 @@ async function ayahHardReload(url) {
         try { const c = await caches.open(n); await c.delete(url); } catch (e) { }
       }
     }
-    const res = await fetch(url, { cache: 'no-store' });
-    if (res && res.ok && 'caches' in window) {
+    const res = await fetch(url, { cache: 'no-store', mode: 'no-cors' });
+    if (res && 'caches' in window) {
       const c = await caches.open(QURAN_AUDIO_CACHE);
       await c.put(url, res.clone());
     }
@@ -6845,15 +6966,27 @@ async function ayahHardReload(url) {
   } catch (e) { return false; }
 }
 
-function retryAyahNow() {
+// force: the element itself is broken (mid-ayah stall, dead network handle, a src that
+// will never load). play() on such an element does nothing at all, so reload the same
+// URL and put the position back instead of calling play() again into the void.
+function retryAyahNow(force) {
   if (!_ayahMode || !_globalQuranSurah || !globalAudioEl) return;
   const surah = _globalQuranSurah, idx = _ayahIdx;
   const url = ayahAudioUrl(surah, idx);
   const el = globalAudioEl;
   _qApplyVol(el);
-  if (String(el.src || '') !== url) { el.src = url; try { el.load(); } catch (e) { } }
+  const at = Number(el.currentTime) || 0;
+  if (force || String(el.src || '') !== url) {
+    el.src = url;
+    try { el.load(); } catch (e) { }
+    if (at > 0.2) {
+      const seek = () => { try { el.currentTime = at; } catch (e) { } };
+      el.addEventListener('loadedmetadata', seek, { once: true });
+    }
+  }
   el.play().then(() => { hideAyahError(); }).catch(() => { scheduleAyahRetry('play-failed'); });
   preloadAyah(surah, idx + 1);
+  quranMediaSessionState();
 }
 
 function scheduleAyahRetry(reason) {
@@ -6865,13 +6998,13 @@ function scheduleAyahRetry(reason) {
   const n = _ayahRetry.count;
   if (n <= 3) {
     const delay = n === 1 ? 500 : (n === 2 ? 1000 : 2000);
-    _ayahRetry.timer = setTimeout(() => { _ayahRetry.timer = null; retryAyahNow(); }, delay);
+    _ayahRetry.timer = setTimeout(() => { _ayahRetry.timer = null; retryAyahNow(true); }, delay);
   } else if (n === 4) {
     // last resort: throw away the cached copy and fetch it fresh once
     _ayahRetry.timer = setTimeout(async () => {
       _ayahRetry.timer = null;
       await ayahHardReload(ayahAudioUrl(_globalQuranSurah, _ayahIdx));
-      retryAyahNow();
+      retryAyahNow(true);
     }, 500);
   } else {
     showAyahError();
@@ -6881,12 +7014,31 @@ function scheduleAyahRetry(reason) {
 let _wdLastTime = -1, _wdStuckSince = 0;
 
 function quranWatchdogTick() {
-  if (!_ayahMode || !_globalQuranSurah || _quranUserPaused || !globalAudioEl) return;
+  if (!_globalQuranSurah || _quranUserPaused || !globalAudioEl) return;
   const el = globalAudioEl;
+  const now = Date.now();
+
+  // ---- whole-surah stream: nothing else in the player notices when it dies ----
+  if (!_ayahMode) {
+    if (el.paused) {
+      _wdStuckSince = 0;
+      resumeSurahFile(false);
+      return;
+    }
+    // playing but frozen (stuck buffering): put it back on its feet after 8 quiet seconds
+    if (el.readyState < 3 && Math.abs(el.currentTime - _wdLastTime) < 0.05) {
+      if (!_wdStuckSince) _wdStuckSince = now;
+      else if (now - _wdStuckSince > 8000) { _wdStuckSince = 0; resumeSurahFile(true); }
+    } else {
+      _wdStuckSince = 0;
+    }
+    _wdLastTime = el.currentTime;
+    return;
+  }
+
   const total = surahAyahCount(_globalQuranSurah);
   const dur = isFinite(el.duration) ? el.duration : 0;
   const atEnd = dur > 0 && el.currentTime >= dur - 0.35;
-  const now = Date.now();
 
   if (el.paused) {
     _wdStuckSince = 0;
@@ -6981,7 +7133,18 @@ function markSurahFinished(surah) {
 function _quranAudioEvent(el, ev) {
   if (ev === 'error' || ev === 'stalled' || ev === 'waiting') {
     if (el !== globalAudioEl) return;
-    if (!_ayahMode || _quranUserPaused) return;
+    if (_quranUserPaused) return;
+    if (!_ayahMode) {
+      // whole-surah stream: give it a moment, then reload it where it stopped
+      if (_surahStallTimer) clearTimeout(_surahStallTimer);
+      _surahStallTimer = setTimeout(() => {
+        _surahStallTimer = null;
+        const a = globalAudioEl;
+        if (!a || _ayahMode || _quranUserPaused) return;
+        if (a.paused || a.readyState < 3) resumeSurahFile(true);
+      }, 6000);
+      return;
+    }
     if (ev === 'error') { scheduleAyahRetry('error'); return; }
     if (_ayahStallTimer) clearTimeout(_ayahStallTimer);
     _ayahStallTimer = setTimeout(() => {
@@ -7013,6 +7176,7 @@ function _quranAudioEvent(el, ev) {
   if (ev === 'timeupdate' && Date.now() - _lastQuranSave > 4000) saveQuranResume();
   updateMiniQuranUI();
   updateAyahBarUI();
+  quranMediaSessionState();
 }
 [globalAudioEl0, globalAudioEl1].forEach(el => {
   if (!el) return;
@@ -7712,8 +7876,10 @@ function bindAyahPlayer() {
       if (!el) return;
       const idx = Number(el.dataset.ayah);
       if (globalAudioEl && _ayahMode && !globalAudioEl.paused && _ayahIdx === idx) {
+        _quranUserPaused = true;          // he stopped it himself: the watchdog must not restart it
         globalAudioEl.pause();
         updateAyahBarUI();
+        quranMediaSessionState();
         return;
       }
       playAyahAt(state.quran.surah, idx);
@@ -8905,6 +9071,16 @@ function bindArcMusicPlayer() {
     resetAyahRetry();
     _quranUserPaused = false;
     retryAyahNow();
+  });
+  try { quranMediaSessionBind(); } catch (e) { }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (!_globalQuranSurah || _quranUserPaused || !globalAudioEl) return;
+    if (globalAudioEl.paused) {
+      if (_ayahMode) globalAudioEl.play().catch(() => { });
+      else resumeSurahFile(false);
+    }
+    quranMediaSessionState();
   });
   if (!window.__quranWatchdog) window.__quranWatchdog = setInterval(quranWatchdogTick, 3000);
   if (!window.__quranXpTick) window.__quranXpTick = setInterval(quranListenTick, 1000);
