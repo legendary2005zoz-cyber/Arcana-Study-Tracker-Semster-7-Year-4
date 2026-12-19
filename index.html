@@ -333,6 +333,59 @@
       body.has-quran-bar #persistentMusicDock { bottom: 82px; }
     }
     body.has-quran-bar { padding-bottom: 76px; }
+    /* ================= INSTINCT RECORDS (lecture audio) ================= */
+    body.has-records-bar { padding-bottom: 112px; }
+    body.has-records-bar.has-quran-bar { padding-bottom: 192px; }
+    #persistentRecordsBar { left: 0; right: 0; bottom: 0; }
+    body.has-quran-bar #persistentRecordsBar { bottom: 76px; }
+    .inst-bar-inner { max-width: 80rem; margin: 0 auto; padding: 6px 10px; }
+    .inst-player { display: flex; flex-direction: column; gap: 5px; width: 100%; }
+    .inst-player-head { display: flex; align-items: center; gap: 8px; }
+    .inst-player-meta { min-width: 0; flex: 1 1 auto; }
+    .inst-title { font-size: 12.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .inst-sub { font-size: 10.5px; color: var(--muted); }
+    .inst-time { font-variant-numeric: tabular-nums; }
+    .inst-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 28px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 11.5px; font-weight: 700; cursor: pointer; line-height: 1; }
+    .inst-btn:hover { background: rgba(125,35,55,0.08); }
+    .inst-btn.primary { background: var(--med2); border-color: var(--med2); color: #fff; width: 34px; height: 34px; border-radius: 50%; font-size: 13px; }
+    .inst-player-nav { display: flex; align-items: center; gap: 4px; }
+    .inst-close { color: var(--muted); }
+    .inst-player-seek { display: block; }
+    .inst-range { accent-color: var(--med2); cursor: pointer; }
+    .inst-seek { width: 100%; height: 14px; }
+    .inst-player-ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .inst-skip { display: inline-flex; gap: 3px; }
+    .inst-skip .inst-btn { min-width: 32px; font-size: 10.5px; padding: 0 5px; }
+    .inst-speeds { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+    .inst-speed { padding: 2px 5px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 10px; font-weight: 700; cursor: pointer; }
+    .inst-speed.active { background: var(--med2); border-color: var(--med2); color: #fff; }
+    .inst-vol { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+    .inst-vol-icon { font-size: 11px; opacity: 0.8; }
+    .inst-vol-range { width: 74px; }
+    .inst-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .inst-chip:hover { border-color: var(--med2); }
+    .inst-chip.active { background: var(--med2); border-color: var(--med2); color: #fff; }
+    .inst-chip-dur { font-size: 9.5px; opacity: 0.75; font-weight: 600; }
+    .inst-none { font-size: 10.5px; color: var(--muted); }
+    .inst-open { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 28px; height: 26px; padding: 0 6px; border-radius: 8px; border: 1px dashed var(--border); background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .inst-open.active { border-style: solid; border-color: var(--med2); background: var(--med2); color: #fff; }
+    .inst-inline { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .inst-inline-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .inst-inline-player { padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border); background: rgba(125,35,55,0.04); }
+    html.dark .inst-inline-player { background: rgba(255,255,255,0.04); }
+    .inst-exp-row td { background: rgba(125,35,55,0.05); padding: 8px 10px; }
+    .inst-exp-inner { display: flex; flex-direction: column; gap: 8px; max-width: 660px; }
+    html.dark .inst-exp-row td { background: rgba(255,255,255,0.045); }
+    .inst-tab-player { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .inst-branch-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; color: #fff; font-size: 12.5px; }
+    .inst-lec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--border); }
+    .inst-lec-name { font-size: 12.5px; font-weight: 600; color: var(--text); min-width: 170px; flex: 1 1 auto; }
+    .inst-lec-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    @media (max-width: 640px) {
+      .inst-vol { margin-left: 0; }
+      .inst-title { font-size: 12px; }
+      .inst-bar-inner { padding: 5px 8px; }
+    }
     /* ================= 100-LEVELS SHEET ================= */
     .lvb-sheet {
       position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center;
@@ -606,6 +659,7 @@
         <button class="nav-btn" data-nav="flashcards"><i data-lucide="layers" class="w-4 h-4"></i> Flashcards <span id="navFcBadge" class="hidden text-[10px] px-1.5 py-0.5 rounded-full bg-purple-500/20 font-extrabold">0</span></button>
         <button class="nav-btn" data-nav="osce"><i data-lucide="stethoscope" class="w-4 h-4"></i> OSCE</button>
         <button class="nav-btn font-arabic" data-nav="islamic"><i data-lucide="book-open" class="w-4 h-4"></i> الورد والصلوات</button>
+        <button class="nav-btn" data-nav="records"><span aria-hidden="true">🎧</span> Instinct records</button>
       </nav>
     </div>
   </header>
@@ -637,6 +691,7 @@
     <section id="pane-osce" class="app-pane hidden"></section>
     <section id="pane-games" class="app-pane hidden"></section>
     <section id="pane-islamic" class="app-pane hidden"></section>
+    <section id="pane-records" class="app-pane hidden"></section>
   </main>
 
   <!-- PERSISTENT GLOBAL QURAN AUDIO ENGINE + FLOATING MINI-PLAYER (NEVER STOPS ON TAB SWITCH) -->
@@ -666,6 +721,9 @@
       </div>
     </div>
   </div>
+
+  <!-- INSTINCT RECORDS BAR (its own audio element, independent of the Quran player) -->
+  <div id="instRecordsBarHost"></div>
 
   <!-- PERSISTENT YOUTUBE QURAN DOCK (NEVER RELOADS ON TAB SWITCH) -->
   <div id="persistentYtDock" class="hidden card border" style="border-color: var(--border);">
@@ -2867,6 +2925,539 @@ function getAdhkarDoneCount(mode) {
 
 // ==================== 6. RENDERERS ====================
 const _renderedPanes = {};
+// ==================== INSTINCT RECORDS (lecture audio) ====================
+// Independent of the Quran engine on purpose: its own <audio> element, its own
+// volume, and nothing here ever pauses the Quran (or anything else), and the
+// Quran never pauses these.
+//
+// INST_RECORDS is generated from the delivered files; flat array order is the
+// play order used by next/previous.
+const INST_RECORDS = [
+/* INST_RECORDS_DATA */
+  {"id": "cardio01e", "branch": "Cardio", "lec": "Pericardial Diseases", "lecIds": ["C-L1"], "kind": "explanation", "kindLabel": "شرح", "title": "Pericardial Diseases — شرح", "file": "records/cardio/cardio-01-pericardial-diseases-explanation.m4a", "dur": 517, "bytes": 2159511},
+  {"id": "cardio01f", "branch": "Cardio", "lec": "Pericardial Diseases", "lecIds": ["C-L1"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Pericardial Diseases — تركيز الامتحان", "file": "records/cardio/cardio-01-pericardial-diseases-exam-focus.m4a", "dur": 118, "bytes": 492488},
+  {"id": "cardio02e", "branch": "Cardio", "lec": "Ischemic Heart Disease", "lecIds": ["C-L2", "C-L3"], "kind": "explanation", "kindLabel": "شرح", "title": "Ischemic Heart Disease — شرح", "file": "records/cardio/cardio-02-ischemic-heart-disease-explanation.m4a", "dur": 1355, "bytes": 5651826},
+  {"id": "cardio02f", "branch": "Cardio", "lec": "Ischemic Heart Disease", "lecIds": ["C-L2", "C-L3"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Ischemic Heart Disease — تركيز الامتحان", "file": "records/cardio/cardio-02-ischemic-heart-disease-exam-focus.m4a", "dur": 363, "bytes": 1518408},
+  {"id": "cardio03e", "branch": "Cardio", "lec": "Systemic Hypertension", "lecIds": ["C-L4"], "kind": "explanation", "kindLabel": "شرح", "title": "Systemic Hypertension — شرح", "file": "records/cardio/cardio-03-systemic-hypertension-explanation.m4a", "dur": 1686, "bytes": 7030284},
+  {"id": "cardio03f", "branch": "Cardio", "lec": "Systemic Hypertension", "lecIds": ["C-L4"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Systemic Hypertension — تركيز الامتحان", "file": "records/cardio/cardio-03-systemic-hypertension-exam-focus.m4a", "dur": 540, "bytes": 2253199},
+  {"id": "cardio04e", "branch": "Cardio", "lec": "Heart Failure", "lecIds": ["C-L5"], "kind": "explanation", "kindLabel": "شرح", "title": "Heart Failure — شرح", "file": "records/cardio/cardio-04-heart-failure-explanation.m4a", "dur": 289, "bytes": 1205664},
+  {"id": "cardio04f", "branch": "Cardio", "lec": "Heart Failure", "lecIds": ["C-L5"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Heart Failure — تركيز الامتحان", "file": "records/cardio/cardio-04-heart-failure-exam-focus.m4a", "dur": 350, "bytes": 1457872},
+  {"id": "cardio05e", "branch": "Cardio", "lec": "Infective Endocarditis", "lecIds": ["C-L7"], "kind": "explanation", "kindLabel": "شرح", "title": "Infective Endocarditis — شرح", "file": "records/cardio/cardio-05-infective-endocarditis-explanation.m4a", "dur": 1431, "bytes": 5964172},
+  {"id": "cardio05f", "branch": "Cardio", "lec": "Infective Endocarditis", "lecIds": ["C-L7"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Infective Endocarditis — تركيز الامتحان", "file": "records/cardio/cardio-05-infective-endocarditis-exam-focus.m4a", "dur": 341, "bytes": 1420920},
+  {"id": "cardio06e", "branch": "Cardio", "lec": "ECG I", "lecIds": ["C-L8"], "kind": "explanation", "kindLabel": "شرح", "title": "ECG I — شرح", "file": "records/cardio/cardio-06-ecg-basics-explanation.m4a", "dur": 1316, "bytes": 5489091},
+  {"id": "cardio06f", "branch": "Cardio", "lec": "ECG I", "lecIds": ["C-L8"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "ECG I — تركيز الامتحان", "file": "records/cardio/cardio-06-ecg-basics-exam-focus.m4a", "dur": 305, "bytes": 1275085},
+  {"id": "cardio07e", "branch": "Cardio", "lec": "ECG II", "lecIds": ["C-L9"], "kind": "explanation", "kindLabel": "شرح", "title": "ECG II — شرح", "file": "records/cardio/cardio-07-arrhythmias-explanation.m4a", "dur": 1902, "bytes": 7930125},
+  {"id": "cardio07f", "branch": "Cardio", "lec": "ECG II", "lecIds": ["C-L9"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "ECG II — تركيز الامتحان", "file": "records/cardio/cardio-07-arrhythmias-exam-focus.m4a", "dur": 362, "bytes": 1513218},
+  {"id": "cardio08e", "branch": "Cardio", "lec": "Mitral Valve Diseases", "lecIds": ["C-L10"], "kind": "explanation", "kindLabel": "شرح", "title": "Mitral Valve Diseases — شرح", "file": "records/cardio/cardio-08-mitral-valve-diseases-explanation.m4a", "dur": 1999, "bytes": 8339720},
+  {"id": "cardio08f", "branch": "Cardio", "lec": "Mitral Valve Diseases", "lecIds": ["C-L10"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Mitral Valve Diseases — تركيز الامتحان", "file": "records/cardio/cardio-08-mitral-valve-diseases-exam-focus.m4a", "dur": 598, "bytes": 2494621},
+  {"id": "cardio09e", "branch": "Cardio", "lec": "Aortic & Pulmonary Valves", "lecIds": ["C-L11"], "kind": "explanation", "kindLabel": "شرح", "title": "Aortic & Pulmonary Valves — شرح", "file": "records/cardio/cardio-09-aortic-and-pulmonary-valves-explanation.m4a", "dur": 2503, "bytes": 10444248},
+  {"id": "cardio09f", "branch": "Cardio", "lec": "Aortic & Pulmonary Valves", "lecIds": ["C-L11"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Aortic & Pulmonary Valves — تركيز الامتحان", "file": "records/cardio/cardio-09-aortic-and-pulmonary-valves-exam-focus.m4a", "dur": 510, "bytes": 2126867},
+  {"id": "cardio10e", "branch": "Cardio", "lec": "Arrhythmias", "lecIds": ["C-L12"], "kind": "explanation", "kindLabel": "شرح", "title": "Arrhythmias — شرح", "file": "records/cardio/cardio-10-arrhythmias-explanation.m4a", "dur": 3337, "bytes": 13908456},
+  {"id": "cardio10f", "branch": "Cardio", "lec": "Arrhythmias", "lecIds": ["C-L12"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Arrhythmias — تركيز الامتحان", "file": "records/cardio/cardio-10-arrhythmias-exam-focus.m4a", "dur": 803, "bytes": 3352675},
+  {"id": "cardio11e", "branch": "Cardio", "lec": "Cardiac Investigations", "lecIds": ["C-L13"], "kind": "explanation", "kindLabel": "شرح", "title": "Cardiac Investigations — شرح", "file": "records/cardio/cardio-11-cardiac-investigations-explanation.m4a", "dur": 1398, "bytes": 5826266},
+  {"id": "cardio11f", "branch": "Cardio", "lec": "Cardiac Investigations", "lecIds": ["C-L13"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Cardiac Investigations — تركيز الامتحان", "file": "records/cardio/cardio-11-cardiac-investigations-exam-focus.m4a", "dur": 544, "bytes": 2266767},
+  {"id": "endo01e", "branch": "Endo", "lec": "Diabetes Mellitus", "lecIds": ["E-L1"], "kind": "explanation", "kindLabel": "شرح", "title": "Diabetes Mellitus — شرح", "file": "records/endo/endo-01-diabetes-mellitus-explanation.m4a", "dur": 2925, "bytes": 12330831},
+  {"id": "endo01f", "branch": "Endo", "lec": "Diabetes Mellitus", "lecIds": ["E-L1"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Diabetes Mellitus — تركيز الامتحان", "file": "records/endo/endo-01-diabetes-mellitus-exam-focus.m4a", "dur": 436, "bytes": 1840304},
+  {"id": "endo02e", "branch": "Endo", "lec": "Chronic Complications Of DM", "lecIds": ["E-L2"], "kind": "explanation", "kindLabel": "شرح", "title": "Chronic Complications Of DM — شرح", "file": "records/endo/endo-02-chronic-complications-of-dm-explanation.m4a", "dur": 2496, "bytes": 10523621},
+  {"id": "endo02f", "branch": "Endo", "lec": "Chronic Complications Of DM", "lecIds": ["E-L2"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Chronic Complications Of DM — تركيز الامتحان", "file": "records/endo/endo-02-chronic-complications-of-dm-exam-focus.m4a", "dur": 651, "bytes": 2750908},
+  {"id": "endo03e", "branch": "Endo", "lec": "Acute Complications Of DM", "lecIds": ["E-L3"], "kind": "explanation", "kindLabel": "شرح", "title": "Acute Complications Of DM — شرح", "file": "records/endo/endo-03-acute-complications-of-dm-explanation.m4a", "dur": 3178, "bytes": 13405716},
+  {"id": "endo03f", "branch": "Endo", "lec": "Acute Complications Of DM", "lecIds": ["E-L3"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Acute Complications Of DM — تركيز الامتحان", "file": "records/endo/endo-03-acute-complications-of-dm-exam-focus.m4a", "dur": 632, "bytes": 2666157},
+  {"id": "endo04e", "branch": "Endo", "lec": "Obesity & Dyslipidemia", "lecIds": ["E-L4"], "kind": "explanation", "kindLabel": "شرح", "title": "Obesity & Dyslipidemia — شرح", "file": "records/endo/endo-04-obesity-and-dyslipidemia-explanation.m4a", "dur": 1402, "bytes": 5921143},
+  {"id": "endo04f", "branch": "Endo", "lec": "Obesity & Dyslipidemia", "lecIds": ["E-L4"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Obesity & Dyslipidemia — تركيز الامتحان", "file": "records/endo/endo-04-obesity-and-dyslipidemia-exam-focus.m4a", "dur": 465, "bytes": 1961579},
+  {"id": "endo05e", "branch": "Endo", "lec": "Thyrotoxicosis", "lecIds": ["E-L5"], "kind": "explanation", "kindLabel": "شرح", "title": "Thyrotoxicosis — شرح", "file": "records/endo/endo-05-thyrotoxicosis-explanation.m4a", "dur": 1867, "bytes": 7885098},
+  {"id": "endo05f", "branch": "Endo", "lec": "Thyrotoxicosis", "lecIds": ["E-L5"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Thyrotoxicosis — تركيز الامتحان", "file": "records/endo/endo-05-thyrotoxicosis-exam-focus.m4a", "dur": 501, "bytes": 2115706},
+  {"id": "endo06e", "branch": "Endo", "lec": "Hypothyroidism", "lecIds": ["E-L6"], "kind": "explanation", "kindLabel": "شرح", "title": "Hypothyroidism — شرح", "file": "records/endo/endo-06-hypothyroidism-explanation.m4a", "dur": 933, "bytes": 3941825},
+  {"id": "endo06f", "branch": "Endo", "lec": "Hypothyroidism", "lecIds": ["E-L6"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Hypothyroidism — تركيز الامتحان", "file": "records/endo/endo-06-hypothyroidism-exam-focus.m4a", "dur": 400, "bytes": 1685452},
+  {"id": "endo07e", "branch": "Endo", "lec": "Hypocalcemia", "lecIds": ["E-L7"], "kind": "explanation", "kindLabel": "شرح", "title": "Hypocalcemia — شرح", "file": "records/endo/endo-07-hypocalcemia-explanation.m4a", "dur": 762, "bytes": 3224683},
+  {"id": "endo07f", "branch": "Endo", "lec": "Hypocalcemia", "lecIds": ["E-L7"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Hypocalcemia — تركيز الامتحان", "file": "records/endo/endo-07-hypocalcemia-exam-focus.m4a", "dur": 373, "bytes": 1581845},
+  {"id": "endo08e", "branch": "Endo", "lec": "Hypercalcemia", "lecIds": ["E-L8"], "kind": "explanation", "kindLabel": "شرح", "title": "Hypercalcemia — شرح", "file": "records/endo/endo-08-hypercalcemia-explanation.m4a", "dur": 556, "bytes": 2341626},
+  {"id": "endo08f", "branch": "Endo", "lec": "Hypercalcemia", "lecIds": ["E-L8"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Hypercalcemia — تركيز الامتحان", "file": "records/endo/endo-08-hypercalcemia-exam-focus.m4a", "dur": 418, "bytes": 1767000},
+  {"id": "endo09e", "branch": "Endo", "lec": "Cushing & Addison", "lecIds": ["E-L9"], "kind": "explanation", "kindLabel": "شرح", "title": "Cushing & Addison — شرح", "file": "records/endo/endo-09-cushing-and-addison-explanation.m4a", "dur": 3935, "bytes": 16402980},
+  {"id": "endo09f", "branch": "Endo", "lec": "Cushing & Addison", "lecIds": ["E-L9"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Cushing & Addison — تركيز الامتحان", "file": "records/endo/endo-09-cushing-and-addison-exam-focus.m4a", "dur": 636, "bytes": 2653752},
+  {"id": "endo10e", "branch": "Endo", "lec": "Acromegaly & Pituitary", "lecIds": ["E-L11", "E-L12"], "kind": "explanation", "kindLabel": "شرح", "title": "Acromegaly & Pituitary — شرح", "file": "records/endo/endo-10-acromegaly-and-pituitary-explanation.m4a", "dur": 1852, "bytes": 7724913},
+  {"id": "endo10f", "branch": "Endo", "lec": "Acromegaly & Pituitary", "lecIds": ["E-L11", "E-L12"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Acromegaly & Pituitary — تركيز الامتحان", "file": "records/endo/endo-10-acromegaly-and-pituitary-exam-focus.m4a", "dur": 480, "bytes": 2001324},
+  {"id": "endo11e", "branch": "Endo", "lec": "Diabetes Insipidus", "lecIds": ["E-L12"], "kind": "explanation", "kindLabel": "شرح", "title": "Diabetes Insipidus — شرح", "file": "records/endo/endo-11-diabetes-insipidus-explanation.m4a", "dur": 1004, "bytes": 4180351},
+  {"id": "endo11f", "branch": "Endo", "lec": "Diabetes Insipidus", "lecIds": ["E-L12"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Diabetes Insipidus — تركيز الامتحان", "file": "records/endo/endo-11-diabetes-insipidus-exam-focus.m4a", "dur": 241, "bytes": 1003726},
+  {"id": "endo12e", "branch": "Endo", "lec": "Pituitary Dwarfism", "lecIds": ["E-L12"], "kind": "explanation", "kindLabel": "شرح", "title": "Pituitary Dwarfism — شرح", "file": "records/endo/endo-12-pituitary-dwarfism-explanation.m4a", "dur": 1545, "bytes": 6444964},
+  {"id": "endo12f", "branch": "Endo", "lec": "Pituitary Dwarfism", "lecIds": ["E-L12"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Pituitary Dwarfism — تركيز الامتحان", "file": "records/endo/endo-12-pituitary-dwarfism-exam-focus.m4a", "dur": 356, "bytes": 1484267},
+  {"id": "neuro01e", "branch": "Neuro", "lec": "Introduction & Neuroanatomy", "lecIds": ["N-L1", "N-L2"], "kind": "explanation", "kindLabel": "شرح", "title": "Introduction & Neuroanatomy — شرح", "file": "records/neuro/neuro-01-introduction-and-neuroanatomy-explanation.m4a", "dur": 3904, "bytes": 16263018},
+  {"id": "neuro01f", "branch": "Neuro", "lec": "Introduction & Neuroanatomy", "lecIds": ["N-L1", "N-L2"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Introduction & Neuroanatomy — تركيز الامتحان", "file": "records/neuro/neuro-01-introduction-and-neuroanatomy-exam-focus.m4a", "dur": 779, "bytes": 3250214},
+  {"id": "neuro02e", "branch": "Neuro", "lec": "Blood Supply & Ischemic Stroke", "lecIds": ["N-L3"], "kind": "explanation", "kindLabel": "شرح", "title": "Blood Supply & Ischemic Stroke — شرح", "file": "records/neuro/neuro-02-blood-supply-and-ischemic-stroke-explanation.m4a", "dur": 3044, "bytes": 12688358},
+  {"id": "neuro02f", "branch": "Neuro", "lec": "Blood Supply & Ischemic Stroke", "lecIds": ["N-L3"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Blood Supply & Ischemic Stroke — تركيز الامتحان", "file": "records/neuro/neuro-02-blood-supply-and-ischemic-stroke-exam-focus.m4a", "dur": 745, "bytes": 3110446},
+  {"id": "neuro03e", "branch": "Neuro", "lec": "Intracerebral Hemorrhage", "lecIds": ["N-L3"], "kind": "explanation", "kindLabel": "شرح", "title": "Intracerebral Hemorrhage — شرح", "file": "records/neuro/neuro-03-intracerebral-hemorrhage-explanation.m4a", "dur": 1184, "bytes": 4934886},
+  {"id": "neuro03f", "branch": "Neuro", "lec": "Intracerebral Hemorrhage", "lecIds": ["N-L3"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Intracerebral Hemorrhage — تركيز الامتحان", "file": "records/neuro/neuro-03-intracerebral-hemorrhage-exam-focus.m4a", "dur": 391, "bytes": 1632013},
+  {"id": "neuro04e", "branch": "Neuro", "lec": "Subarachnoid Hemorrhage", "lecIds": ["N-L3"], "kind": "explanation", "kindLabel": "شرح", "title": "Subarachnoid Hemorrhage — شرح", "file": "records/neuro/neuro-04-subarachnoid-hemorrhage-explanation.m4a", "dur": 1251, "bytes": 5215666},
+  {"id": "neuro04f", "branch": "Neuro", "lec": "Subarachnoid Hemorrhage", "lecIds": ["N-L3"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Subarachnoid Hemorrhage — تركيز الامتحان", "file": "records/neuro/neuro-04-subarachnoid-hemorrhage-exam-focus.m4a", "dur": 498, "bytes": 2078375},
+  {"id": "neuro05e", "branch": "Neuro", "lec": "Multiple Sclerosis", "lecIds": ["N-L4"], "kind": "explanation", "kindLabel": "شرح", "title": "Multiple Sclerosis — شرح", "file": "records/neuro/neuro-05-multiple-sclerosis-explanation.m4a", "dur": 2987, "bytes": 12444915},
+  {"id": "neuro05f", "branch": "Neuro", "lec": "Multiple Sclerosis", "lecIds": ["N-L4"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Multiple Sclerosis — تركيز الامتحان", "file": "records/neuro/neuro-05-multiple-sclerosis-exam-focus.m4a", "dur": 813, "bytes": 3394143},
+  {"id": "neuro06e", "branch": "Neuro", "lec": "CNS Infections", "lecIds": ["N-L5"], "kind": "explanation", "kindLabel": "شرح", "title": "CNS Infections — شرح", "file": "records/neuro/neuro-06-cns-infections-explanation.m4a", "dur": 4114, "bytes": 17115127},
+  {"id": "neuro06f", "branch": "Neuro", "lec": "CNS Infections", "lecIds": ["N-L5"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "CNS Infections — تركيز الامتحان", "file": "records/neuro/neuro-06-cns-infections-exam-focus.m4a", "dur": 684, "bytes": 2851515},
+  {"id": "neuro07e", "branch": "Neuro", "lec": "Coma", "lecIds": ["N-L6"], "kind": "explanation", "kindLabel": "شرح", "title": "Coma — شرح", "file": "records/neuro/neuro-07-coma-explanation.m4a", "dur": 1362, "bytes": 5678994},
+  {"id": "neuro07f", "branch": "Neuro", "lec": "Coma", "lecIds": ["N-L6"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Coma — تركيز الامتحان", "file": "records/neuro/neuro-07-coma-exam-focus.m4a", "dur": 403, "bytes": 1678680},
+  {"id": "neuro08e", "branch": "Neuro", "lec": "Dementia", "lecIds": ["N-L7"], "kind": "explanation", "kindLabel": "شرح", "title": "Dementia — شرح", "file": "records/neuro/neuro-08-dementia-explanation.m4a", "dur": 1814, "bytes": 7546613},
+  {"id": "neuro08f", "branch": "Neuro", "lec": "Dementia", "lecIds": ["N-L7"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Dementia — تركيز الامتحان", "file": "records/neuro/neuro-08-dementia-exam-focus.m4a", "dur": 562, "bytes": 2342621},
+  {"id": "neuro09e", "branch": "Neuro", "lec": "Muscle & NMJ Disorders", "lecIds": ["N-L8"], "kind": "explanation", "kindLabel": "شرح", "title": "Muscle & NMJ Disorders — شرح", "file": "records/neuro/neuro-09-muscle-and-nmj-disorders-explanation.m4a", "dur": 2588, "bytes": 10803853},
+  {"id": "neuro09f", "branch": "Neuro", "lec": "Muscle & NMJ Disorders", "lecIds": ["N-L8"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Muscle & NMJ Disorders — تركيز الامتحان", "file": "records/neuro/neuro-09-muscle-and-nmj-disorders-exam-focus.m4a", "dur": 540, "bytes": 2264140},
+  {"id": "neuro10e", "branch": "Neuro", "lec": "Neuropathy", "lecIds": ["N-L9"], "kind": "explanation", "kindLabel": "شرح", "title": "Neuropathy — شرح", "file": "records/neuro/neuro-10-neuropathy-explanation.m4a", "dur": 1534, "bytes": 6419256},
+  {"id": "neuro10f", "branch": "Neuro", "lec": "Neuropathy", "lecIds": ["N-L9"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Neuropathy — تركيز الامتحان", "file": "records/neuro/neuro-10-neuropathy-exam-focus.m4a", "dur": 849, "bytes": 3549679},
+  {"id": "neuro11e", "branch": "Neuro", "lec": "Headache", "lecIds": ["N-L10"], "kind": "explanation", "kindLabel": "شرح", "title": "Headache — شرح", "file": "records/neuro/neuro-11-headache-explanation.m4a", "dur": 2683, "bytes": 11218922},
+  {"id": "neuro11f", "branch": "Neuro", "lec": "Headache", "lecIds": ["N-L10"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Headache — تركيز الامتحان", "file": "records/neuro/neuro-11-headache-exam-focus.m4a", "dur": 812, "bytes": 3391833},
+  {"id": "neuro12e", "branch": "Neuro", "lec": "Epilepsy", "lecIds": ["N-L11"], "kind": "explanation", "kindLabel": "شرح", "title": "Epilepsy — شرح", "file": "records/neuro/neuro-12-epilepsy-explanation.m4a", "dur": 2255, "bytes": 9422571},
+  {"id": "neuro12f", "branch": "Neuro", "lec": "Epilepsy", "lecIds": ["N-L11"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Epilepsy — تركيز الامتحان", "file": "records/neuro/neuro-12-epilepsy-exam-focus.m4a", "dur": 779, "bytes": 3259472},
+  {"id": "neuro13e", "branch": "Neuro", "lec": "Spinal Cord Disorders", "lecIds": ["N-L12"], "kind": "explanation", "kindLabel": "شرح", "title": "Spinal Cord Disorders — شرح", "file": "records/neuro/neuro-13-spinal-cord-disorders-explanation.m4a", "dur": 1541, "bytes": 6445348},
+  {"id": "neuro13f", "branch": "Neuro", "lec": "Spinal Cord Disorders", "lecIds": ["N-L12"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Spinal Cord Disorders — تركيز الامتحان", "file": "records/neuro/neuro-13-spinal-cord-disorders-exam-focus.m4a", "dur": 693, "bytes": 2901038},
+  {"id": "neuro14e", "branch": "Neuro", "lec": "Neuroradiology", "lecIds": ["N-L13"], "kind": "explanation", "kindLabel": "شرح", "title": "Neuroradiology — شرح", "file": "records/neuro/neuro-14-neuroradiology-explanation.m4a", "dur": 2259, "bytes": 9441802},
+  {"id": "neuro14f", "branch": "Neuro", "lec": "Neuroradiology", "lecIds": ["N-L13"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Neuroradiology — تركيز الامتحان", "file": "records/neuro/neuro-14-neuroradiology-exam-focus.m4a", "dur": 656, "bytes": 2743392},
+  {"id": "neuro15e", "branch": "Neuro", "lec": "Movement Disorders", "lecIds": ["N-L14"], "kind": "explanation", "kindLabel": "شرح", "title": "Movement Disorders — شرح", "file": "records/neuro/neuro-15-movement-disorders-explanation.m4a", "dur": 1728, "bytes": 7225709},
+  {"id": "neuro15f", "branch": "Neuro", "lec": "Movement Disorders", "lecIds": ["N-L14"], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Movement Disorders — تركيز الامتحان", "file": "records/neuro/neuro-15-movement-disorders-exam-focus.m4a", "dur": 232, "bytes": 969252},
+  {"id": "neuro16e", "branch": "Neuro", "lec": "Ataxia", "lecIds": [], "kind": "explanation", "kindLabel": "شرح", "title": "Ataxia — شرح", "file": "records/neuro/neuro-16-ataxia-explanation.m4a", "dur": 1306, "bytes": 5452887},
+  {"id": "neuro16f", "branch": "Neuro", "lec": "Ataxia", "lecIds": [], "kind": "exam-focus", "kindLabel": "تركيز الامتحان", "title": "Ataxia — تركيز الامتحان", "file": "records/neuro/neuro-16-ataxia-exam-focus.m4a", "dur": 616, "bytes": 2579288},
+/* /INST_RECORDS_DATA */];
+
+const INST_LS_KEY = 'arcana_inst_records_v1';
+const INST_SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
+
+let instAudioEl = null;
+let _instSaveTick = 0;
+const instState = { recId: null, rate: 1, volume: 0.9, pos: 0, openLec: null, _pendingSeek: null, _dragging: false };
+
+function instFmt(sec) {
+  sec = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  const mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+function instFmtShort(sec) {
+  const m = Math.round((Number(sec) || 0) / 60);
+  return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m} min`;
+}
+function instById(id) { return INST_RECORDS.find(r => r.id === id) || null; }
+function instCurrent() { return instById(instState.recId); }
+function instForLec(lecId) { return INST_RECORDS.filter(r => (r.lecIds || []).indexOf(lecId) !== -1); }
+function instIndexOf(id) { return INST_RECORDS.findIndex(r => r.id === id); }
+
+function instLoadPrefs() {
+  try {
+    const raw = localStorage.getItem(INST_LS_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (!p || typeof p !== 'object') return;
+    if (p.recId && instById(p.recId)) {
+      instState.recId = p.recId;
+      instState.pos = Math.max(0, Number(p.pos) || 0);
+    }
+    const r = Number(p.rate);
+    if (INST_SPEEDS.indexOf(r) !== -1) instState.rate = r;
+    const v = Number(p.volume);
+    if (isFinite(v) && v >= 0 && v <= 1) instState.volume = v;
+  } catch (e) {}
+}
+function instSaveNow() {
+  try {
+    const el = instAudioEl;
+    const pos = el && !el.paused ? el.currentTime : instState.pos;
+    localStorage.setItem(INST_LS_KEY, JSON.stringify({
+      recId: instState.recId, pos: Math.max(0, Number(pos) || 0),
+      rate: instState.rate, volume: instState.volume
+    }));
+  } catch (e) {}
+}
+
+function instAudio() {
+  if (instAudioEl) return instAudioEl;
+  const el = document.createElement('audio');
+  el.id = 'instinctRecordsAudio';
+  el.preload = 'metadata';
+  el.setAttribute('playsinline', '');
+  el.style.display = 'none';
+  document.body.appendChild(el);
+  el.volume = instState.volume;
+  el.addEventListener('timeupdate', () => {
+    instState.pos = el.currentTime || 0;
+    instSyncUI();
+    if (++_instSaveTick % 5 === 0) instSaveNow();
+  });
+  el.addEventListener('loadedmetadata', () => {
+    if (instState._pendingSeek != null) {
+      try { el.currentTime = Math.min(instState._pendingSeek, Math.max(0, (el.duration || 0) - 1)); } catch (e) {}
+      instState._pendingSeek = null;
+    }
+    instSyncUI();
+  });
+  el.addEventListener('play', instSyncUI);
+  el.addEventListener('pause', () => { instSaveNow(); instSyncUI(); });
+  el.addEventListener('ended', () => { instSaveNow(); instStep(1, true); });
+  el.addEventListener('error', () => {
+    if (!instState.recId) return;
+    const rec = instCurrent();
+    if (typeof showToast === 'function') showToast(`مش قادر أحمّل ريكورد ${rec ? rec.title : ''} — اتأكد من النت`);
+    instSyncUI();
+  });
+  instAudioEl = el;
+  return el;
+}
+
+function instPlay(id) {
+  const rec = instById(id);
+  if (!rec) return;
+  const el = instAudio();
+  if (instState.recId !== id) {
+    instState.recId = id;
+    instState.pos = 0;
+    instState._pendingSeek = null;
+    el.src = rec.file;
+    try { el.load(); } catch (e) {}
+  }
+  el.playbackRate = instState.rate;
+  el.volume = instState.volume;
+  const p = el.play();
+  if (p && p.catch) p.catch(() => { instSyncUI(); });
+  instSaveNow();
+  instSyncUI();
+}
+
+// Load a record without starting it (used when a lecture's player is opened).
+function instLoadPaused(id) {
+  const rec = instById(id);
+  if (!rec) return;
+  const el = instAudio();
+  if (instState.recId === id) return;
+  instState.recId = id;
+  instState.pos = 0;
+  instState._pendingSeek = null;
+  el.src = rec.file;
+  el.volume = instState.volume;
+  try { el.load(); } catch (e) {}
+  instSaveNow();
+  instSyncUI();
+}
+
+function instToggle() {
+  if (!instState.recId) {
+    if (INST_RECORDS.length) instPlay(INST_RECORDS[0].id);
+    return;
+  }
+  const el = instAudio();
+  if (el.paused) {
+    el.playbackRate = instState.rate;
+    const p = el.play();
+    if (p && p.catch) p.catch(() => {});
+  } else {
+    el.pause();
+  }
+  instSyncUI();
+}
+
+function instSeekBy(delta) {
+  if (!instState.recId) return;
+  const el = instAudio();
+  const dur = isFinite(el.duration) ? el.duration : 0;
+  const next = Math.max(0, Math.min(dur || (el.currentTime + delta), (el.currentTime || 0) + delta));
+  try { el.currentTime = next; } catch (e) {}
+  instState.pos = next;
+  instSaveNow();
+  instSyncUI();
+}
+
+function instStep(dir, fromEnded) {
+  if (!INST_RECORDS.length) return;
+  let i = instIndexOf(instState.recId);
+  if (i === -1) i = fromEnded ? -1 : 0;
+  let n = i + dir;
+  if (n < 0) n = INST_RECORDS.length - 1;
+  if (n >= INST_RECORDS.length) n = 0;
+  instPlay(INST_RECORDS[n].id);
+}
+
+function instSetRate(r) {
+  r = Number(r);
+  if (INST_SPEEDS.indexOf(r) === -1) return;
+  instState.rate = r;
+  if (instAudioEl) instAudioEl.playbackRate = r;
+  instSaveNow();
+  instSyncUI();
+}
+
+function instSetVolume(v) {
+  v = Math.max(0, Math.min(1, Number(v) / 100));
+  instState.volume = v;
+  if (instAudioEl) instAudioEl.volume = v;
+  instSaveNow();
+  instSyncUI();
+}
+
+function instSeekToPct(pct) {
+  if (!instState.recId) return;
+  const el = instAudio();
+  const dur = isFinite(el.duration) ? el.duration : 0;
+  if (!dur) return;
+  const t = Math.max(0, Math.min(dur - 0.5, (Number(pct) / 100) * dur));
+  try { el.currentTime = t; } catch (e) {}
+  instState.pos = t;
+  instSyncUI();
+}
+
+function instRestore() {
+  instLoadPrefs();
+  const el = instAudio();
+  el.volume = instState.volume;
+  el.playbackRate = instState.rate;
+  const rec = instCurrent();
+  if (rec) {
+    instState._pendingSeek = instState.pos > 3 ? instState.pos : 0;
+    el.src = rec.file;
+    try { el.load(); } catch (e) {}
+  }
+  instSyncUI();
+}
+
+// ---------- UI pieces ----------
+function instSpeedButtonsHTML() {
+  return `<span class="inst-speeds">${INST_SPEEDS.map(r =>
+    `<button class="inst-speed ${instState.rate === r ? 'active' : ''}" data-inst-act="rate" data-rate="${r}" title="${r}x">${r}x</button>`
+  ).join('')}</span>`;
+}
+
+// Full compact transport, used inline, in the tab header and in the bottom bar.
+function instPlayerHTML(opts) {
+  opts = opts || {};
+  const rec = instCurrent();
+  const el = instAudioEl;
+  const playing = el && !el.paused;
+  const dur = el && isFinite(el.duration) && el.duration ? el.duration : (rec ? rec.dur : 0);
+  const cur = el ? (el.currentTime || 0) : 0;
+  const compact = !!opts.compact;
+  return `
+    <div class="inst-player ${compact ? 'inst-player-compact' : ''}" data-inst-player="1" data-inst-scope="${opts.scope || 'global'}">
+      <div class="inst-player-head">
+        <button class="inst-btn primary" data-inst-act="toggle" data-inst-el="play" title="تشغيل / إيقاف">${playing ? '⏸' : '▶'}</button>
+        <div class="inst-player-meta">
+          <div class="inst-title" data-inst-el="title">${rec ? escapeHtml(rec.title) : 'مفيش ريكورد مختار'}</div>
+          <div class="inst-sub"><span data-inst-el="sub">${rec ? escapeHtml(rec.branch + ' · ' + rec.kindLabel) : 'اختار ريكورد من تحت'}</span> · <span class="inst-time" dir="ltr" data-inst-el="time">${instFmt(cur)} / ${instFmt(dur)}</span></div>
+        </div>
+        <div class="inst-player-nav">
+          <button class="inst-btn" data-inst-act="prev" title="الريكورد اللي قبله">⏮</button>
+          <button class="inst-btn" data-inst-act="next" title="الريكورد اللي بعده">⏭</button>
+          <button class="inst-btn inst-close" data-inst-act="close" title="إغلاق">✕</button>
+        </div>
+      </div>
+      <div class="inst-player-seek">
+        <input type="range" min="0" max="100" step="0.1" value="${dur ? (cur / dur * 100) : 0}" class="inst-range inst-seek" data-inst-act="seek" data-inst-el="seek" aria-label="مقدار التشغيل" />
+      </div>
+      <div class="inst-player-ctl" dir="ltr">
+        <span class="inst-skip">
+          <button class="inst-btn" data-inst-act="seek" data-delta="-10" title="10 ثواني ورا">−10</button>
+          <button class="inst-btn" data-inst-act="seek" data-delta="-5" title="5 ثواني ورا">−5</button>
+          <button class="inst-btn" data-inst-act="seek" data-delta="5" title="5 ثواني قدام">+5</button>
+          <button class="inst-btn" data-inst-act="seek" data-delta="10" title="10 ثواني قدام">+10</button>
+        </span>
+        ${instSpeedButtonsHTML()}
+        <span class="inst-vol">
+          <span class="inst-vol-icon">🔊</span>
+          <input type="range" min="0" max="100" step="1" value="${Math.round(instState.volume * 100)}" class="inst-range inst-vol-range" data-inst-act="vol" data-inst-el="vol" aria-label="صوت الريكوردات" title="صوت الريكوردات (منفصل عن القرآن)" />
+        </span>
+      </div>
+    </div>`;
+}
+
+function instChipsHTML(lecId) {
+  const recs = instForLec(lecId);
+  if (!recs.length) return `<span class="inst-none">مفيش ريكورد للمحاضرة دي</span>`;
+  return recs.map(r => `
+    <button class="inst-chip ${instState.recId === r.id ? 'active' : ''}" data-inst-act="rec" data-rec="${r.id}" title="${escapeHtml(r.title)}">
+      <span>${r.kind === 'exam-focus' ? '⚡' : '🎧'}</span>
+      <span>${escapeHtml(r.kindLabel)}</span>
+      <span class="inst-chip-dur">${instFmtShort(r.dur)}</span>
+    </button>`).join('');
+}
+
+function instInlineBlockHTML(lecId, opts) {
+  opts = opts || {};
+  const recs = instForLec(lecId);
+  if (!recs.length) return '';
+  const open = instState.openLec === lecId;
+  const activeRec = recs.find(r => r.id === instState.recId);
+  return `
+    <div class="inst-inline">
+      <div class="inst-inline-row">
+        <button class="inst-open ${open ? 'active' : ''}" data-inst-act="openlec" data-lec="${lecId}" title="ريكوردات المحاضرة">
+          <span>🎧</span><span>الريكوردات</span>
+        </button>
+        ${instChipsHTML(lecId)}
+      </div>
+      ${open ? `<div class="inst-inline-player">${instPlayerHTML({ compact: true, scope: 'inline' })}</div>` : ''}
+    </div>`;
+}
+
+function instBottomBarHTML() {
+  const rec = instCurrent();
+  if (!rec) return '';
+  return `
+    <div id="persistentRecordsBar" class="fixed inset-x-0 bottom-0 z-30 border-t shadow-lg" style="background: var(--card); border-color: var(--border);">
+      <div class="inst-bar-inner">
+        ${instPlayerHTML({ compact: true })}
+      </div>
+    </div>`;
+}
+
+function instSyncUI() {
+  const el = instAudioEl;
+  const rec = instCurrent();
+  const playing = !!(el && !el.paused && instState.recId);
+  const dur = el && isFinite(el.duration) && el.duration ? el.duration : (rec ? rec.dur : 0);
+  const cur = el ? (el.currentTime || 0) : 0;
+
+  document.querySelectorAll('[data-inst-el="play"]').forEach(b => { b.textContent = playing ? '⏸' : '▶'; });
+  document.querySelectorAll('[data-inst-el="time"]').forEach(t => { t.textContent = `${instFmt(cur)} / ${instFmt(dur)}`; });
+  document.querySelectorAll('[data-inst-el="title"]').forEach(t => { t.textContent = rec ? rec.title : 'مفيش ريكورد مختار'; });
+  document.querySelectorAll('[data-inst-el="sub"]').forEach(t => { t.textContent = rec ? `${rec.branch} · ${rec.kindLabel}` : 'اختار ريكورد من تحت'; });
+  document.querySelectorAll('[data-inst-el="seek"]').forEach(s => {
+    if (instState._dragging) return;
+    s.value = dur ? String((cur / dur) * 100) : '0';
+  });
+  document.querySelectorAll('[data-inst-el="vol"]').forEach(s => { s.value = String(Math.round(instState.volume * 100)); });
+  document.querySelectorAll('[data-inst-act="rate"]').forEach(b => { b.classList.toggle('active', Number(b.dataset.rate) === instState.rate); });
+  document.querySelectorAll('[data-inst-rec]').forEach(b => { b.classList.toggle('active', b.dataset.instRec === instState.recId); });
+  document.querySelectorAll('[data-inst-lec-btn]').forEach(b => { b.classList.toggle('active', b.dataset.instLecBtn === instState.openLec); });
+
+  const onRecordsTab = (typeof state !== 'undefined' && state && state.activeNav === 'records');
+  // No floating bar when the page already shows a player (lecture row open or the records tab).
+  const paneHasPlayer = (() => {
+    try {
+      const nav = (typeof state !== 'undefined' && state) ? state.activeNav : null;
+      return !!(nav && document.querySelector('#pane-' + nav + ' .inst-player'));
+    } catch (e) { return false; }
+  })();
+  const showBar = !!rec && !onRecordsTab && !paneHasPlayer;
+  const bar = document.getElementById('persistentRecordsBar');
+  if (bar) bar.classList.toggle('hidden', !showBar);
+  document.body.classList.toggle('has-records-bar', showBar);
+}
+
+function instRenderBottomBar() {
+  const host = document.getElementById('instRecordsBarHost');
+  if (!host) return;
+  host.innerHTML = instBottomBarHTML();
+  instSyncUI();
+}
+
+// ---------- Records tab ----------
+function renderInstRecordsTab() {
+  const totalSec = INST_RECORDS.reduce((n, r) => n + (Number(r.dur) || 0), 0);
+  const branches = ['Cardio', 'Endo', 'Neuro'];
+  const colors = { Cardio: '#7D2337', Endo: '#B45309', Neuro: '#1E4D7B' };
+  const rec = instCurrent();
+  return `
+    <div class="inst-head card p-4 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold flex items-center gap-2"><span>🎧</span> Instinct records</h2>
+          <p class="text-xs mt-1" style="color:var(--muted);">${INST_RECORDS.length} ريكورد · ${instFmtShort(totalSec)} · الشرح وتركيز الامتحان لكل محاضرة. الصوت هنا مستقل تمامًا عن مشغل القرآن.</p>
+        </div>
+        ${rec ? `<button class="inst-btn" data-inst-act="toggle">${instAudioEl && !instAudioEl.paused ? '⏸ وقفة' : '▶ كمّل من حيث وقفت'}</button>` : ''}
+      </div>
+      <div class="inst-tab-player">${instPlayerHTML()}</div>
+    </div>
+    ${branches.map(br => {
+      const recs = INST_RECORDS.filter(r => r.branch === br);
+      if (!recs.length) return '';
+      const byLec = [];
+      recs.forEach(r => {
+        const key = r.lec || (r.lecIds && r.lecIds[0]) || '';
+        let g = byLec.find(x => x.key === key);
+        if (!g) { g = { key, title: r.lec || key, items: [] }; byLec.push(g); }
+        g.items.push(r);
+      });
+      return `
+      <div class="inst-branch card mb-4 overflow-hidden">
+        <div class="inst-branch-head" style="background:${colors[br] || 'var(--med2)'};">
+          <span class="font-extrabold">${br}</span>
+          <span class="text-[11px] opacity-85">${recs.length} ريكورد · ${instFmtShort(recs.reduce((n, r) => n + (Number(r.dur) || 0), 0))}</span>
+        </div>
+        ${byLec.map(g => `
+          <div class="inst-lec-row">
+            <div class="inst-lec-name">${escapeHtml(g.title)}</div>
+            <div class="inst-lec-chips">
+              ${g.items.map(r => `
+                <button class="inst-chip ${instState.recId === r.id ? 'active' : ''}" data-inst-act="rec" data-rec="${r.id}" data-inst-rec="${r.id}">
+                  <span>${r.kind === 'exam-focus' ? '⚡' : '🎧'}</span>
+                  <span>${escapeHtml(r.kindLabel)}</span>
+                  <span class="inst-chip-dur">${instFmtShort(r.dur)}</span>
+                </button>`).join('')}
+            </div>
+          </div>`).join('')}
+      </div>`;
+    }).join('')}
+  `;
+}
+
+// ---------- global delegation (works across re-renders) ----------
+document.addEventListener('click', (e) => {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const b = t.closest('[data-inst-act]');
+  if (!b) return;
+  const act = b.dataset.instAct;
+  if (act === 'toggle') { e.preventDefault(); instToggle(); return; }
+  if (act === 'rec') {
+    e.preventDefault();
+    const r = instById(b.dataset.rec);
+    if (r && r.lecIds && r.lecIds.length && instState.openLec !== r.lecIds[0]) instState.openLec = r.lecIds[0];
+    instPlay(b.dataset.rec);
+    if (typeof renderApp === 'function' && r && r.lecIds && r.lecIds.length) renderApp();
+    return;
+  }
+  if (act === 'seek') { e.preventDefault(); instSeekBy(Number(b.dataset.delta) || 0); return; }
+  if (act === 'prev') { e.preventDefault(); instStep(-1); return; }
+  if (act === 'next') { e.preventDefault(); instStep(1); return; }
+  if (act === 'rate') { e.preventDefault(); instSetRate(b.dataset.rate); return; }
+  if (act === 'openlec') {
+    e.preventDefault();
+    const lecId = b.dataset.lec;
+    const opening = instState.openLec !== lecId;
+    instState.openLec = opening ? lecId : null;
+    if (opening) {
+      const recs = instForLec(lecId);
+      if (recs.length && !recs.some(r => r.id === instState.recId)) instLoadPaused(recs[0].id);
+    }
+    if (typeof renderApp === 'function') renderApp(); else instSyncUI();
+    return;
+  }
+  if (act === 'close') {
+    e.preventDefault();
+    const scope = b.closest('[data-inst-scope]');
+    if (scope && scope.dataset.instScope === 'inline') {
+      // Closing the player inside a lecture row only collapses it; playback carries on.
+      instState.openLec = null;
+      if (typeof renderApp === 'function') renderApp(); else instSyncUI();
+      return;
+    }
+    if (instAudioEl) { try { instAudioEl.pause(); } catch (err) {} }
+    instState.recId = null; instState.pos = 0;
+    try { localStorage.removeItem(INST_LS_KEY); } catch (err) {}
+    if (typeof renderApp === 'function') renderApp(); else instSyncUI();
+    return;
+  }
+});
+
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (!t || !t.dataset) return;
+  if (t.dataset.instAct === 'vol') { instSetVolume(t.value); return; }
+  if (t.dataset.instAct === 'seek') { instState._dragging = true; instSeekToPct(t.value); return; }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (!t || !t.dataset) return;
+  if (t.dataset.instAct === 'seek') { instState._dragging = false; instSeekToPct(t.value); instSaveNow(); }
+});
+window.addEventListener('pagehide', () => { instSaveNow(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) instSaveNow(); });
+
+// Boot: restore the last record + position without autoplaying.
+try { instRestore(); } catch (e) {}
+try { instRenderBottomBar(); } catch (e) {}
+
 function renderApp(options = {}) {
   const switchOnly = !!options.switchOnly;
   // safety net: if a saved tab id no longer exists, fall back to the dashboard
@@ -2915,6 +3506,8 @@ function renderApp(options = {}) {
     } else if (state.activeNav === 'islamic') {
       pane.innerHTML = renderIslamicView();
       bindIslamicEvents();
+    } else if (state.activeNav === 'records') {
+      pane.innerHTML = renderInstRecordsTab();
     } else if (state.activeNav === 'games') {
       if (window.ArcanaGames) window.ArcanaGames.ensure(pane);
     }
@@ -2922,6 +3515,7 @@ function renderApp(options = {}) {
   }
 
   syncPersistentMediaDocks();
+  instRenderBottomBar();
   updateEmailSyncHeaderUI();
   updateFooterCounts();
   updateHeaderWidgets();
@@ -3773,6 +4367,7 @@ function renderLecturesTab(modId) {
             <th class="p-2.5 whitespace-nowrap">Branch</th>
             <th class="p-2.5 text-center">Wk</th>
             <th class="p-2.5">Lecture</th>
+            <th class="p-2.5 text-center whitespace-nowrap">🎧</th>
             <th class="p-2.5 text-center whitespace-nowrap">TG</th>
             <th class="p-2.5 text-center whitespace-nowrap">OSCE Link</th>
             <th class="p-2.5 text-center whitespace-nowrap">Target</th>
@@ -3794,6 +4389,7 @@ function renderLecturesTab(modId) {
               <td class="p-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded-md text-[11px] font-bold" style="background:${mod.softVar}; color:${mod.color};">${l.branch}</span></td>
               <td class="p-2.5 text-center text-xs" style="color:var(--muted);">${l.wk}</td>
               <td class="p-2.5 font-medium">${escapeHtml(l.title)}</td>
+              <td class="p-2 text-center"><button class="inst-open ${instState.openLec===l.id?'active':''}" data-inst-act="openlec" data-lec="${l.id}" title="ريكوردات المحاضرة">🎧</button></td>
               <td class="p-2 text-center"><a class="tg-mini" href="${tgHrefFor(l)}" target="_blank" rel="noopener" title="Open this lecture on the Arcana Telegram channel">TG ↗</a></td>
               <td class="p-2.5 text-center whitespace-nowrap">
                 ${l.links.length ? l.links.map(lk => `<button class="xlink-badge" data-jump-sub="practicals" data-jump-id="${lk}" title="Jump to ${lk}">${lk}</button>`).join('') : '<span style="color:var(--muted);">—</span>'}
@@ -3822,7 +4418,8 @@ function renderLecturesTab(modId) {
                   <button class="conf-dot lec-conf ${st.conf==='g'?'active':''}" data-id="${l.id}" data-val="g" style="color:#16A34A;" title="Green — Solid"></button>
                 </span>
               </td>
-            </tr>`;
+            </tr>
+            ${instState.openLec === l.id && instForLec(l.id).length ? `<tr class="inst-exp-row"><td colspan="15"><div class="inst-exp-inner"><div class="inst-inline-row">${instChipsHTML(l.id)}</div>${instPlayerHTML({compact:true, scope:'inline'})}</div></td></tr>` : ''}`;
           }).join('')}
         </tbody>
       </table>
@@ -3859,6 +4456,7 @@ function renderLecturesTab(modId) {
               </span><span>Conf</span>
             </div>
           </div>
+          ${instInlineBlockHTML(l.id)}
         </div>`;
       }).join('')}
       ${rows.length === 0 ? '<div class="p-6 text-center text-sm" style="color:var(--muted);">No lectures match this filter.</div>' : ''}
