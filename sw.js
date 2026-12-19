@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arcana-y4-sem7-v22';
+const CACHE_NAME = 'arcana-y4-sem7-v21';
 // Downloaded Quran recitation lives in its own cache; it must survive SW updates.
 const QURAN_AUDIO_CACHE = 'arcana-quran-audio-v1';
 // Downloaded songs (the local mp3 the music player streams) live here.
@@ -52,6 +52,16 @@ self.addEventListener('fetch', (e) => {
   // Downloaded audio (Quran ayahs, the song): cache first, so it starts instantly
   // and keeps playing with no connection.
   if (e.request.url.indexOf(QURAN_CDN) !== -1 || e.request.destination === 'audio' || e.request.destination === 'video') {
+    // The recitation CDN sends no CORS headers, so a cached copy is one whole opaque
+    // body with no status and no length. It can only answer a request from byte 0;
+    // handing that same whole body back for a mid-file Range is what made a long
+    // surah jump backwards or die partway. Ask the network first for those, and keep
+    // the cache only as the offline fallback.
+    const m = /bytes=\s*(\d+)/i.exec(e.request.headers.get('range') || '');
+    if (m && Number(m[1]) > 0) {
+      e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+      return;
+    }
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request)));
     return;
   }
