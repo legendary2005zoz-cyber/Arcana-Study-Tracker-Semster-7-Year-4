@@ -68,6 +68,20 @@
   color: var(--g-ink-dim);
   line-height: 1.7;
 }
+#pane-games .g-hero .g-credit {
+  margin: 12px auto 0;
+  max-width: 640px;
+  display: inline-block;
+  direction: rtl;
+  font-family: 'Cairo', 'Amiri', Tahoma, sans-serif;
+  font-size: clamp(11.5px, 3vw, 13px);
+  line-height: 1.75;
+  color: var(--g-gold);
+  background: rgba(194,155,82,0.10);
+  border: 1px solid rgba(194,155,82,0.30);
+  border-radius: 12px;
+  padding: 5px 12px;
+}
 #pane-games .g-hero .g-pill {
   display: inline-flex;
   align-items: center;

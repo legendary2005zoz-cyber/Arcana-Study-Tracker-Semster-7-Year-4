@@ -57,6 +57,33 @@
     }
     .font-arabic { font-family: 'Cairo', 'Amiri', Tahoma, sans-serif; }
     .font-mushaf { font-family: 'Amiri', 'Traditional Arabic', serif; }
+
+    /* ---- Founding credit lines ---- */
+    .credit-line {
+      font-family: 'Cairo', 'Amiri', Tahoma, sans-serif;
+      direction: rtl;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(194,155,82,0.30);
+      background: rgba(194,155,82,0.10);
+      color: #8A6A2F;
+      font-size: 0.72rem;
+      line-height: 1.7;
+      max-width: 100%;
+      text-align: right;
+    }
+    .credit-line .credit-spark { font-size: 0.8rem; line-height: 1; opacity: 0.9; flex: none; }
+    .credit-line.block { display: flex; }
+    .credit-line.on-dark {
+      color: #F7E9C9;
+      background: rgba(255,255,255,0.10);
+      border-color: rgba(247,233,201,0.30);
+    }
+    html.dark .credit-line { color: #D8BE87; background: rgba(194,155,82,0.13); border-color: rgba(194,155,82,0.34); }
+    html.dark .credit-line.on-dark { color: #F7E9C9; background: rgba(255,255,255,0.10); border-color: rgba(247,233,201,0.28); }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -634,6 +661,10 @@
 
   <!-- TOP HEADER -->
   <header class="sticky top-0 z-40 border-b" style="background: var(--card); border-color: var(--border);">
+    <!-- FOUNDING CREDIT (top-right) -->
+    <div class="max-w-7xl w-full mx-auto px-3 sm:px-5 pt-1.5 flex justify-end">
+      <span class="credit-line block"><span class="credit-spark" aria-hidden="true">&#129330;</span><span>هذا الموقع يقوم على فكرة هدى هاني، القائدة بالفرقة الثانية — فلها منا كل تقدير، ولا تنسوها من دعائكم.</span></span>
+    </div>
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center gap-2.5">
         <img src="images/logo.jpg" alt="Arcana Logo" class="w-10 h-10 rounded-full object-cover border-2" style="border-color: var(--gold);" />
@@ -4623,6 +4654,10 @@ function renderLecturesTab(modId) {
   });
 
   return `
+    <div class="mb-3 flex">
+      <span class="credit-line block"><span class="credit-spark" aria-hidden="true">&#129330;</span><span>قوائم المذاكرة في كل مادة من إعداد القائدة روان غزالة — جزاها الله عنّا خيرًا، فادعوا لها.</span></span>
+    </div>
+
     <div class="card p-3.5 mb-3 flex flex-wrap items-center gap-2.5">
       <input id="lecSearchInput" type="text" value="${escapeHtml(f.q)}" placeholder="Search lectures, weeks, or OSCE codes..." class="flex-1 min-w-[200px] px-3 py-2 rounded-xl border text-sm bg-transparent" style="border-color:var(--border);" />
       ${mod.branches.length > 1 ? `
@@ -5027,6 +5062,7 @@ function renderFlashcardsView() {
         <div>
           <h2 class="text-xl font-extrabold">Rapid-Fire Flashcard Drill &amp; SM-2 Review</h2>
           <p class="text-xs sm:text-sm opacity-90 mt-0.5">Includes your saved Q-Bank questions (${totalSavedQ} saved), unfixed Error Log traps &amp; Red/Amber lectures.</p>
+        <div class="mt-2"><span class="credit-line on-dark block"><span class="credit-spark" aria-hidden="true">&#129330;</span><span>الفكرة والإعداد: زياد العبد — ثمرةُ جهدٍ أرجو أن ينفعكم، فلا تنسوني من دعائكم.</span></span></div>
         </div>
         <div class="flex items-center gap-2">
           <button id="fcToggleSchedBtn" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold">${fcState.showAllScheduled ? 'Showing All Cards' : 'Due Now Only'}</button>
@@ -5223,6 +5259,7 @@ function renderAiBankView() {
             <div class="text-xs font-bold uppercase tracking-wider text-amber-300">✨ Arcana Medical Magic Multiverse</div>
             <h2 class="text-xl sm:text-2xl font-extrabold mt-0.5">AI Bank — ${totalAll.toLocaleString()} High-Yield Questions</h2>
             <p class="text-xs sm:text-sm opacity-90 mt-0.5">Cardiology (780) · Endocrinology (600) · Neurology (720) · Obstetrics I (832) · Pediatrics I (588)</p>
+            <div class="mt-2"><span class="credit-line on-dark block"><span class="credit-spark" aria-hidden="true">&#129330;</span><span>جمع الأسئلة وترتيبها: زياد العبد — جهدٌ أرجو أن ينفعكم، فلا تنسوني من دعوة صادقة.</span></span></div>
           </div>
           <div class="flex gap-2 text-center">
             <div class="px-3 py-2 rounded-xl bg-white/15">
@@ -5443,6 +5480,9 @@ function bindAiBankEvents() {
 function renderIslamicView() {
   const sub = state.islamicSubTab || 'adhkar';
   return `
+    <div class="mb-3 flex">
+      <span class="credit-line block"><span class="credit-spark" aria-hidden="true">&#129330;</span><span>هذا القسم ثمرة فكرة زميلنا أدهم عمارة — فادعوا له بظهر الغيب.</span></span>
+    </div>
     <div class="rounded-2xl p-4 sm:p-5 text-white mb-4 shadow-sm font-arabic" dir="rtl" style="background: linear-gradient(135deg, #0F766E, #115E59); border-bottom: 4px solid var(--gold);">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -6497,6 +6537,7 @@ function renderQBankView() {
         <div>
           <h2 class="text-xl font-extrabold">Arcana Interactive Q-Bank</h2>
           <p class="text-xs sm:text-sm opacity-90 mt-0.5">3,780 verified questions · Cardiology (593) · Endocrinology (665) · Neurology (501) · Obstetrics I (820) · Pediatrics Vol. 1 (747) · Pediatrics Vol. 2 (454) · Click <strong>+ Save to Flashcards</strong> on any question.</p>
+          <div class="mt-2"><span class="credit-line on-dark block"><span class="credit-spark" aria-hidden="true">&#129330;</span><span>جمع الأسئلة وترتيبها: زياد العبد — جهدٌ أرجو أن ينفعكم، فلا تنسوني من دعوة صادقة.</span></span></div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button id="qbDrillWeakBtn" class="px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold">🎯 Drill Weak 15</button>
@@ -8353,6 +8394,9 @@ function renderOsceView() {
 
   let html = `
     <div class="card p-4 sm:p-5 space-y-3">
+      <div class="flex">
+        <span class="credit-line block"><span class="credit-spark" aria-hidden="true">&#129330;</span><span>الفكرة والإعداد: زياد العبد — ثمرةُ جهدٍ أرجو أن ينفعكم، فلا تنسوني من دعائكم.</span></span>
+      </div>
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
         <div class="flex items-center gap-2 flex-wrap">
           <button class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-extrabold border transition osce-spec-btn ${isCardio ? 'bg-rose-700 text-white border-rose-700 shadow' : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}" data-spec="cardio">❤️ Cardiology OSCE</button>
