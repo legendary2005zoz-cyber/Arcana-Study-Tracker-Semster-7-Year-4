@@ -274,7 +274,7 @@
       .lec-card-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-top: 5px; }
       .lec-card-controls { display: flex; align-items: flex-end; gap: 9px; margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border); flex-wrap: wrap; }
       .lec-ctl { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 9px; font-weight: 700; color: var(--muted); }
-      #lecSearchInput, #lecBranchSelect, #lecStatusSelect { width: 100%; min-width: 0; }
+      #lecSearchInput, #lecBranchSelect, #lecStatusSelect, #pracBranchSelect { width: 100%; min-width: 0; }
     }
     /* timer XP reward pop */
     #pomoCard { position: relative; }
@@ -1452,23 +1452,23 @@ const MODULES = {
       { id:'N-L14', branch:'Neuro', wk:'W14', title:'Movement disorders', links:['N-C3'], target:'18 Dec', iso:'2026-12-18', tg:'https://t.me/Arcana_MNU/651' },
     ],
     practicals: [
-      { id:'S1', type:'Skill Lab', title:'Cardio: Blood Pressure', links:['C-L4','E-L10'], target:'22 Dec', iso:'2026-12-22' },
-      { id:'S2', type:'Skill Lab', title:'Cardio: Cardiac auscultation & heart sounds', links:['C-L1','C-L7','C-L10','C-L11'], target:'22 Dec', iso:'2026-12-22' },
-      { id:'S3', type:'Skill Lab', title:'Cardio: Abnormal heart sounds', links:['C-L1','C-L7','C-L10','C-L11'], target:'22 Dec', iso:'2026-12-22' },
-      { id:'S4', type:'Skill Lab', title:'Cardio: ECG', links:['C-L8','C-L9','C-L12'], target:'22 Dec', iso:'2026-12-22' },
-      { id:'C1', type:'Clinical', title:'Cardio: History taking', links:['C-L2','C-L3','C-L5'], target:'23 Dec', iso:'2026-12-23' },
-      { id:'C2', type:'Clinical', title:'Cardio: Pulse & blood pressure', links:['C-L4','C-L12'], target:'23 Dec', iso:'2026-12-23' },
-      { id:'C3', type:'Clinical', title:'Cardio: Edema & JVP', links:['C-L5','C-L6'], target:'23 Dec', iso:'2026-12-23' },
-      { id:'C4', type:'Clinical', title:'Cardio: Local cardiac exam 1 (Inspection & palpation)', links:['C-L1','C-L5'], target:'23 Dec', iso:'2026-12-23' },
+      { id:'S1', type:'Skill Lab', title:'Cardio: Blood Pressure', links:['C-L4','E-L10'], target:'22 Dec', iso:'2026-12-22', tg:'https://t.me/Arcana_collection/3751' },
+      { id:'S2', type:'Skill Lab', title:'Cardio: Cardiac auscultation & heart sounds', links:['C-L1','C-L7','C-L10','C-L11'], target:'22 Dec', iso:'2026-12-22', tg:'https://t.me/Arcana_collection/3926' },
+      { id:'S3', type:'Skill Lab', title:'Cardio: Abnormal heart sounds', links:['C-L1','C-L7','C-L10','C-L11'], target:'22 Dec', iso:'2026-12-22', tg:'https://t.me/Arcana_collection/4493' },
+      { id:'S4', type:'Skill Lab', title:'Cardio: ECG', links:['C-L8','C-L9','C-L12'], target:'22 Dec', iso:'2026-12-22', tg:'https://t.me/Arcana_collection/4479' },
+      { id:'C1', type:'Clinical', title:'Cardio: History taking', links:['C-L2','C-L3','C-L5'], target:'23 Dec', iso:'2026-12-23', tg:'https://t.me/Arcana_collection/3670' },
+      { id:'C2', type:'Clinical', title:'Cardio: Pulse & blood pressure', links:['C-L4','C-L12'], target:'23 Dec', iso:'2026-12-23', tg:'https://t.me/Arcana_collection/3945' },
+      { id:'C3', type:'Clinical', title:'Cardio: Edema & JVP', links:['C-L5','C-L6'], target:'23 Dec', iso:'2026-12-23', tg:'https://t.me/Arcana_collection/4058' },
+      { id:'C4', type:'Clinical', title:'Cardio: Local cardiac exam 1 (Inspection & palpation)', links:['C-L1','C-L5'], target:'23 Dec', iso:'2026-12-23', tg:'https://t.me/Arcana_collection/4143' },
       { id:'C5', type:'Clinical', title:'Cardio: Heart sounds & murmurs', links:['C-L7','C-L10','C-L11'], target:'23 Dec', iso:'2026-12-23' },
-      { id:'N-C1', type:'Clinical', title:'Neuro: History taking', links:['N-L1','N-L5','N-L10','N-L11'], target:'24 Dec', iso:'2026-12-24' },
-      { id:'N-C2', type:'Clinical', title:'Neuro: Cranial nerve examination', links:['N-L2','N-L3','N-L4','N-L6'], target:'24 Dec', iso:'2026-12-24' },
-      { id:'N-C3', type:'Clinical', title:'Neuro: Motor examination', links:['N-L1','N-L3','N-L8','N-L12','N-L14'], target:'24 Dec', iso:'2026-12-24' },
-      { id:'N-C4', type:'Clinical', title:'Neuro: Sensory examination', links:['N-L2','N-L4','N-L9','N-L12'], target:'24 Dec', iso:'2026-12-24' },
-      { id:'E-C1', type:'Clinical', title:'Endo: History taking', links:['E-L1','E-L3','E-L5'], target:'25 Dec', iso:'2026-12-25' },
-      { id:'E-C2', type:'Clinical', title:'Endo: General examination', links:['E-L4','E-L7','E-L9','E-L11'], target:'25 Dec', iso:'2026-12-25' },
-      { id:'E-C3', type:'Clinical', title:'Endo: Diabetic foot + Bedside', links:['E-L1','E-L2','E-L3'], target:'25 Dec', iso:'2026-12-25' },
-      { id:'E-C4', type:'Clinical', title:'Endo: Thyroid examination', links:['E-L5','E-L6'], target:'25 Dec', iso:'2026-12-25' },
+      { id:'N-C1', type:'Clinical', title:'Neuro: History taking', links:['N-L1','N-L5','N-L10','N-L11'], target:'24 Dec', iso:'2026-12-24', tg:'https://t.me/Arcana_collection/3671' },
+      { id:'N-C2', type:'Clinical', title:'Neuro: Cranial nerve examination', links:['N-L2','N-L3','N-L4','N-L6'], target:'24 Dec', iso:'2026-12-24', tg:'https://t.me/Arcana_collection/3787' },
+      { id:'N-C3', type:'Clinical', title:'Neuro: Motor examination', links:['N-L1','N-L3','N-L8','N-L12','N-L14'], target:'24 Dec', iso:'2026-12-24', tg:'https://t.me/Arcana_collection/4034' },
+      { id:'N-C4', type:'Clinical', title:'Neuro: Sensory examination', links:['N-L2','N-L4','N-L9','N-L12'], target:'24 Dec', iso:'2026-12-24', tg:'https://t.me/Arcana_collection/4071' },
+      { id:'E-C1', type:'Clinical', title:'Endo: History taking', links:['E-L1','E-L3','E-L5'], target:'25 Dec', iso:'2026-12-25', tg:'https://t.me/Arcana_collection/3785' },
+      { id:'E-C2', type:'Clinical', title:'Endo: General examination', links:['E-L4','E-L7','E-L9','E-L11'], target:'25 Dec', iso:'2026-12-25', tg:'https://t.me/Arcana_collection/3786' },
+      { id:'E-C3', type:'Clinical', title:'Endo: Diabetic foot + Bedside', links:['E-L1','E-L2','E-L3'], target:'25 Dec', iso:'2026-12-25', tg:'https://t.me/Arcana_collection/4559' },
+      { id:'E-C4', type:'Clinical', title:'Endo: Thyroid examination', links:['E-L5','E-L6'], target:'25 Dec', iso:'2026-12-25', tg:'https://t.me/Arcana_collection/4328' },
     ]
   },
   obs1: {
@@ -1620,6 +1620,17 @@ function paceNoteFor(mod) { return String(mod.paceNote || '').replace('{rate}', 
 function tgHrefFor(lec) {
   return (state.topicLinks && state.topicLinks[lec.id]) || lec.tg || DEFAULT_TG_BIG_DATA;
 }
+function pracBranch(mod, p) {
+  if (p.branch) return p.branch;
+  const pre = String(p.title || '').split(':')[0].trim();
+  return (mod.branches || []).indexOf(pre) !== -1 ? pre : '';
+}
+function pracBranchList(mod) {
+  const out = [];
+  (mod.practicals || []).forEach(p => { const b = pracBranch(mod, p); if (b && out.indexOf(b) === -1) out.push(b); });
+  return out;
+}
+function pracTgHref(p) { return p.tg || DEFAULT_TG_BIG_DATA; }
 function updateFooterCounts() {
   const el = document.getElementById('footerCounts');
   if (el) el.textContent = `${totalLectures()} Lectures & ${totalPracticals()} Cross-Linked OSCE Stations`;
@@ -1778,9 +1789,9 @@ function defaultState() {
     errors: { med2: [], obs1: [], peds1: [] },
     notes: { med2: '', obs1: '', peds1: '' },
     filters: {
-      med2: { q:'', branch:'all', status:'all', pType:'all' },
-      obs1: { q:'', branch:'all', status:'all', pType:'all' },
-      peds1: { q:'', branch:'all', status:'all', pType:'all' }
+      med2: { q:'', branch:'all', status:'all', pType:'all', pBranch:'all' },
+      obs1: { q:'', branch:'all', status:'all', pType:'all', pBranch:'all' },
+      peds1: { q:'', branch:'all', status:'all', pType:'all', pBranch:'all' }
     },
     adhkarProgress: { date: todayKey(), counts: {} },
     prayerLocation: null, // User MUST select their location
@@ -4783,12 +4794,23 @@ function renderLecturesTab(modId) {
 function renderPracticalsTab(modId) {
   const mod = MODULES[modId];
   const f = state.filters[modId];
-  const rows = mod.practicals.filter(p => f.pType === 'all' || p.type === f.pType);
+  const pBranch = f.pBranch || 'all';
+  const branchList = pracBranchList(mod);
+  const rows = mod.practicals.filter(p =>
+    (f.pType === 'all' || p.type === f.pType) &&
+    (pBranch === 'all' || pracBranch(mod, p) === pBranch)
+  );
 
   return `
     <div class="card p-3.5 mb-3 flex flex-wrap items-center justify-between gap-2">
       <div class="text-xs" style="color:var(--muted);">Tap any <strong>Lectures First</strong> badge to jump straight to that lecture. Tick Read (W), Practice (P), and Rev.</div>
-      <div class="flex gap-1.5">
+      <div class="flex flex-wrap gap-1.5 items-center">
+        ${branchList.length > 1 ? `
+          <select id="pracBranchSelect" class="px-3 py-1.5 rounded-lg border text-xs font-semibold bg-transparent" style="border-color:var(--border);">
+            <option value="all">All Branches</option>
+            ${branchList.map(b => `<option value="${b}" ${pBranch===b?'selected':''}>${b}</option>`).join('')}
+          </select>
+        ` : ''}
         ${['all','Skill Lab','Clinical'].map(t => `
           <button class="prac-type-btn px-3 py-1.5 rounded-lg text-xs font-semibold border ${f.pType===t?'text-white':''}" data-ptype="${t}" style="${f.pType===t?`background:${mod.color};border-color:${mod.color};`:'border-color:var(--border);'}">${t==='all'?'All':t}</button>
         `).join('')}
@@ -4803,6 +4825,7 @@ function renderPracticalsTab(modId) {
             <th class="p-2.5 whitespace-nowrap">Type</th>
             <th class="p-2.5">Skill Lab / Clinical Station</th>
             <th class="p-2.5 text-center whitespace-nowrap">Lectures First</th>
+            <th class="p-2.5 text-center whitespace-nowrap">TG</th>
             <th class="p-2.5 text-center whitespace-nowrap">Target</th>
             <th class="p-2.5 text-center">W</th>
             <th class="p-2.5 text-center">P</th>
@@ -4823,6 +4846,7 @@ function renderPracticalsTab(modId) {
               <td class="p-2.5 text-center">
                 ${p.links.map(lk => `<button class="xlink-badge" data-jump-sub="lectures" data-jump-id="${lk}" title="Jump to ${lk}">${lk}</button>`).join('')}
               </td>
+              <td class="p-2 text-center"><a class="tg-mini" href="${pracTgHref(p)}" target="_blank" rel="noopener" title="Open this station's data on the Arcana Telegram channel">TG ↗</a></td>
               <td class="p-2.5 text-center text-xs font-semibold whitespace-nowrap">${p.target}</td>
               ${['w','p','rev'].map(field => `
                 <td class="p-2 text-center">
@@ -4945,11 +4969,14 @@ function bindModuleEvents(modId) {
       state.filters[modId].branch = 'all';
       state.filters[modId].status = 'all';
       state.filters[modId].pType = 'all';
+      state.filters[modId].pBranch = 'all';
       pendingHighlightId = `row-${modId}-${targetSub}-${targetId}`;
       saveState(); renderApp();
     });
   });
 
+  const pBSel = document.getElementById('pracBranchSelect');
+  if (pBSel) pBSel.addEventListener('change', e => { state.filters[modId].pBranch = e.target.value; renderApp(); });
   document.querySelectorAll('.prac-type-btn').forEach(btn => {
     btn.addEventListener('click', () => { state.filters[modId].pType = btn.dataset.ptype; renderApp(); });
   });
