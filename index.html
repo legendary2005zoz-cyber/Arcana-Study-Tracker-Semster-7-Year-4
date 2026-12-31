@@ -1068,6 +1068,7 @@
         <button id="qrNextBtn" class="flex-1 py-2 rounded-xl text-white text-xs font-bold" style="background:#7D2337;">التالي ▶</button>
       </div>
       <div id="qrHint" class="text-[11px] mt-2 leading-relaxed" style="color:#555555;"></div>
+      <div id="qrPhotoNote" class="text-[11px] mt-1 leading-relaxed" style="color:#8B5E00;"></div>
     </div>
   </div>
 
@@ -3938,6 +3939,13 @@ document.addEventListener('click', (e) => {
   if (t.closest('#profileSaveBtn')) { e.preventDefault(); saveProfileGate(); return; }
   if (t.closest('#profilePhotoSkip')) { e.preventDefault(); _profileDraft.photo = ''; profilePaintGate(!profileDone()); saveProfileGate(); return; }
   if (t.closest('#stakeNoticeClose')) { e.preventDefault(); const n = document.getElementById('stakeNotice'); if (n) n.classList.remove('open'); return; }
+  if (t.closest('#newYearClose')) {
+    e.preventDefault();
+    try { localStorage.setItem(NEWYEAR_KEY, '1'); } catch (err) {}
+    const nb = document.getElementById('newYearBanner');
+    if (nb) nb.remove();
+    return;
+  }
   if (t.closest('#profilePhotoClear')) { e.preventDefault(); _profileDraft.photo = ''; profilePaintGate(!profileDone()); return; }
   const roleBtn = t.closest('.profile-role-btn');
   if (roleBtn && roleBtn.dataset.role) {
@@ -3968,6 +3976,25 @@ document.addEventListener('change', (e) => {
     });
   }
 });
+
+// ---- New Year 2027 banner (shows until 8 Jan 2027, closable per device) ----
+const NEWYEAR_KEY = 'arcana_newyear_2027_closed';
+const NEWYEAR_UNTIL = Date.parse('2027-01-08T00:00:00+02:00');
+function newYearBannerOpen() {
+  if (!(Date.now() < NEWYEAR_UNTIL)) return false;
+  try { if (localStorage.getItem(NEWYEAR_KEY) === '1') return false; } catch (e) {}
+  return true;
+}
+function renderNewYearBanner() {
+  if (!newYearBannerOpen()) return '';
+  return `
+    <div id="newYearBanner" class="card mb-4 p-2 relative" dir="rtl" style="border-color: rgba(194,155,82,0.55); background: linear-gradient(135deg, rgba(99,61,139,0.10), rgba(194,155,82,0.12));">
+      <button id="newYearClose" type="button" aria-label="إغلاق البانر" style="position:absolute; top:6px; left:6px; z-index:2; width:28px; height:28px; border-radius:50%; background: rgba(27,16,48,0.85); color:#fff; font-weight:800; font-size:14px; line-height:1; border:1px solid rgba(194,155,82,0.6);">✕</button>
+      <img src="newyear-2027.jpg" alt="أركانا — كل عام وأنتم بخير ٢٠٢٧" loading="lazy" decoding="async"
+           style="display:block; margin:0 auto; width:100%; max-width:430px; max-height:38vh; object-fit:contain; border-radius:14px;"
+           onerror="var b=document.getElementById('newYearBanner'); if(b) b.style.display='none';" />
+    </div>`;
+}
 
 function renderDashboard() {
   const mIds = ['med2', 'obs1', 'peds1'];
@@ -4001,6 +4028,7 @@ function renderDashboard() {
   const pomoSec = String(pomo.left % 60).padStart(2,'0');
 
   return `
+    ${renderNewYearBanner()}
     ${renderGreeting()}
     ${renderArcHero()}
 
@@ -6451,7 +6479,17 @@ function mergeJsonMax(a, b) {
 
 // Merge a bundle's progress into what this device already has: nothing is ever removed,
 // so importing can only add ticks, answers, flashcards and notes.
-function mergeProgressState(cur, inc) {
+function _hasProfile(p) { return !!(p && (p.done || p.name || p.role || p.photo)); }
+// What actually differs between two profiles (empty strings never count as a difference).
+function _profileDiffs(cur, inc) {
+  cur = cur || {}; inc = inc || {};
+  const diffs = [];
+  if (inc.name && inc.name !== cur.name) diffs.push('name');
+  if (inc.role && inc.role !== cur.role) diffs.push('role');
+  if (inc.photo && inc.photo !== cur.photo) diffs.push('photo');
+  return diffs;
+}
+function mergeProgressState(cur, inc, profileMode) {
   cur = cur || {};
   inc = inc || {};
   const out = Object.assign({}, cur);
@@ -6531,8 +6569,25 @@ function mergeProgressState(cur, inc) {
   const curTas = cur.tasbih || {}, incTas = inc.tasbih || {};
   out.tasbih = Object.assign({}, curTas, { total: Math.max(Number(curTas.total) || 0, Number(incTas.total) || 0) });
 
-  // Device preferences and identity stay with this device unless it has none yet.
-  if ((!cur.profile || !cur.profile.done) && inc.profile) out.profile = inc.profile;
+  // Profile: taken when this device has none; never silently overwritten when it has one.
+  // A photo only replaces another photo when the incoming one is bigger (higher resolution),
+  // so a QR thumbnail can never downgrade a real picture.
+  const cp = cur.profile || {}, ip = inc.profile || {};
+  if (_hasProfile(ip)) {
+    if (!_hasProfile(cp) || profileMode === 'replace') {
+      out.profile = Object.assign({}, cp, ip);
+      // never downgrade an existing picture to a smaller (lower-resolution) one
+      if (ip.photo && cp.photo && String(ip.photo).length < String(cp.photo).length) out.profile.photo = cp.photo;
+    } else if (profileMode === 'keep') {
+      out.profile = cp;
+    } else {
+      out.profile = Object.assign({}, cp);
+      if (!cp.name && ip.name) out.profile.name = ip.name;
+      if (!cp.role && ip.role) out.profile.role = ip.role;
+      if (!cp.photo && ip.photo) out.profile.photo = ip.photo;
+      if (ip.done) out.profile.done = true;
+    }
+  }
   if (!out.prayerLocation && inc.prayerLocation) out.prayerLocation = inc.prayerLocation;
 
   // Renumbering flags: keep this device's already-migrated data authoritative.
@@ -6549,7 +6604,7 @@ function _snapshotBeforeImport() {
   } catch (e) { return false; }
 }
 
-function applyProgressBundle(bundle) {
+function applyProgressBundle(bundle, profileMode) {
   const incRaw = (bundle && bundle.state) ? bundle.state : bundle;
   if (!incRaw || typeof incRaw !== 'object' || Array.isArray(incRaw)) throw new Error('bad-bundle');
   let inc = incRaw;
@@ -6560,7 +6615,7 @@ function applyProgressBundle(bundle) {
   if (inc.numSyncV3 === false) {
     inc = Object.assign({}, inc, { lectures: remapLectureStateV3(inc.lectures), topicLinks: remapLectureIdStoreV3(inc.topicLinks || {}) });
   }
-  const merged = mergeProgressState(state, inc);
+  const merged = mergeProgressState(state, inc, profileMode || 'auto');
   const snapOk = _snapshotBeforeImport();
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
@@ -6627,6 +6682,22 @@ async function decodeProgressCode(rawIn) {
   return JSON.parse(new TextDecoder('utf-8').decode(_bytesFromB64(raw)));
 }
 
+// Returns 'auto' (device has no profile), 'replace' or 'keep'.
+function _askProfileMode(incState) {
+  const incP = (incState && incState.profile) || {};
+  const curP = state.profile || {};
+  if (!_hasProfile(incP) || !_hasProfile(curP)) return 'auto';
+  const diffs = _profileDiffs(curP, incP);
+  if (!diffs.length) return 'auto';
+  const roleAr = r => r === 'doctora' ? 'دكتورة' : (r ? 'دكتور' : '');
+  const curDesc = (curP.name || '—') + (curP.role ? ' (' + roleAr(curP.role) + ')' : '');
+  const incDesc = (incP.name || '—') + (incP.role ? ' (' + roleAr(incP.role) + ')' : '');
+  const bits = [];
+  if (diffs.indexOf('name') >= 0) bits.push('الاسم');
+  if (diffs.indexOf('role') >= 0) bits.push('دكتور/دكتورة');
+  if (diffs.indexOf('photo') >= 0) bits.push('الصورة');
+  return confirm('الجهاز ده فيه بروفايل: ' + curDesc + '\nاللي جاي: ' + incDesc + '\n\nفي فرق في: ' + bits.join('، ') + '\n\nتحب تستبدل بروفايل الجهاز ببتاع اللي جاي؟\nموافق = استبدال · إلغاء = يفضل زي ما هو') ? 'replace' : 'keep';
+}
 function _confirmImport(incState, label) {
   const s = summarizeProgress(incState);
   const head = label ? label + '\n\n' : '';
@@ -6693,7 +6764,7 @@ if (applySyncBtn) applySyncBtn.addEventListener('click', async () => {
     const bundle = await decodeProgressCode(raw);
     const incState = (bundle && bundle.state) ? bundle.state : bundle;
     if (!_confirmImport(incState, 'كود التقدم')) return;
-    applyProgressBundle(bundle);
+    applyProgressBundle(bundle, _askProfileMode(incState));
     if (box) box.value = '';
     document.getElementById('backupModal').classList.add('hidden');
     _afterImport('اتدمج التقدم');
@@ -6767,9 +6838,9 @@ function _qrParseAiUid(uid) {
 }
 function _qrAiUid(p) { return p.lec + (p.t === 0 ? '_M' : '_S') + p.n; }
 
-function qrBuildPayload() {
+function qrBuildPayload(photoB64) {
   const w = _qrBuf();
-  w.byte(65); w.byte(50); // 'A2'
+  w.byte(65); w.byte(51); // 'A3'
 
   // 1. lectures
   const lec = state.lectures || {};
@@ -6929,6 +7000,7 @@ function qrBuildPayload() {
   // 10. profile + location
   w.str((state.profile || {}).role || '');
   w.str((state.profile || {}).name || '');
+  w.str(photoB64 || '');
   const loc = state.prayerLocation;
   if (loc && typeof loc.lat === 'number' && typeof loc.lon === 'number') {
     w.byte(1); w.varint(Math.round((loc.lat + 90) * 1e5)); w.varint(Math.round((loc.lon + 180) * 1e5));
@@ -6945,7 +7017,7 @@ function qrBuildPayload() {
 
 function qrParsePayload(bytes) {
   const r = _qrReader(bytes);
-  if (r.byte() !== 65 || r.byte() !== 50) throw new Error('qr-version');
+  if (r.byte() !== 65 || r.byte() !== 51) throw new Error('qr-version');
   const st = { lectures: {}, practicals: {}, errors: { med2: [], obs1: [], peds1: [] }, notes: { med2: '', obs1: '', peds1: '' },
                qbankAnswers: {}, aiBankProgress: {}, savedFlashcards: [], studyDays: [], quranDoneSurahs: {} };
 
@@ -7049,8 +7121,10 @@ function qrParsePayload(bytes) {
   st.xpPenalty = r.varint();
   st.tasbih = { total: r.varint() };
 
-  const role = r.str(), name = r.str();
-  if (role || name) st.profile = { role: role, name: name, done: !!(role || name), photo: '' };
+  const role = r.str(), name = r.str(), photo = r.str();
+  if (role || name || photo) {
+    st.profile = { role: role, name: name, done: !!(role || name), photo: photo ? ('data:image/jpeg;base64,' + photo) : '' };
+  }
   const hasLoc = r.byte();
   if (hasLoc) st.prayerLocation = { lat: r.varint() / 1e5 - 90, lon: r.varint() / 1e5 - 180 };
 
@@ -7063,13 +7137,49 @@ function qrParsePayload(bytes) {
   return { state: st, ls: ls };
 }
 
-async function qrPackPayload() {
-  const bytes = qrBuildPayload();
+async function _qrPackBytes(bytes) {
   if (_hasCompressionStream()) {
     const gz = await _gzipBytes(bytes);
     return 'G' + _b64FromBytes(gz);
   }
   return 'R' + _b64FromBytes(bytes);
+}
+// A photo is only worth carrying if it does not push the transfer past 3 codes.
+// Biggest thumbnail that fits wins; if nothing fits, the transfer goes without it.
+const QR_MAX_CHARS = 6000;
+function qrDownscalePhoto(dataUrl, size, quality) {
+  return new Promise(resolve => {
+    try {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = size; c.height = size;
+          const ctx = c.getContext('2d');
+          const scale = Math.max(size / img.width, size / img.height);
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          ctx.drawImage(img, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+          const out = c.toDataURL('image/jpeg', quality);
+          resolve(out.indexOf('data:image/jpeg;base64,') === 0 ? out.slice('data:image/jpeg;base64,'.length) : '');
+        } catch (e) { resolve(''); }
+      };
+      img.onerror = () => resolve('');
+      img.src = dataUrl;
+    } catch (e) { resolve(''); }
+  });
+}
+async function qrPackPayload() {
+  const baseCode = await _qrPackBytes(qrBuildPayload(''));
+  const photo = (state.profile && state.profile.photo) ? String(state.profile.photo) : '';
+  if (!photo) return { code: baseCode, photo: null };
+  for (const size of [96, 80, 64, 48]) {
+    const small = await qrDownscalePhoto(photo, size, 0.72);
+    if (!small) continue;
+    const code = await _qrPackBytes(qrBuildPayload(small));
+    if (code.length <= QR_MAX_CHARS) return { code: code, photo: size };
+  }
+  return { code: baseCode, photo: 0 };
 }
 async function qrUnpackPayload(code) {
   const head = code.charAt(0);
@@ -7194,10 +7304,17 @@ async function qrStartShow() {
   const lbl = document.getElementById('qrStepLabel');
   if (lbl) lbl.textContent = 'جاري تجهيز الأكواد...';
   try {
-    const code = await qrPackPayload();
-    _qrChunks = qrChunksFromCode(code);
+    const packed = await qrPackPayload();
+    _qrChunks = qrChunksFromCode(packed.code);
     _qrIndex = 0;
     qrShowCurrent();
+    const hasPhoto = !!(state.profile && state.profile.photo);
+    const note = document.getElementById('qrPhotoNote');
+    if (note) {
+      if (hasPhoto && !packed.photo) note.textContent = '⚠️ الصورة الشخصية مش هتتنقل في الـ QR (الحمولة كبيرة) — استخدم ملف .txt لو عايزها بجودتها الأصلية.';
+      else if (hasPhoto) note.textContent = 'الصورة الشخصية هتتنقل مصغّرة (' + packed.photo + '×' + packed.photo + ') — ملف .txt بينقلها بجودتها الأصلية.';
+      else note.textContent = '';
+    }
   } catch (e) {
     if (lbl) lbl.textContent = 'مش قادر أجهز الأكواد — استخدم «ابعت التقدم»';
   }
@@ -7371,7 +7488,7 @@ async function qrFinishImport(parts) {
     bundle.state.savedFlashcards = cards.filter(c => c && c.front);
     const snap = summarizeProgress(bundle.state);
     if (!_confirmImport(bundle.state, 'QR')) { _qrClearStore(); qrStopScanner(); return; }
-    applyProgressBundle(bundle);
+    applyProgressBundle(bundle, _askProfileMode(bundle.state));
     _qrClearStore();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     try { sessionStorage.setItem('arcana_qr_done', JSON.stringify({ lec: snap.lec, ans: snap.ans, fc: bundle.state.savedFlashcards.length, missing: hyd.missing })); } catch (e) {}
@@ -7542,7 +7659,7 @@ document.getElementById('importJsonInput').addEventListener('change', async e =>
     const incState = (bundle && bundle.state) ? bundle.state : bundle;
     if (!incState || typeof incState !== 'object' || Array.isArray(incState)) throw new Error('bad-bundle');
     if (!_confirmImport(incState, file.name)) { input.value = ''; return; }
-    applyProgressBundle(bundle);
+    applyProgressBundle(bundle, _askProfileMode(incState));
     input.value = '';
     document.getElementById('backupModal').classList.add('hidden');
     _afterImport('اتدمج التقدم');
