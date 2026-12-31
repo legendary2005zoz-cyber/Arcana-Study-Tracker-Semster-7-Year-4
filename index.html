@@ -1021,6 +1021,7 @@
       </div>
       <p class="text-xs mb-3" style="color: var(--muted);">التقدم محفوظ جوه المتصفح على كل جهاز. للنقل من اللاب للموبايل: اضغط <strong>ابعت التقدم</strong> — بيعمل ملف <strong>arcana-progress-التاريخ.txt</strong> — وابعته لنفسك على واتساب (أو الدرايف)، وبعدين على الموبايل اضغط <strong>استورد ملف التقدم</strong> واختار الملف من Downloads. الاستيراد بيدمج مع اللي عندك ومش بيشيل حاجة.</p>
       <div class="flex flex-col gap-2.5">
+        <button id="qrShowBtn" class="w-full py-2.5 rounded-xl text-white text-sm font-bold" style="background: var(--arcana);">📷 اعرض QR — صوّره بكاميرا الموبايل</button>
         <button id="shareProgressBtn" class="w-full py-2.5 rounded-xl text-white text-sm font-bold" style="background: var(--islamic);">📤 ابعت التقدم للموبايل</button>
         <label class="w-full py-2 rounded-xl text-center text-sm font-semibold border cursor-pointer" style="border-color: var(--border);">
           📥 استورد ملف التقدم
@@ -1037,6 +1038,35 @@
         <button id="resetProgressBtn" class="w-full py-2 rounded-xl text-xs font-semibold text-red-600 border border-red-200 mt-1">Reset All Study Progress</button>
       </div>
       </div>
+    </div>
+  </div>
+
+  <!-- QR TRANSFER: laptop shows these, the phone camera opens them -->
+  <div id="qrTransferModal" class="hidden fixed inset-0 z-[75] bg-black/85 flex items-center justify-center p-3">
+    <div class="rounded-2xl p-3 w-full max-w-xl text-center" style="background:#ffffff;">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="font-bold text-sm" style="color:#111111;">صوّر الكود بكاميرا الموبايل</h3>
+        <button id="qrCloseBtn" class="p-1 rounded-lg" style="color:#666666;">✕</button>
+      </div>
+      <div id="qrStepLabel" class="text-xs font-bold mb-2" style="color:#7D2337;"></div>
+      <canvas id="qrCanvas" class="mx-auto" style="max-width:100%; height:auto; image-rendering:pixelated;"></canvas>
+      <div class="flex gap-2 mt-3">
+        <button id="qrPrevBtn" class="flex-1 py-2 rounded-xl border text-xs font-bold" style="border-color:#dddddd; color:#333333;">◀ السابق</button>
+        <button id="qrNextBtn" class="flex-1 py-2 rounded-xl text-white text-xs font-bold" style="background:#7D2337;">التالي ▶</button>
+      </div>
+      <div id="qrHint" class="text-[11px] mt-2 leading-relaxed" style="color:#555555;"></div>
+    </div>
+  </div>
+
+  <!-- QR TRANSFER: shown on the phone after the camera opens a code -->
+  <div id="qrIncomingModal" class="hidden fixed inset-0 z-[80] bg-black/85 flex items-center justify-center p-4">
+    <div class="rounded-2xl p-4 w-full max-w-sm text-center" style="background:#ffffff;">
+      <div class="text-3xl mb-2">📷</div>
+      <div id="qrIncomingText" class="text-sm font-bold mb-3" style="color:#111111;"></div>
+      <div class="w-full h-2 rounded-full overflow-hidden" style="background:#eeeeee;">
+        <div id="qrIncomingBar" class="h-full" style="width:0%; background:#7D2337; transition:width .3s;"></div>
+      </div>
+      <button id="qrIncomingClose" class="mt-4 text-xs underline" style="color:#555555;">إغلاق</button>
     </div>
   </div>
 
@@ -1134,6 +1164,17 @@
   <div id="toastContainer" class="toast-container"></div>
 
 <script src="./games/games.js"></script>
+<script>
+/* qrcode-generator 1.4.4 — MIT, Copyright (c) 2009 Kazuhiko Arase — embedded, no CDN */
+/**
+ * Minified by jsDelivr using Terser v5.37.0.
+ * Original file: /npm/qrcode-generator@1.4.4/qrcode.js
+ *
+ * Do NOT use SRI with dynamically generated files! More information: https://www.jsdelivr.com/using-sri-with-dynamic-files
+ */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,(function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1}))},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}((function(){return qrcode}));
+//# sourceMappingURL=/sm/26b4b0d0b1e283d6b3ec9857ac597d7a60c76ac17be1ef4c965f03086de426bb.map
+</script>
 <script>
 // ==================== 0. AUDIO BANK, RPG LEVELS, DUAS & MOTIVATION ====================
 const ARCANA_AUDIO = {"eg_boost_1": "audio/eg_boost_1.mp3", "eg_boost_2": "audio/eg_boost_2.mp3", "eg_boost_3": "audio/eg_boost_3.mp3", "eg_boost_4": "audio/eg_boost_4.mp3", "eg_boost_5": "audio/eg_boost_5.mp3", "eg_levelup_m": "audio/eg_levelup_m.mp3", "eg_levelup_f": "audio/eg_levelup_f.mp3", "eg_prayer_rem": "audio/eg_prayer_rem.mp3", "eg_timer_done_m": "audio/eg_timer_done_m.mp3", "eg_timer_done_f": "audio/eg_timer_done_f.mp3", "eg_boost_6": "audio/eg_boost_6.mp3", "eg_boost_7": "audio/eg_boost_7.mp3", "eg_boost_8": "audio/eg_boost_8.mp3", "eg_boost_9": "audio/eg_boost_9.mp3", "eg_boost_10": "audio/eg_boost_10.mp3", "eg_boost_11": "audio/eg_boost_11.mp3", "eg_boost_12": "audio/eg_boost_12.mp3", "eg_boost_13": "audio/eg_boost_13.mp3", "eg_boost_14": "audio/eg_boost_14.mp3", "eg_boost_15": "audio/eg_boost_15.mp3", "eg_danger_1": "audio/eg_danger_1.mp3", "eg_danger_2": "audio/eg_danger_2.mp3", "eg_danger_3": "audio/eg_danger_3.mp3", "eg_danger_4": "audio/eg_danger_4.mp3", "eg_danger_5": "audio/eg_danger_5.mp3", "eg_danger_6": "audio/eg_danger_6.mp3", "eg_danger_7": "audio/eg_danger_7.mp3", "eg_danger_8": "audio/eg_danger_8.mp3", "eg_danger_9": "audio/eg_danger_9.mp3", "eg_danger_10": "audio/eg_danger_10.mp3", "eg_danger_11": "audio/eg_danger_11.mp3", "eg_danger_12": "audio/eg_danger_12.mp3", "eg_danger_13": "audio/eg_danger_13.mp3", "eg_danger_14": "audio/eg_danger_14.mp3", "eg_danger_15": "audio/eg_danger_15.mp3", "eg_azan": "audio/eg_azan.mp3"};
@@ -6637,6 +6678,580 @@ if (applySyncBtn) applySyncBtn.addEventListener('click', async () => {
   }
 });
 
+// ==================== QR PROGRESS TRANSFER ====================
+// A compact binary form of the progress, shown as a few QR codes on the laptop.
+// The phone camera opens one link per code; the site collects them and merges.
+const QR_STORE_KEY = 'arcana_qr_transfer_v1';
+const QR_SUBS = ['cardio', 'endo', 'neuro', 'obs', 'peds1', 'peds2'];
+
+function _qrBuf() {
+  const out = [];
+  return {
+    byte(v) { out.push(v & 255); },
+    varint(n) {
+      let x = Math.floor(Number(n) || 0);
+      if (x < 0) x = 0;
+      while (true) {
+        const b = x & 0x7f;
+        x = Math.floor(x / 128);
+        if (x) out.push(b | 0x80); else { out.push(b); break; }
+      }
+    },
+    str(s) {
+      const bytes = new TextEncoder().encode(s == null ? '' : String(s));
+      this.varint(bytes.length);
+      for (let i = 0; i < bytes.length; i++) out.push(bytes[i]);
+    },
+    bytes(arr) { for (let i = 0; i < arr.length; i++) out.push(arr[i]); },
+    out() { return new Uint8Array(out); }
+  };
+}
+function _qrReader(bytes) {
+  let i = 0;
+  return {
+    byte() { if (i >= bytes.length) throw new Error('qr-eof'); return bytes[i++]; },
+    varint() {
+      let shift = 0, val = 0;
+      for (;;) {
+        const b = this.byte();
+        val += (b & 0x7f) * Math.pow(2, shift);
+        shift += 7;
+        if (!(b & 0x80)) break;
+        if (shift > 49) throw new Error('qr-varint');
+      }
+      return val;
+    },
+    str() { const n = this.varint(); const s = new TextDecoder('utf-8').decode(bytes.subarray(i, i + n)); i += n; return s; },
+    raw(n) { const s = bytes.subarray(i, i + n); i += n; return s; },
+    done() { return i >= bytes.length; }
+  };
+}
+// uid -> {k:0|1, s, c, q}  (k0 = "subj_cN_qM", k1 = "subj::N::M")
+function _qrParseQbUid(uid) {
+  let m = /^([a-z0-9]+)_c(\d+)_q(\d+)$/.exec(uid);
+  if (m) { const s = QR_SUBS.indexOf(m[1]); if (s >= 0) return { k: 0, s: s, c: +m[2], q: +m[3] }; }
+  m = /^([a-z0-9]+)::(\d+)::(\d+)$/.exec(uid);
+  if (m) { const s = QR_SUBS.indexOf(m[1]); if (s >= 0) return { k: 1, s: s, c: +m[2], q: +m[3] }; }
+  return null;
+}
+function _qrQbUid(p) { return p.k === 1 ? (QR_SUBS[p.s] + '::' + p.c + '::' + p.q) : (QR_SUBS[p.s] + '_c' + p.c + '_q' + p.q); }
+// "cardio_L1_M12" -> {lec:'cardio_L1', t:0, n:12}
+function _qrParseAiUid(uid) {
+  const m = /^(.+)_([MS])(\d+)$/.exec(uid);
+  if (!m) return null;
+  return { lec: m[1], t: m[2] === 'M' ? 0 : 1, n: +m[3] };
+}
+function _qrAiUid(p) { return p.lec + (p.t === 0 ? '_M' : '_S') + p.n; }
+
+function qrBuildPayload() {
+  const w = _qrBuf();
+  w.byte(65); w.byte(50); // 'A2'
+
+  // 1. lectures
+  const lec = state.lectures || {};
+  const lecKeys = Object.keys(lec);
+  w.varint(lecKeys.length);
+  lecKeys.forEach(k => {
+    const v = lec[k] || {};
+    w.str(k);
+    let f = 0;
+    if (v.w) f |= 1;
+    if (v.s) f |= 2;
+    if (v.mcq) f |= 4;
+    if (v.r1) f |= 8;
+    if (v.r2) f |= 16;
+    w.byte(f);
+  });
+
+  // 2. practicals
+  const pr = state.practicals || {};
+  const prKeys = Object.keys(pr);
+  w.varint(prKeys.length);
+  prKeys.forEach(k => {
+    const v = pr[k] || {};
+    w.str(k);
+    let f = 0;
+    if (v.w) f |= 1;
+    if (v.p) f |= 2;
+    if (v.rev) f |= 4;
+    w.byte(f);
+    w.str(v.conf || '');
+  });
+
+  // 3. error log
+  ['med2', 'obs1', 'peds1'].forEach(m => {
+    const list = (state.errors && state.errors[m]) || [];
+    w.varint(list.length);
+    list.forEach(e => {
+      w.str(e && e.source || '');
+      w.str(e && e.wrong || '');
+      w.str(e && e.right || '');
+      w.byte(e && e.fixed ? 1 : 0);
+    });
+  });
+
+  // 4. notes
+  ['med2', 'obs1', 'peds1'].forEach(m => w.str((state.notes && state.notes[m]) || ''));
+
+  // 5. Q-Bank answers
+  const tri = [], raw = [];
+  Object.keys(state.qbankAnswers || {}).forEach(uid => {
+    const v = state.qbankAnswers[uid] || {};
+    let st;
+    if (v.revealed) st = 32;
+    else {
+      const ch = (typeof v.chosen === 'number' && v.chosen >= 0 && v.chosen <= 6) ? v.chosen : 7;
+      st = ch;
+      if (typeof v.correct === 'boolean') { st |= 8; if (v.correct) st |= 16; }
+    }
+    const p = _qrParseQbUid(uid);
+    if (p) tri.push({ p: p, st: st }); else raw.push({ uid: uid, st: st });
+  });
+  tri.sort((a, b) => (a.p.s - b.p.s) || (a.p.c - b.p.c) || (a.p.q - b.p.q) || (a.p.k - b.p.k));
+  w.varint(tri.length);
+  let prevS = -1, prevC = 0, prevQ = 0, prevK = 0;
+  tri.forEach(it => {
+    const p = it.p;
+    const ts = p.k * 8 + p.s;
+    w.byte(ts);
+    if (ts !== (prevK * 8 + prevS)) { w.varint(p.c + 1); w.varint(p.q); }
+    else if (p.c === prevC) { w.varint(0); w.varint(p.q - prevQ); }
+    else { w.varint(p.c - prevC); w.varint(p.q); }
+    w.byte(it.st);
+    prevK = p.k; prevS = p.s; prevC = p.c; prevQ = p.q;
+  });
+  w.varint(raw.length);
+  raw.forEach(it => { w.str(it.uid); w.byte(it.st); });
+
+  // 6. AI-bank answers
+  const ai = state.aiBankProgress || {};
+  const aiParsed = [], aiRaw = [];
+  Object.keys(ai).forEach(uid => {
+    const v = ai[uid];
+    let st;
+    if (typeof v === 'boolean') st = v ? 6 : 7;
+    else if (typeof v === 'string' && v.length === 1 && v >= 'A' && v <= 'E') st = v.charCodeAt(0) - 65;
+    else st = 7;
+    const p = _qrParseAiUid(uid);
+    if (p) aiParsed.push({ p: p, st: st }); else aiRaw.push({ uid: uid, st: st });
+  });
+  aiParsed.sort((a, b) => (a.p.lec < b.p.lec ? -1 : a.p.lec > b.p.lec ? 1 : (a.p.t - b.p.t) || (a.p.n - b.p.n)));
+  const lecDict = [];
+  const lecIdx = {};
+  aiParsed.forEach(it => { if (lecIdx[it.p.lec] === undefined) { lecIdx[it.p.lec] = lecDict.length; lecDict.push(it.p.lec); } });
+  w.varint(lecDict.length);
+  lecDict.forEach(L => w.str(L));
+  w.varint(aiParsed.length);
+  let prevL = 0, prevT = -1, prevN = 0;
+  aiParsed.forEach(it => {
+    const p = it.p;
+    const li = lecIdx[p.lec];
+    w.varint(li - prevL >= 0 ? li - prevL : li);
+    w.byte(p.t);
+    if (li === prevL && p.t === prevT) w.varint(p.n - prevN); else w.varint(p.n);
+    w.byte(it.st);
+    prevL = li; prevT = p.t; prevN = p.n;
+  });
+  w.varint(aiRaw.length);
+  aiRaw.forEach(it => { w.str(it.uid); w.byte(it.st); });
+
+  // 7. flashcards (text is rebuilt from the question banks on import)
+  const cards = (state.savedFlashcards || []).filter(c => c && c.id);
+  const base = cards.reduce((m, c) => Math.min(m, Number(c.nextReview) || Date.now()), Date.now());
+  w.varint(cards.length);
+  w.varint(base);
+  cards.forEach(c => {
+    const id = String(c.id);
+    const qb = _qrParseQbUid(id);
+    if (qb) { w.byte(0); w.byte(qb.k * 8 + qb.s); w.varint(qb.c); w.varint(qb.q); }
+    else {
+      const aiId = id.indexOf('ai_') === 0 ? id.slice(3) : id;
+      const ap = _qrParseAiUid(aiId);
+      if (ap) { w.byte(1); w.str(ap.lec); w.byte(ap.t); w.varint(ap.n); }
+      else { w.byte(2); w.str(id); }
+    }
+    w.varint(Number(c.intervalDays) || 1);
+    w.varint(Math.max(0, (Number(c.nextReview) || base) - base));
+  });
+
+  // 8. study days
+  const days = (state.studyDays || []).filter(d => typeof d === 'string');
+  const epoch = d => Math.round(Date.parse(d + 'T00:00:00Z') / 86400000);
+  let startDay = 0, span = 0;
+  if (days.length) {
+    const nums = days.map(epoch).filter(n => isFinite(n));
+    startDay = Math.min.apply(null, nums);
+    const endDay = Math.max.apply(null, nums);
+    span = Math.max(1, endDay - startDay + 1);
+    const bits = new Uint8Array(Math.ceil(span / 8));
+    nums.forEach(n => { const d = n - startDay; bits[d >> 3] |= (1 << (d & 7)); });
+    w.varint(startDay);
+    w.varint(span);
+    w.bytes(bits);
+  } else { w.varint(0); w.varint(0); }
+
+  // 9. quran + counters
+  let surahs = 0;
+  Object.keys(state.quranDoneSurahs || {}).forEach(k => { const n = Number(k); if (n >= 1 && n <= 114) surahs |= Math.pow(2, n - 1); });
+  const sBytes = new Uint8Array(15);
+  for (let b = 0; b < 15; b++) sBytes[b] = Math.floor(surahs / Math.pow(256, b)) & 255;
+  w.bytes(sBytes);
+  w.varint(Number(state.quranListenSec) || 0);
+  w.varint(Number(state.focusSessions) || 0);
+  w.varint(typeof state.studyMinutes === 'number' ? (Math.max(0, state.studyMinutes) + 1) : 0);
+  w.varint(Number(state.xpPenalty) || 0);
+  w.varint(Number((state.tasbih || {}).total) || 0);
+
+  // 10. profile + location
+  w.str((state.profile || {}).role || '');
+  w.str((state.profile || {}).name || '');
+  const loc = state.prayerLocation;
+  if (loc && typeof loc.lat === 'number' && typeof loc.lon === 'number') {
+    w.byte(1); w.varint(Math.round((loc.lat + 90) * 1e5)); w.varint(Math.round((loc.lon + 180) * 1e5));
+  } else { w.byte(0); }
+
+  // 11. OSCE scores + topic links (raw JSON, small)
+  let osce = '';
+  try { osce = localStorage.getItem('arcana_endo_osce_v1') || ''; } catch (e) {}
+  w.str(osce);
+  w.str(JSON.stringify(state.topicLinks || {}));
+
+  return w.out();
+}
+
+function qrParsePayload(bytes) {
+  const r = _qrReader(bytes);
+  if (r.byte() !== 65 || r.byte() !== 50) throw new Error('qr-version');
+  const st = { lectures: {}, practicals: {}, errors: { med2: [], obs1: [], peds1: [] }, notes: { med2: '', obs1: '', peds1: '' },
+               qbankAnswers: {}, aiBankProgress: {}, savedFlashcards: [], studyDays: [], quranDoneSurahs: {} };
+
+  const nLec = r.varint();
+  for (let i = 0; i < nLec; i++) {
+    const k = r.str(); const f = r.byte();
+    st.lectures[k] = { w: !!(f & 1), s: !!(f & 2), mcq: !!(f & 4), r1: !!(f & 8), r2: !!(f & 16) };
+  }
+  const nPr = r.varint();
+  for (let i = 0; i < nPr; i++) {
+    const k = r.str(); const f = r.byte(); const conf = r.str();
+    st.practicals[k] = { w: !!(f & 1), p: !!(f & 2), rev: !!(f & 4), conf: conf };
+  }
+  ['med2', 'obs1', 'peds1'].forEach(m => {
+    const n = r.varint();
+    for (let i = 0; i < n; i++) {
+      const source = r.str(), wrong = r.str(), right = r.str(), fixed = r.byte();
+      st.errors[m].push({ source: source, wrong: wrong, right: right, fixed: !!fixed });
+    }
+  });
+  ['med2', 'obs1', 'peds1'].forEach(m => { st.notes[m] = r.str(); });
+
+  const nTri = r.varint();
+  let prevS = -1, prevC = 0, prevQ = 0, prevK = 0;
+  for (let i = 0; i < nTri; i++) {
+    const ts = r.byte();
+    const k = ts >= 8 ? 1 : 0, s = ts >= 8 ? ts - 8 : ts;
+    let c, q;
+    const dc = r.varint();
+    if (ts !== (prevK * 8 + prevS)) { c = dc - 1; q = r.varint(); }
+    else if (dc === 0) { c = prevC; q = prevQ + r.varint(); }
+    else { c = prevC + dc; q = r.varint(); }
+    const stb = r.byte();
+    const uid = _qrQbUid({ k: k, s: s, c: c, q: q });
+    const obj = {};
+    if (stb & 32) obj.revealed = true;
+    else { obj.chosen = stb & 7; if (stb & 8) obj.correct = !!(stb & 16); }
+    st.qbankAnswers[uid] = obj;
+    prevK = k; prevS = s; prevC = c; prevQ = q;
+  }
+  const nRaw = r.varint();
+  for (let i = 0; i < nRaw; i++) {
+    const uid = r.str(); const stb = r.byte();
+    const obj = {};
+    if (stb & 32) obj.revealed = true;
+    else { obj.chosen = stb & 7; if (stb & 8) obj.correct = !!(stb & 16); }
+    st.qbankAnswers[uid] = obj;
+  }
+
+  const nDict = r.varint();
+  const dict = [];
+  for (let i = 0; i < nDict; i++) dict.push(r.str());
+  const nAi = r.varint();
+  let prevL = 0, prevT = -1, prevN = 0;
+  for (let i = 0; i < nAi; i++) {
+    const dl = r.varint();
+    const li = (i === 0) ? dl : prevL + dl;
+    const t = r.byte();
+    const n = (li === prevL && t === prevT) ? prevN + r.varint() : r.varint();
+    const stb = r.byte();
+    const uid = _qrAiUid({ lec: dict[li] || '', t: t, n: n });
+    st.aiBankProgress[uid] = stb === 6 ? true : stb === 7 ? false : String.fromCharCode(65 + stb);
+    prevL = li; prevT = t; prevN = n;
+  }
+  const nAiRaw = r.varint();
+  for (let i = 0; i < nAiRaw; i++) {
+    const uid = r.str(); const stb = r.byte();
+    st.aiBankProgress[uid] = stb === 6 ? true : stb === 7 ? false : String.fromCharCode(65 + stb);
+  }
+
+  const nCards = r.varint();
+  const cardBase = r.varint();
+  for (let i = 0; i < nCards; i++) {
+    const kind = r.byte();
+    let id = '';
+    if (kind === 0) { const ts = r.byte(); const k = ts >= 8 ? 1 : 0, s = ts >= 8 ? ts - 8 : ts; id = _qrQbUid({ k: k, s: s, c: r.varint(), q: r.varint() }); }
+    else if (kind === 1) { id = 'ai_' + _qrAiUid({ lec: r.str(), t: r.byte(), n: r.varint() }); }
+    else { id = r.str(); }
+    const interval = r.varint();
+    const nextReview = cardBase + r.varint();
+    st.savedFlashcards.push({ id: id, intervalDays: interval || 1, nextReview: nextReview });
+  }
+
+  const startDay = r.varint(), span = r.varint();
+  if (span > 0) {
+    const bits = r.raw(Math.ceil(span / 8));
+    for (let d = 0; d < span; d++) {
+      if (bits[d >> 3] & (1 << (d & 7))) {
+        const ms = (startDay + d) * 86400000;
+        st.studyDays.push(new Date(ms).toISOString().slice(0, 10));
+      }
+    }
+  }
+  const sBytes = r.raw(15);
+  let surahs = 0;
+  for (let b = 0; b < 15; b++) surahs += sBytes[b] * Math.pow(256, b);
+  for (let n = 1; n <= 114; n++) { if (Math.floor(surahs / Math.pow(2, n - 1)) % 2 === 1) st.quranDoneSurahs[n] = true; }
+  st.quranListenSec = r.varint();
+  st.focusSessions = r.varint();
+  const _sm = r.varint(); if (_sm > 0) st.studyMinutes = _sm - 1;
+  st.xpPenalty = r.varint();
+  st.tasbih = { total: r.varint() };
+
+  const role = r.str(), name = r.str();
+  if (role || name) st.profile = { role: role, name: name, done: !!(role || name), photo: '' };
+  const hasLoc = r.byte();
+  if (hasLoc) st.prayerLocation = { lat: r.varint() / 1e5 - 90, lon: r.varint() / 1e5 - 180 };
+
+  const osceRaw = r.str();
+  const linksRaw = r.str();
+  try { if (linksRaw) st.topicLinks = JSON.parse(linksRaw); } catch (e) { st.topicLinks = {}; }
+
+  const ls = {};
+  if (osceRaw) ls['arcana_endo_osce_v1'] = osceRaw;
+  return { state: st, ls: ls };
+}
+
+async function qrPackPayload() {
+  const bytes = qrBuildPayload();
+  if (_hasCompressionStream()) {
+    const gz = await _gzipBytes(bytes);
+    return 'G' + _b64FromBytes(gz);
+  }
+  return 'R' + _b64FromBytes(bytes);
+}
+async function qrUnpackPayload(code) {
+  const head = code.charAt(0);
+  const body = code.slice(1);
+  const bytes = _bytesFromB64(body);
+  if (head === 'G') {
+    if (!_hasCompressionStream()) throw new Error('qr-no-gunzip');
+    return qrParsePayload(await _gunzipBytes(bytes));
+  }
+  return qrParsePayload(bytes);
+}
+
+// ---- flashcards: the QR carries only ids + scheduling, the text is rebuilt here ----
+async function qrHydrateFlashcards(cards) {
+  const need = new Set();
+  let needAi = false;
+  cards.forEach(c => {
+    if (!c || c.front) return;
+    const id = String(c.id || '');
+    if (id.indexOf('ai_') === 0) { needAi = true; return; }
+    const p = _qrParseQbUid(id);
+    if (p) need.add(QR_SUBS[p.s]);
+  });
+  for (const subj of need) { try { await ensureQBankLoaded(subj); } catch (e) {} }
+  if (needAi) { try { await ensureAiBankLoaded(); } catch (e) {} }
+  let rebuilt = 0, missing = 0;
+  cards.forEach(c => {
+    if (!c || c.front) return;
+    const id = String(c.id || '');
+    let q = null;
+    if (id.indexOf('ai_') === 0) {
+      const p = _qrParseAiUid(id.slice(3));
+      if (p && _aiBankCache) {
+        for (const m of _aiBankCache) {
+          for (const L of (m.lectures || [])) {
+            if (L.id !== p.lec) continue;
+            const arr = p.t === 0 ? (L.mcqs || []) : (L.saqs || []);
+            q = arr.find(x => Number(x.n) === p.n) || null;
+          }
+        }
+      }
+      if (q) {
+        c.front = q.q || '';
+        c.back = 'Answer: ' + (q.a || '') + (q.o && q.o[q.a] ? ' — ' + q.o[q.a] : '') + '\n' + (q.e || '');
+        c.subjectName = c.subjectName || '';
+        c.type = p.t === 0 ? 'MCQ' : 'SAQ';
+        rebuilt++;
+      } else missing++;
+      return;
+    }
+    const p = _qrParseQbUid(id);
+    const data = p ? qbCache[QR_SUBS[p.s]] : null;
+    const qq = data && data.chapters && data.chapters[p.c] && (data.chapters[p.c].questions || [])[p.q];
+    if (!qq) { missing++; return; }
+    const opts = qq.options || [];
+    const isMcq = qq.type === 'MCQ' || opts.length > 0;
+    const ai = typeof qq.answer_index === 'number' ? qq.answer_index : -1;
+    const letter = ai >= 0 ? String.fromCharCode(65 + ai) : (qq.answer || '');
+    const ansText = ai >= 0 && opts[ai] ? opts[ai] : '';
+    c.front = qq.stem || qq.question || '';
+    c.back = isMcq ? ('Correct Answer: ' + letter + (ansText ? ' — ' + ansText : '')) : (qq.answer || qq.model_answer || 'Review model answer');
+    c.explanation = qq.explanation || '';
+    c.subjectName = (QBANK_META[QR_SUBS[p.s]] || {}).name || '';
+    c.chapter = (data.chapters[p.c] || {}).title || '';
+    c.type = isMcq ? 'MCQ' : 'SAQ';
+    rebuilt++;
+  });
+  return { rebuilt: rebuilt, missing: missing };
+}
+
+// ---- QR display (laptop) ----
+function qrChunksFromCode(code) {
+  const total = code.length <= 1900 ? 1 : Math.min(6, Math.ceil(code.length / 1800));
+  const size = Math.ceil(code.length / total);
+  const out = [];
+  for (let i = 0; i < total; i++) out.push(code.slice(i * size, (i + 1) * size));
+  return out;
+}
+let _qrChunks = [], _qrIndex = 0;
+function qrPageUrl(i, total, data) {
+  const base = location.origin + location.pathname;
+  return base + '#qr=' + (i + 1) + '.' + total + '.' + data;
+}
+function qrRenderCanvas(text) {
+  const cv = document.getElementById('qrCanvas');
+  if (!cv) return;
+  const qr = qrcode(0, 'L');
+  qr.addData(text);
+  qr.make();
+  const count = qr.getModuleCount();
+  const quiet = 4, px = 8;
+  const size = (count + quiet * 2) * px;
+  cv.width = size; cv.height = size;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#000000';
+  for (let r = 0; r < count; r++) {
+    for (let c = 0; c < count; c++) {
+      if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * px, (r + quiet) * px, px, px);
+    }
+  }
+}
+function qrShowCurrent() {
+  if (!_qrChunks.length) return;
+  const total = _qrChunks.length, i = _qrIndex;
+  qrRenderCanvas(qrPageUrl(i, total, _qrChunks[i]));
+  const lbl = document.getElementById('qrStepLabel');
+  if (lbl) lbl.textContent = total === 1 ? 'كود واحد بس — صوّره وخلاص' : ('كود ' + (i + 1) + ' من ' + total);
+  const prev = document.getElementById('qrPrevBtn'), next = document.getElementById('qrNextBtn');
+  if (prev) prev.disabled = i <= 0;
+  if (next) next.disabled = i >= total - 1;
+  const hint = document.getElementById('qrHint');
+  if (hint) hint.textContent = (total === 1
+    ? 'افتح كاميرا الموبايل وصوّر الكود. هيفتح الموقع ويستورد التقدم لوحده.'
+    : 'صوّر الكود ده، وبعد ما الموقع يفتح على الموبايل ارجع هنا واضغط «التالي» وصوّره. الترتيب مش مهم.')
+    + (total > 3 ? ' (التقدم كبير: ' + total + ' أكواد — زر «ابعت التقدم» أسرع لو حبيت)' : '');
+}
+async function qrStartShow() {
+  const modal = document.getElementById('qrTransferModal');
+  if (modal) modal.classList.remove('hidden');
+  const lbl = document.getElementById('qrStepLabel');
+  if (lbl) lbl.textContent = 'جاري تجهيز الأكواد...';
+  try {
+    const code = await qrPackPayload();
+    _qrChunks = qrChunksFromCode(code);
+    _qrIndex = 0;
+    qrShowCurrent();
+  } catch (e) {
+    if (lbl) lbl.textContent = 'مش قادر أجهز الأكواد — استخدم «ابعت التقدم»';
+  }
+}
+
+// ---- receiving (phone) ----
+function _qrReadStore() {
+  try { const raw = localStorage.getItem(QR_STORE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+function _qrWriteStore(obj) { try { localStorage.setItem(QR_STORE_KEY, JSON.stringify(obj)); } catch (e) {} }
+function _qrClearStore() { try { localStorage.removeItem(QR_STORE_KEY); } catch (e) {} }
+
+function qrIncomingOverlay(have, total, msg) {
+  const el = document.getElementById('qrIncomingModal');
+  if (!el) return;
+  el.classList.remove('hidden');
+  const t = document.getElementById('qrIncomingText');
+  if (t) t.textContent = msg || ('وصل كود ' + have + ' من ' + total + '. ارجع للاب وصوّر الكود اللي بعده.');
+  const bar = document.getElementById('qrIncomingBar');
+  if (bar) bar.style.width = Math.round((have / Math.max(1, total)) * 100) + '%';
+}
+
+async function qrHandleHash() {
+  const m = /^#qr=(\d+)\.(\d+)\.([A-Za-z0-9_\-]+)$/.exec(location.hash || '');
+  if (!m) return;
+  const idx = Number(m[1]), total = Number(m[2]), data = m[3];
+  if (!(idx >= 1 && idx <= total && total <= 9)) return;
+  let store = _qrReadStore();
+  if (!store || store.total !== total || (Date.now() - (store.ts || 0)) > 3600 * 1000) store = { ts: Date.now(), total: total, parts: {} };
+  store.parts[idx] = data;
+  store.ts = Date.now();
+  _qrWriteStore(store);
+  const have = Object.keys(store.parts).length;
+  if (have < total) { qrIncomingOverlay(have, total); return; }
+  const parts = [];
+  for (let i = 1; i <= total; i++) parts.push(store.parts[i]);
+  qrIncomingOverlay(total, total, 'وصلت كل الأكواد — جاري الاستيراد...');
+  try {
+    const code = parts.join('');
+    const bundle = await qrUnpackPayload(code);
+    const cards = (bundle.state.savedFlashcards || []);
+    let hyd = { rebuilt: 0, missing: 0 };
+    if (cards.length) hyd = await qrHydrateFlashcards(cards);
+    // keep only cards whose text could be rebuilt; a blank card is worse than a missing one
+    bundle.state.savedFlashcards = cards.filter(c => c && c.front);
+    const snap = summarizeProgress(bundle.state);
+    if (!_confirmImport(bundle.state, 'QR')) { _qrClearStore(); return; }
+    applyProgressBundle(bundle);
+    _qrClearStore();
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    try { sessionStorage.setItem('arcana_qr_done', JSON.stringify({ lec: snap.lec, ans: snap.ans, fc: cards.length, missing: hyd.missing })); } catch (e) {}
+    location.reload();
+  } catch (e) {
+    qrIncomingOverlay(have, total, 'الأكواد مش مكتملة أو فيها مشكلة — صوّرها تاني من الأول.');
+  }
+}
+function qrShowDoneToast() {
+  try {
+    const raw = sessionStorage.getItem('arcana_qr_done');
+    if (!raw) return;
+    sessionStorage.removeItem('arcana_qr_done');
+    const d = JSON.parse(raw);
+    showToast('✅ اتدمج التقدم: ' + d.lec + ' محاضرة، ' + d.ans + ' إجابة، ' + d.fc + ' فلاش كارد');
+    if (d.missing) setTimeout(() => showToast('⚠️ ' + d.missing + ' فلاش كارد مش لاقي نصها — افتح تاب Q-Bank مرة والنص هيترجع'), 3200);
+  } catch (e) {}
+}
+
+const qrShowBtn = document.getElementById('qrShowBtn');
+if (qrShowBtn) qrShowBtn.addEventListener('click', () => { try { qrStartShow(); } catch (e) { showToast('مش قادر أجهز الأكواد'); } });
+const qrCloseBtn = document.getElementById('qrCloseBtn');
+if (qrCloseBtn) qrCloseBtn.addEventListener('click', () => document.getElementById('qrTransferModal').classList.add('hidden'));
+const qrPrevBtn = document.getElementById('qrPrevBtn');
+if (qrPrevBtn) qrPrevBtn.addEventListener('click', () => { if (_qrIndex > 0) { _qrIndex--; qrShowCurrent(); } });
+const qrNextBtn = document.getElementById('qrNextBtn');
+if (qrNextBtn) qrNextBtn.addEventListener('click', () => { if (_qrIndex < _qrChunks.length - 1) { _qrIndex++; qrShowCurrent(); } });
+const qrIncomingClose = document.getElementById('qrIncomingClose');
+if (qrIncomingClose) qrIncomingClose.addEventListener('click', () => document.getElementById('qrIncomingModal').classList.add('hidden'));
+
 const undoImportBtn = document.getElementById('undoImportBtn');
 if (undoImportBtn) undoImportBtn.addEventListener('click', () => {
   let raw = null;
@@ -8687,6 +9302,8 @@ document.getElementById('saveTopicLinksBtn').addEventListener('click', () => {
 loadState();
 updateSoundButtonUI();
 try { renderApp(); } catch (e) {}   // OSCE renderer is defined in the next <script> block; re-rendered there
+setTimeout(() => { try { qrShowDoneToast(); } catch (e) {} try { qrHandleHash(); } catch (e) {} }, 400);
+window.addEventListener('hashchange', () => { try { qrHandleHash(); } catch (e) {} });
 if (cancelBugXpRestorationNotice) {
   showToast('رجّعنا لك ٥٠ XP بسبب مشكلة إلغاء الجلسة.');
   cancelBugXpRestorationNotice = false;
