@@ -1019,12 +1019,12 @@
         <h3 class="font-bold text-base">Backup &amp; Restore Progress</h3>
         <button id="closeBackupModal" class="p-1 rounded-lg" style="color: var(--muted);"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs mb-3" style="color: var(--muted);">التقدم محفوظ جوه المتصفح على كل جهاز. للنقل من اللاب للموبايل: اضغط <strong>ابعت التقدم</strong> وابعته لنفسك على تيليجرام أو واتساب أو الدرايف، وبعدين افتح الموقع على الموبايل واضغط <strong>استورد ملف التقدم</strong>. الاستيراد بيدمج مع اللي عندك ومش بيشيل حاجة.</p>
+      <p class="text-xs mb-3" style="color: var(--muted);">التقدم محفوظ جوه المتصفح على كل جهاز. للنقل من اللاب للموبايل: اضغط <strong>ابعت التقدم</strong> — بيعمل ملف <strong>arcana-progress-التاريخ.txt</strong> — وابعته لنفسك على واتساب (أو الدرايف)، وبعدين على الموبايل اضغط <strong>استورد ملف التقدم</strong> واختار الملف من Downloads. الاستيراد بيدمج مع اللي عندك ومش بيشيل حاجة.</p>
       <div class="flex flex-col gap-2.5">
         <button id="shareProgressBtn" class="w-full py-2.5 rounded-xl text-white text-sm font-bold" style="background: var(--islamic);">📤 ابعت التقدم للموبايل</button>
         <label class="w-full py-2 rounded-xl text-center text-sm font-semibold border cursor-pointer" style="border-color: var(--border);">
           📥 استورد ملف التقدم
-          <input id="importJsonInput" type="file" accept=".json,application/json,text/plain,application/octet-stream" class="hidden" />
+          <input id="importJsonInput" type="file" accept="*/*" class="hidden" />
         </label>
         <button id="exportJsonBtn" class="w-full py-2 rounded-xl text-sm font-semibold border" style="border-color: var(--border);">تحميل نسخة احتياطية (.json)</button>
         <button id="copySyncCodeBtn" class="w-full py-2 rounded-xl text-sm font-semibold border" style="border-color: var(--border);">📋 كود التقدم (نسخة مختصرة)</button>
@@ -6585,20 +6585,20 @@ const shareProgressBtn = document.getElementById('shareProgressBtn');
 if (shareProgressBtn) shareProgressBtn.addEventListener('click', async () => {
   try {
     const bundle = buildProgressBundle();
-    const fname = 'arcana-progress-' + todayKey() + '.json';
-    const blob = new Blob([JSON.stringify(bundle)], { type: 'application/json' });
-    const file = new File([blob], fname, { type: 'application/json' });
+    const fname = 'arcana-progress-' + todayKey() + '.txt';
+    const blob = new Blob([JSON.stringify(bundle)], { type: 'text/plain' });
+    const file = new File([blob], fname, { type: 'text/plain' });
     if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: 'تقدم أركانا', text: 'تقدمي على موقع أركانا — افتح الموقع على الموبايل واستورده من زر «استورد ملف التقدم».' });
-        showToast('✅ اتبعت — افتحه على الموبايل واستورده');
+        await navigator.share({ files: [file], title: 'تقدم أركانا', text: 'ملف التقدم: ' + fname + ' — افتح الموقع على الموبايل واستورده من زر «استورد ملف التقدم».' });
+        showToast('✅ اتبعت ' + fname + ' — استورده على الموبايل من «استورد ملف التقدم»');
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;
       }
     }
     _downloadBlob(blob, fname);
-    showToast('✅ اتحمل ملف التقدم — ابعته لنفسك على تيليجرام أو الدرايف');
+    showToast('✅ اتحمل ملف ' + fname + ' — ابعته لنفسك على واتساب أو الدرايف');
   } catch (e) { showToast('❌ مش قادر أجهز الملف'); }
 });
 
@@ -6612,7 +6612,7 @@ if (copySyncBtn) copySyncBtn.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(code); copied = true; } catch (e) {}
     if (!copied && out) { out.focus(); out.select(); try { copied = document.execCommand('copy'); } catch (e) {} }
     if (code.length > 4000) {
-      showToast('الكود ' + code.length + ' حرف — تيليجرام بيقص عند 4096، فالأسهل زر «ابعت التقدم»');
+      showToast('الكود ' + code.length + ' حرف — تيليجرام بيقص عند 4,096. ابعته على واتساب (بيسمح بـ 65 ألف) أو استخدم ملف الـ .txt');
     } else {
       showToast(copied ? '✅ الكود اتنسخ — ابعته للجهاز التاني' : '✅ الكود جاهز — انسخه من الصندوق');
     }
@@ -6741,9 +6741,10 @@ function renderVolumeMixerModal() {
 initAutoBoostTimer();
 document.getElementById('exportJsonBtn').addEventListener('click', () => {
   try {
-    const blob = new Blob([JSON.stringify(buildProgressBundle())], { type: 'application/json' });
-    _downloadBlob(blob, 'arcana-progress-' + todayKey() + '.json');
-    showToast('✅ اتحملت النسخة الاحتياطية');
+    const fname = 'arcana-progress-' + todayKey() + '.txt';
+    const blob = new Blob([JSON.stringify(buildProgressBundle())], { type: 'text/plain' });
+    _downloadBlob(blob, fname);
+    showToast('✅ اتحمل ملف ' + fname);
   } catch (e) { showToast('❌ مش قادر أعمل النسخة'); }
 });
 document.getElementById('importJsonInput').addEventListener('change', async e => {
