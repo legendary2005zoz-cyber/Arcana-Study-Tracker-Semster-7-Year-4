@@ -1019,19 +1019,23 @@
         <h3 class="font-bold text-base">Backup &amp; Restore Progress</h3>
         <button id="closeBackupModal" class="p-1 rounded-lg" style="color: var(--muted);"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs mb-3" style="color: var(--muted);">Progress saves locally in each device's browser. To sync Laptop ↔ Mobile in 5 seconds without a server, copy your <strong>Sync Code</strong> below (or export JSON) and paste it on your other device.</p>
+      <p class="text-xs mb-3" style="color: var(--muted);">التقدم محفوظ جوه المتصفح على كل جهاز. للنقل من اللاب للموبايل: اضغط <strong>ابعت التقدم</strong> وابعته لنفسك على تيليجرام أو واتساب أو الدرايف، وبعدين افتح الموقع على الموبايل واضغط <strong>استورد ملف التقدم</strong>. الاستيراد بيدمج مع اللي عندك ومش بيشيل حاجة.</p>
       <div class="flex flex-col gap-2.5">
-        <button id="copySyncCodeBtn" class="w-full py-2.5 rounded-xl text-white text-sm font-bold" style="background: var(--islamic);">📋 Copy Sync Code (Send to Phone/Laptop)</button>
-        <div class="flex gap-1.5">
-          <input id="pasteSyncCodeInput" type="text" placeholder="Paste Sync Code from other device..." class="flex-1 px-3 py-2 rounded-xl border text-xs bg-transparent" style="border-color: var(--border);" />
-          <button id="applySyncCodeBtn" class="px-3 py-2 rounded-xl text-white text-xs font-bold" style="background: var(--arcana);">Restore</button>
-        </div>
-        <button id="exportJsonBtn" class="w-full py-2 rounded-xl text-sm font-semibold border" style="border-color: var(--border);">Download Backup (.json)</button>
+        <button id="shareProgressBtn" class="w-full py-2.5 rounded-xl text-white text-sm font-bold" style="background: var(--islamic);">📤 ابعت التقدم للموبايل</button>
         <label class="w-full py-2 rounded-xl text-center text-sm font-semibold border cursor-pointer" style="border-color: var(--border);">
-          Import Backup (.json)
-          <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+          📥 استورد ملف التقدم
+          <input id="importJsonInput" type="file" accept=".json,application/json,text/plain,application/octet-stream" class="hidden" />
         </label>
+        <button id="exportJsonBtn" class="w-full py-2 rounded-xl text-sm font-semibold border" style="border-color: var(--border);">تحميل نسخة احتياطية (.json)</button>
+        <button id="copySyncCodeBtn" class="w-full py-2 rounded-xl text-sm font-semibold border" style="border-color: var(--border);">📋 كود التقدم (نسخة مختصرة)</button>
+        <textarea id="syncCodeOut" rows="2" readonly placeholder="هنا يظهر الكود بعد ما تضغط الزرار اللي فوق" class="w-full px-3 py-2 rounded-xl border text-[10px] bg-transparent" style="border-color: var(--border); word-break: break-all;"></textarea>
+        <div class="flex gap-1.5 items-start">
+          <textarea id="pasteSyncCodeInput" rows="2" placeholder="الصق كود التقدم من الجهاز التاني هنا..." class="flex-1 px-3 py-2 rounded-xl border text-[10px] bg-transparent" style="border-color: var(--border); word-break: break-all;"></textarea>
+          <button id="applySyncCodeBtn" class="px-3 py-2 rounded-xl text-white text-xs font-bold" style="background: var(--arcana);">استعادة</button>
+        </div>
+        <button id="undoImportBtn" class="w-full py-2 rounded-xl text-xs font-semibold border hidden" style="border-color: var(--border); color: var(--arcana);">↩️ رجّع التقدم اللي قبل آخر استيراد</button>
         <button id="resetProgressBtn" class="w-full py-2 rounded-xl text-xs font-semibold text-red-600 border border-red-200 mt-1">Reset All Study Progress</button>
+      </div>
       </div>
     </div>
   </div>
@@ -6301,31 +6305,353 @@ document.getElementById('dismissPrayerAlertBtn').addEventListener('click', () =>
 });
 
 // Backup modal
-document.getElementById('backupBtn').addEventListener('click', () => document.getElementById('backupModal').classList.remove('hidden'));
+document.getElementById('backupBtn').addEventListener('click', () => {
+  document.getElementById('backupModal').classList.remove('hidden');
+  try { updateUndoButton(); } catch (e) {}
+});
 document.getElementById('closeBackupModal').addEventListener('click', () => document.getElementById('backupModal').classList.add('hidden'));
 const stopAzBanner = document.getElementById('stopAzanBannerBtn');
 if (stopAzBanner) stopAzBanner.addEventListener('click', () => { stopAzan(); showToast('تم إيقاف الأذان'); });
+// ==================== PROGRESS TRANSFER (v2) ====================
+// Everything that carries real progress lives in the main state key plus the OSCE score key.
+const PROGRESS_LS_KEYS = [STORAGE_KEY, 'arcana_endo_osce_v1', 'arcana_games_v1'];
+const PREIMPORT_BACKUP_KEY = 'arcana_preimport_backup_v1';
+
+function _b64FromBytes(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function _bytesFromB64(b64) {
+  const s = String(b64).replace(/-/g, '+').replace(/_/g, '/');
+  const pad = s.length % 4 ? '='.repeat(4 - (s.length % 4)) : '';
+  const bin = atob(s + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function _gzipBytes(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function _gunzipBytes(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function _hasCompressionStream() {
+  return typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+}
+
+function collectProgressLs() {
+  const ls = {};
+  PROGRESS_LS_KEYS.forEach(k => {
+    try { const v = localStorage.getItem(k); if (v) ls[k] = v; } catch (e) {}
+  });
+  return ls;
+}
+function buildProgressBundle() {
+  return { app: 'arcana-tracker', v: 2, exportedAt: new Date().toISOString(), state: state, ls: collectProgressLs() };
+}
+function summarizeProgress(st) {
+  const g = st || {};
+  return {
+    lec: Object.keys(g.lectures || {}).length,
+    ans: Object.keys(g.qbankAnswers || {}).length,
+    fc: (g.savedFlashcards || []).length,
+    errs: ['med2', 'obs1', 'peds1'].reduce((n, m) => n + (((g.errors || {})[m] || []).length), 0)
+  };
+}
+
+// Numbers take the larger value, arrays union, objects recurse, booleans OR.
+function mergeJsonMax(a, b) {
+  if (a === undefined || a === null) return b;
+  if (b === undefined || b === null) return a;
+  if (typeof a === 'number' && typeof b === 'number') return Math.max(a, b);
+  if (typeof a === 'boolean' && typeof b === 'boolean') return a || b;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    const out = a.slice();
+    b.forEach(x => { if (!out.some(y => JSON.stringify(y) === JSON.stringify(x))) out.push(x); });
+    return out;
+  }
+  if (typeof a === 'object' && typeof b === 'object') {
+    const out = Object.assign({}, a);
+    Object.keys(b).forEach(k => { out[k] = mergeJsonMax(a[k], b[k]); });
+    return out;
+  }
+  return a;
+}
+
+// Merge a bundle's progress into what this device already has: nothing is ever removed,
+// so importing can only add ticks, answers, flashcards and notes.
+function mergeProgressState(cur, inc) {
+  cur = cur || {};
+  inc = inc || {};
+  const out = Object.assign({}, cur);
+
+  out.lectures = Object.assign({}, cur.lectures || {});
+  Object.keys(inc.lectures || {}).forEach(k => {
+    const a = out.lectures[k], b = inc.lectures[k];
+    if (!a || typeof a !== 'object') { out.lectures[k] = b; return; }
+    if (!b || typeof b !== 'object') return;
+    const m = Object.assign({}, a);
+    Object.keys(b).forEach(f => {
+      if (f === 'ts') {
+        const at = Number(a.ts) || 0, bt = Number(b.ts) || 0;
+        m.ts = Math.min(at || bt || Date.now(), bt || at || Date.now());
+      } else if (b[f] === true) {
+        m[f] = true;
+      } else if (m[f] === undefined || m[f] === '' || m[f] === false) {
+        if (b[f] !== undefined) m[f] = b[f];
+      }
+    });
+    out.lectures[k] = m;
+  });
+
+  out.practicals = Object.assign({}, cur.practicals || {});
+  Object.keys(inc.practicals || {}).forEach(k => {
+    const a = out.practicals[k], b = inc.practicals[k];
+    if (!a || typeof a !== 'object') { out.practicals[k] = b; return; }
+    if (!b || typeof b !== 'object') return;
+    const m = Object.assign({}, a);
+    ['w', 'p', 'rev'].forEach(f => { if (b[f] === true) m[f] = true; });
+    if (!m.conf && b.conf) m.conf = b.conf;
+    out.practicals[k] = m;
+  });
+
+  out.errors = {};
+  ['med2', 'obs1', 'peds1'].forEach(mo => {
+    const a = (cur.errors && cur.errors[mo]) || [];
+    const b = (inc.errors && inc.errors[mo]) || [];
+    const seen = new Set(), res = [];
+    a.concat(b).forEach(e => { const sig = JSON.stringify(e); if (!seen.has(sig)) { seen.add(sig); res.push(e); } });
+    out.errors[mo] = res;
+  });
+
+  out.notes = Object.assign({}, cur.notes || {});
+  ['med2', 'obs1', 'peds1'].forEach(mo => {
+    const a = (cur.notes && cur.notes[mo]) || '';
+    const b = (inc.notes && inc.notes[mo]) || '';
+    out.notes[mo] = b.length > a.length ? b : a;
+  });
+
+  out.qbankAnswers = Object.assign({}, inc.qbankAnswers || {}, cur.qbankAnswers || {});
+  out.aiBankProgress = Object.assign({}, inc.aiBankProgress || {}, cur.aiBankProgress || {});
+  out.topicLinks = Object.assign({}, inc.topicLinks || {}, cur.topicLinks || {});
+
+  const fcMap = new Map();
+  (inc.savedFlashcards || []).forEach(c => { if (c && c.id) fcMap.set(c.id, c); });
+  (cur.savedFlashcards || []).forEach(c => { if (c && c.id) fcMap.set(c.id, c); });
+  out.savedFlashcards = Array.from(fcMap.values());
+
+  const daySet = new Set();
+  (inc.studyDays || []).forEach(d => { if (typeof d === 'string') daySet.add(d); });
+  (cur.studyDays || []).forEach(d => { if (typeof d === 'string') daySet.add(d); });
+  out.studyDays = Array.from(daySet).sort();
+
+  out.quranDoneSurahs = Object.assign({}, inc.quranDoneSurahs || {}, cur.quranDoneSurahs || {});
+  out.quranListenSec = Math.max(Number(cur.quranListenSec) || 0, Number(inc.quranListenSec) || 0);
+  // studyMinutes is optional: when neither side has it, leave it out so getStudyMinutes()
+  // keeps falling back to focusSessions * 25 instead of being pinned to 0 (which would drop XP).
+  {
+    const sms = [];
+    if (typeof cur.studyMinutes === 'number' && !Number.isNaN(cur.studyMinutes)) sms.push(cur.studyMinutes);
+    if (typeof inc.studyMinutes === 'number' && !Number.isNaN(inc.studyMinutes)) sms.push(inc.studyMinutes);
+    if (sms.length) out.studyMinutes = Math.max.apply(null, sms); else delete out.studyMinutes;
+  }
+  out.focusSessions = Math.max(Number(cur.focusSessions) || 0, Number(inc.focusSessions) || 0);
+  out.xpPenalty = Math.max(Number(cur.xpPenalty) || 0, Number(inc.xpPenalty) || 0);
+  const curTas = cur.tasbih || {}, incTas = inc.tasbih || {};
+  out.tasbih = Object.assign({}, curTas, { total: Math.max(Number(curTas.total) || 0, Number(incTas.total) || 0) });
+
+  // Device preferences and identity stay with this device unless it has none yet.
+  if ((!cur.profile || !cur.profile.done) && inc.profile) out.profile = inc.profile;
+  if (!out.prayerLocation && inc.prayerLocation) out.prayerLocation = inc.prayerLocation;
+
+  // Renumbering flags: keep this device's already-migrated data authoritative.
+  ['pedsL16Migrated', 'numSyncV2', 'numSyncV3'].forEach(f => { out[f] = !!(cur[f] || inc[f]); });
+  return out;
+}
+
+function _snapshotBeforeImport() {
+  try {
+    localStorage.setItem(PREIMPORT_BACKUP_KEY, JSON.stringify({
+      app: 'arcana-tracker', v: 2, exportedAt: new Date().toISOString(), state: state, ls: collectProgressLs()
+    }));
+    return true;
+  } catch (e) { return false; }
+}
+
+function applyProgressBundle(bundle) {
+  const incRaw = (bundle && bundle.state) ? bundle.state : bundle;
+  if (!incRaw || typeof incRaw !== 'object' || Array.isArray(incRaw)) throw new Error('bad-bundle');
+  let inc = incRaw;
+  // A backup taken before the lecture renumbering still carries the old ids: migrate it first.
+  if (inc.numSyncV2 === false) {
+    inc = Object.assign({}, inc, { lectures: remapLectureState(inc.lectures), topicLinks: remapLectureIdStore(inc.topicLinks || {}) });
+  }
+  if (inc.numSyncV3 === false) {
+    inc = Object.assign({}, inc, { lectures: remapLectureStateV3(inc.lectures), topicLinks: remapLectureIdStoreV3(inc.topicLinks || {}) });
+  }
+  const merged = mergeProgressState(state, inc);
+  const snapOk = _snapshotBeforeImport();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  } catch (e) {
+    throw new Error('storage-full');
+  }
+  const ls = (bundle && bundle.ls && typeof bundle.ls === 'object') ? bundle.ls : null;
+  if (ls) {
+    PROGRESS_LS_KEYS.forEach(k => {
+      if (k === STORAGE_KEY) return;
+      if (typeof ls[k] !== 'string') return;
+      try {
+        const curRaw = localStorage.getItem(k);
+        if (!curRaw) { localStorage.setItem(k, ls[k]); return; }
+        localStorage.setItem(k, JSON.stringify(mergeJsonMax(JSON.parse(curRaw), JSON.parse(ls[k]))));
+      } catch (e) {}
+    });
+  }
+  return { merged: merged, snapOk: snapOk };
+}
+
+function _downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+}
+
+function _readFileText(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = ev => resolve(String((ev.target && ev.target.result) || ''));
+    r.onerror = () => reject(new Error('read-failed'));
+    r.readAsText(file);
+  });
+}
+
+async function makeProgressCode() {
+  const json = JSON.stringify(buildProgressBundle());
+  if (_hasCompressionStream()) {
+    const gz = await _gzipBytes(new TextEncoder().encode(json));
+    return 'GZ1:' + _b64FromBytes(gz);
+  }
+  return 'B64:' + _b64FromBytes(new TextEncoder().encode(json));
+}
+
+async function decodeProgressCode(rawIn) {
+  const raw = String(rawIn || '').replace(/\s+/g, '');
+  if (!raw) throw new Error('empty');
+  if (raw.charAt(0) === '{') return JSON.parse(raw);
+  if (raw.indexOf('GZ1:') === 0) {
+    if (!_hasCompressionStream()) throw new Error('no-gunzip');
+    const bytes = await _gunzipBytes(_bytesFromB64(raw.slice(4)));
+    return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+  }
+  if (raw.indexOf('B64:') === 0) {
+    return JSON.parse(new TextDecoder('utf-8').decode(_bytesFromB64(raw.slice(4))));
+  }
+  // Legacy codes from the old button: plain base64 of the state JSON.
+  return JSON.parse(new TextDecoder('utf-8').decode(_bytesFromB64(raw)));
+}
+
+function _confirmImport(incState, label) {
+  const s = summarizeProgress(incState);
+  const head = label ? label + '\n\n' : '';
+  return confirm(head + 'الملف فيه: ' + s.lec + ' محاضرة متسجلة، ' + s.ans + ' إجابة Q-Bank، ' + s.fc + ' فلاش كارد، ' + s.errs + ' خطأ مسجّل.\n\nهيتدمج مع اللي على الجهاز ده — مش هيتشال أي حاجة موجودة. نكمل؟');
+}
+
+function _afterImport(label) {
+  showToast('✅ ' + label + ' — جاري إعادة التحميل');
+  setTimeout(() => { location.reload(); }, 800);
+}
+
+function updateUndoButton() {
+  const btn = document.getElementById('undoImportBtn');
+  if (!btn) return;
+  let has = false;
+  try { has = !!localStorage.getItem(PREIMPORT_BACKUP_KEY); } catch (e) {}
+  btn.classList.toggle('hidden', !has);
+}
+
+const shareProgressBtn = document.getElementById('shareProgressBtn');
+if (shareProgressBtn) shareProgressBtn.addEventListener('click', async () => {
+  try {
+    const bundle = buildProgressBundle();
+    const fname = 'arcana-progress-' + todayKey() + '.json';
+    const blob = new Blob([JSON.stringify(bundle)], { type: 'application/json' });
+    const file = new File([blob], fname, { type: 'application/json' });
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'تقدم أركانا', text: 'تقدمي على موقع أركانا — افتح الموقع على الموبايل واستورده من زر «استورد ملف التقدم».' });
+        showToast('✅ اتبعت — افتحه على الموبايل واستورده');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    _downloadBlob(blob, fname);
+    showToast('✅ اتحمل ملف التقدم — ابعته لنفسك على تيليجرام أو الدرايف');
+  } catch (e) { showToast('❌ مش قادر أجهز الملف'); }
+});
+
 const copySyncBtn = document.getElementById('copySyncCodeBtn');
 if (copySyncBtn) copySyncBtn.addEventListener('click', async () => {
+  const out = document.getElementById('syncCodeOut');
   try {
-    const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
-    await navigator.clipboard.writeText(code);
-    showToast('✅ Sync Code copied! Paste it on your phone/laptop.');
-  } catch (e) { showToast('Could not copy — use Download Backup (.json)'); }
+    const code = await makeProgressCode();
+    if (out) out.value = code;
+    let copied = false;
+    try { await navigator.clipboard.writeText(code); copied = true; } catch (e) {}
+    if (!copied && out) { out.focus(); out.select(); try { copied = document.execCommand('copy'); } catch (e) {} }
+    if (code.length > 4000) {
+      showToast('الكود ' + code.length + ' حرف — تيليجرام بيقص عند 4096، فالأسهل زر «ابعت التقدم»');
+    } else {
+      showToast(copied ? '✅ الكود اتنسخ — ابعته للجهاز التاني' : '✅ الكود جاهز — انسخه من الصندوق');
+    }
+  } catch (e) { showToast('❌ مش قادر أعمل الكود — استخدم «ابعت التقدم»'); }
 });
+
 const applySyncBtn = document.getElementById('applySyncCodeBtn');
-if (applySyncBtn) applySyncBtn.addEventListener('click', () => {
-  const raw = (document.getElementById('pasteSyncCodeInput').value || '').trim();
-  if (!raw) return;
+if (applySyncBtn) applySyncBtn.addEventListener('click', async () => {
+  const box = document.getElementById('pasteSyncCodeInput');
+  const raw = (box && box.value) || '';
+  if (!raw.trim()) { showToast('الصق الكود الأول'); return; }
   try {
-    const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
-    if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
-    state = Object.assign(defaultState(), parsed);
-    saveState();
-    renderApp();
+    const bundle = await decodeProgressCode(raw);
+    const incState = (bundle && bundle.state) ? bundle.state : bundle;
+    if (!_confirmImport(incState, 'كود التقدم')) return;
+    applyProgressBundle(bundle);
+    if (box) box.value = '';
     document.getElementById('backupModal').classList.add('hidden');
-    showToast('✅ Progress synced from Sync Code!');
-  } catch (e) { showToast('❌ Invalid Sync Code'); }
+    _afterImport('اتدمج التقدم');
+  } catch (e) {
+    showToast(e && e.message === 'storage-full' ? '❌ مساحة المتصفح مليانة' : '❌ الكود مش مظبوط أو ناقص');
+  }
+});
+
+const undoImportBtn = document.getElementById('undoImportBtn');
+if (undoImportBtn) undoImportBtn.addEventListener('click', () => {
+  let raw = null;
+  try { raw = localStorage.getItem(PREIMPORT_BACKUP_KEY); } catch (e) {}
+  if (!raw) { showToast('مفيش نسخة قبل الاستيراد'); return; }
+  if (!confirm('هيرجع التقدم لحالته قبل آخر استيراد. نكمل؟')) return;
+  try {
+    const snap = JSON.parse(raw);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(snap.state)); } catch (e) { throw new Error('storage-full'); }
+    if (snap.ls && typeof snap.ls === 'object') {
+      Object.keys(snap.ls).forEach(k => { try { localStorage.setItem(k, snap.ls[k]); } catch (e) {} });
+    }
+    document.getElementById('backupModal').classList.add('hidden');
+    _afterImport('رجّعنا التقدم القديم');
+  } catch (e) { showToast('❌ مش قادر أرجع النسخة'); }
 });
 
 // ==================== VOLUME MIXER MODAL LOGIC ====================
@@ -6414,27 +6740,31 @@ function renderVolumeMixerModal() {
 
 initAutoBoostTimer();
 document.getElementById('exportJsonBtn').addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `arcana_y4_sem7_backup_${todayKey()}.json`;
-  a.click();
-  showToast('Backup JSON downloaded');
+  try {
+    const blob = new Blob([JSON.stringify(buildProgressBundle())], { type: 'application/json' });
+    _downloadBlob(blob, 'arcana-progress-' + todayKey() + '.json');
+    showToast('✅ اتحملت النسخة الاحتياطية');
+  } catch (e) { showToast('❌ مش قادر أعمل النسخة'); }
 });
-document.getElementById('importJsonInput').addEventListener('change', e => {
-  const file = e.target.files[0];
+document.getElementById('importJsonInput').addEventListener('change', async e => {
+  const input = e.target;
+  const file = input.files && input.files[0];
   if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    try {
-      const parsed = JSON.parse(ev.target.result);
-      state = Object.assign(defaultState(), parsed);
-      saveState(); renderApp();
-      document.getElementById('backupModal').classList.add('hidden');
-      showToast('Backup restored successfully');
-    } catch (err) { showToast('Invalid backup file'); }
-  };
-  reader.readAsText(file);
+  try {
+    const txt = await _readFileText(file);
+    let bundle;
+    try { bundle = JSON.parse(txt); } catch (err) { bundle = await decodeProgressCode(txt); }
+    const incState = (bundle && bundle.state) ? bundle.state : bundle;
+    if (!incState || typeof incState !== 'object' || Array.isArray(incState)) throw new Error('bad-bundle');
+    if (!_confirmImport(incState, file.name)) { input.value = ''; return; }
+    applyProgressBundle(bundle);
+    input.value = '';
+    document.getElementById('backupModal').classList.add('hidden');
+    _afterImport('اتدمج التقدم');
+  } catch (err) {
+    input.value = '';
+    showToast(err && err.message === 'storage-full' ? '❌ مساحة المتصفح مليانة' : '❌ الملف ده مش نسخة تقدم صحيحة');
+  }
 });
 
 let confirmCallback = null;
