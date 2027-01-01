@@ -262,6 +262,9 @@
     #persistentYtDock.yt-inline {
       position: relative; width: 100%; border-radius: 14px; overflow: hidden; margin-top: 12px;
     }
+    .arc-xp-pill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:800; font-family:'Cairo',system-ui,sans-serif; letter-spacing:0; }
+    .arc-xp-pop { position:absolute; top:-6px; right:6px; font-size:12px; font-weight:900; color:#059669; font-family:'Cairo',system-ui,sans-serif; pointer-events:none; animation:arcXpPop 1.6s ease-out forwards; z-index:5; }
+    @keyframes arcXpPop { 0%{opacity:0; transform:translateY(4px) scale(.9);} 18%{opacity:1; transform:translateY(-2px) scale(1);} 70%{opacity:1; transform:translateY(-10px);} 100%{opacity:0; transform:translateY(-18px);} }
     .qb-opt { transition: all .15s; text-align: left; }
     .qb-opt:hover:not(:disabled) { border-color: var(--arcana); background: var(--arcana-soft); }
     .qb-opt.correct { background: rgba(22,163,74,0.14); border-color: #16A34A; color: #15803D; }
@@ -2122,6 +2125,7 @@ function loadState() {
     saveState();
     cancelBugXpRestorationNotice = true;
   }
+  try { xpV2DayCheck(); } catch (e) {}
   // Daily reset for adhkar & prayer checklist
   const tk = todayKey();
   if (!state.adhkarProgress || state.adhkarProgress.date !== tk) {
@@ -2594,7 +2598,7 @@ function creditStudySession(totalSec) {
   return mins;
 }
 
-function getGamesXp() {
+function getGamesXpOld() {
   // Derived from the games store (arcana_games_v1), never a running counter:
   // each finished round adds its correct/wrong totals once, so a reload cannot double count.
   try {
@@ -2610,6 +2614,11 @@ function getGamesXp() {
     return Math.max(0, Math.round(xp));
   } catch (e) { return 0; }
 }
+function getGamesXp() {
+  // XP v2: a finished round pays 1 per answer (was 2). Rounds finished before the switch
+  // keep the 2 they already earned, so the total never goes down.
+  try { return xpV2GamesTotal(); } catch (e) { return getGamesXpOld(); }
+}
 
 function getQuranXp() {
   // 1 XP per full minute actually heard (state.quranListenSec), plus 15 for each surah
@@ -2622,9 +2631,252 @@ function getQuranXp() {
   return mins + done * 15;
 }
 
+// ==================== XP v2: knowledge pays, guessing does not ====================
+// Every answer is recorded in a ledger keyed by question id. Old answers are grandfathered
+// at the 5 XP they were worth before the switch, so nobody loses a single point.
+//   3  correct on the first try            (4 when the question is Advanced / Discrimination / case)
+//   1  correct after getting it wrong
+//   0  wrong · 0 for a question already answered correctly · 0 after revealing the answer
+//  -2  a question you had right, now wrong
+const XP_QUESTION_FIRST = 3;
+const XP_QUESTION_HARD = 4;
+const XP_QUESTION_RETRY = 1;
+const XP_QUESTION_REGRESS = -2;
+const XP_MULT_MIN = 1;
+const XP_MULT_MAX = 1.5;
+const XP_MULT_STEP = 0.1;
+
+function xpV2() {
+  if (!state.xpV2 || typeof state.xpV2 !== 'object') xpV2Init();
+  const v = state.xpV2;
+  if (!v.q || typeof v.q !== 'object') v.q = {};
+  if (!v.days || typeof v.days !== 'object') v.days = {};
+  if (typeof v.mult !== 'number' || !isFinite(v.mult)) v.mult = XP_MULT_MIN;
+  if (typeof v.pen !== 'number') v.pen = 0;
+  return v;
+}
+function _gamesRawCounts() {
+  try {
+    const raw = localStorage.getItem('arcana_games_v1');
+    if (!raw) return { ok: 0, bad: 0 };
+    const p = JSON.parse(raw);
+    const st = (p && p.stats && typeof p.stats === 'object') ? p.stats : {};
+    let ok = 0, bad = 0;
+    Object.keys(st).forEach(k => {
+      const g = st[k] || {};
+      ok += Number(g.ok) || 0;
+      bad += Number(g.bad) || 0;
+    });
+    return { ok: ok, bad: bad };
+  } catch (e) { return { ok: 0, bad: 0 }; }
+}
+// Runs once per save: seeds the ledger from whatever the old build had earned.
+function xpV2Init() {
+  if (state.xpV2 && state.xpV2.on) return;
+  const q = {};
+  Object.keys(state.qbankAnswers || {}).forEach(uid => {
+    const a = state.qbankAnswers[uid] || {};
+    q[uid] = { xp: 5, at: Number(a.ts) || Date.now(), legacy: true,
+      last: a.correct === true ? 'correct' : (a.correct === false ? 'wrong' : undefined),
+      revealed: a.revealed === true && a.attempted !== true };   // exactly what it was worth before
+  });
+  const g = _gamesRawCounts();
+  state.xpV2 = {
+    on: true,
+    at: Date.now(),
+    mult: XP_MULT_MIN,
+    lastDay: todayKey(),
+    q: q,
+    days: {},
+    pen: 0,
+    gamesLegacy: getGamesXpOld(),
+    gamesOk0: g.ok,
+    gamesBad0: g.bad
+  };
+}
+function xpV2Mult() { const v = xpV2(); return Math.round(Math.min(XP_MULT_MAX, Math.max(XP_MULT_MIN, v.mult)) * 10) / 10; }
+function xpV2QuestionXp(key) { const e = xpV2().q[key]; return e ? (Number(e.xp) || 0) : 0; }
+function xpV2QuestionTotal() {
+  const q = xpV2().q; let t = 0;
+  Object.keys(q).forEach(k => { t += Number(q[k] && q[k].xp) || 0; });
+  return t;
+}
+function xpV2GamesTotal() {
+  const v = xpV2(), g = _gamesRawCounts();
+  // old rounds keep their 2 XP; every round finished after the switch pays 1
+  const fresh = Math.max(0, g.ok - (v.gamesOk0 || 0)) + Math.max(0, g.bad - (v.gamesBad0 || 0));
+  return Math.max(0, (Number(v.gamesLegacy) || 0) + fresh);
+}
+function xpV2DailyXp(day) {
+  const v = xpV2();
+  return Number((v.days[day || todayKey()]) || 0);
+}
+function _xpDayActive(k) {
+  const v = xpV2();
+  if (Number(v.days[k]) > 0) return true;
+  return !!(state.studyDays && state.studyDays.indexOf(k) >= 0);
+}
+function _xpDaysBetween(fromKey, toKey) {
+  const out = [];
+  const from = new Date(fromKey + 'T00:00:00');
+  const to = new Date(toKey + 'T00:00:00');
+  if (!isFinite(from.getTime()) || !isFinite(to.getTime())) return out;
+  const d = new Date(from.getTime());
+  let guard = 0;
+  while (d < to && guard++ < 400) {
+    out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+// A day with nothing done drops the multiplier one step; the first XP of a day raises it one.
+function xpV2DayCheck() {
+  const v = xpV2();
+  const today = todayKey();
+  if (!v.lastDay) { v.lastDay = today; return; }
+  if (v.lastDay === today) return;
+  const missed = _xpDaysBetween(v.lastDay, today);
+  let dropped = 0;
+  missed.forEach(k => {
+    if (!_xpDayActive(k)) { v.mult = Math.max(XP_MULT_MIN, Math.round((v.mult - XP_MULT_STEP) * 10) / 10); dropped++; }
+  });
+  v.lastDay = today;
+  saveState();
+  return dropped;
+}
+function xpV2NoteDay(gain) {
+  const v = xpV2();
+  const today = todayKey();
+  const before = Number(v.days[today]) || 0;
+  if (gain > 0) {
+    v.days[today] = before + gain;
+    if (before === 0) v.mult = Math.min(XP_MULT_MAX, Math.round((v.mult + XP_MULT_STEP) * 10) / 10);
+  }
+  v.lastDay = today;
+}
+function xpV2Hard(q) {
+  const s = [q && q.st, q && q.section, q && q.type, q && q.tier, q && q.kind, q && q._chTitle].filter(Boolean).join(' ');
+  return /advanced|discrimination|trap|case/i.test(s);
+}
+// Applies the multiplier, books the day, saves, and returns the XP actually given.
+function _xpApply(key, base, meta) {
+  const v = xpV2();
+  const mult = base > 0 ? xpV2Mult() : 1;
+  const gain = base > 0 ? Math.max(0, Math.round(base * mult)) : base;
+  const prev = v.q[key] || {};
+  const nextXp = Math.max(0, (Number(prev.xp) || 0) + gain);
+  v.q[key] = Object.assign({}, prev, meta || {}, { xp: nextXp, at: Date.now() });
+  if (gain > 0) xpV2NoteDay(gain);
+  saveState();
+  try { refreshRpgBarInPlace(); } catch (e) {}   // bar + daily/multiplier chips follow every answer
+  return { gain: gain, xp: nextXp, mult: mult };
+}
+// kind: 'correct' | 'wrong' | 'repeat' | 'retry' | 'regressed' | 'revealed'
+function xpV2AnswerMcq(key, q, isCorrect) {
+  const v = xpV2();
+  const prev = v.q[key];
+  if (prev && prev.revealed) return _xpApply(key, 0, { last: isCorrect ? 'correct' : 'wrong', blocked: 'revealed' });
+  if (isCorrect) {
+    if (!prev) return _xpApply(key, xpV2Hard(q) ? XP_QUESTION_HARD : XP_QUESTION_FIRST, { last: 'correct', first: true });
+    if (prev.last === 'correct') return _xpApply(key, 0, { last: 'correct', repeat: true });
+    return _xpApply(key, XP_QUESTION_RETRY, { last: 'correct', retry: true });
+  }
+  if (prev && prev.last === 'correct') return _xpApply(key, XP_QUESTION_REGRESS, { last: 'wrong', regressed: true });
+  return _xpApply(key, 0, { last: 'wrong' });
+}
+function xpV2Reveal(key, meta) {
+  const v = xpV2();
+  const prev = v.q[key] || {};
+  if (prev.revealed) return { gain: 0, xp: Number(prev.xp) || 0, mult: 1 };
+  return _xpApply(key, 0, Object.assign({ revealed: true, revealedAt: Date.now() }, meta || {}));
+}
+// SAQ self-grading after an attempt: knew / part / dont
+function xpV2SelfGrade(key, q, grade) {
+  const v = xpV2();
+  const prev = v.q[key];
+  if (prev && prev.revealed && !prev.attempted) return _xpApply(key, 0, { last: grade === 'dont' ? 'wrong' : 'correct', grade: grade, blocked: 'revealed' });
+  const base = grade === 'knew' ? (xpV2Hard(q) ? XP_QUESTION_HARD : XP_QUESTION_FIRST)
+    : grade === 'part' ? XP_QUESTION_RETRY : 0;
+  if (grade === 'knew') {
+    if (prev && prev.last === 'correct') return _xpApply(key, 0, { last: 'correct', grade: grade, repeat: true });
+    return _xpApply(key, base, { last: 'correct', grade: grade, attempted: true });
+  }
+  if (grade === 'part') {
+    if (prev && prev.last === 'correct') return _xpApply(key, 0, { last: 'wrong', grade: grade });
+    return _xpApply(key, base, { last: 'wrong', grade: grade, attempted: true });
+  }
+  if (prev && prev.last === 'correct') return _xpApply(key, XP_QUESTION_REGRESS, { last: 'wrong', grade: grade, regressed: true });
+  return _xpApply(key, 0, { last: 'wrong', grade: grade, attempted: true });
+}
+function xpV2PillHTML(key) {
+  const v = xpV2();
+  const e = v.q[key];
+  if (!e) return '';
+  let cls = 'background:rgba(148,163,184,0.18); color:#475569;';
+  let label = '0 XP';
+  if (e.xp > 0) { cls = 'background:rgba(16,185,129,0.16); color:#047857;'; label = '+' + e.xp + ' XP'; }
+  if (e.regressed) { cls = 'background:rgba(220,38,38,0.16); color:#B91C1C;'; label = '−2 XP'; }
+  if (e.revealed && !e.attempted) { cls = 'background:rgba(148,163,184,0.18); color:#475569;'; label = '0 XP · كشفت الإجابة'; }
+  else if (e.blocked === 'revealed') { cls = 'background:rgba(148,163,184,0.18); color:#475569;'; label = '0 XP · كشفت الإجابة'; }
+  else if (e.repeat) { label = '0 XP · كنت عارفها'; }
+  else if (e.retry) { label = '+1 XP · بعد محاولة'; }
+  else if (e.legacy) { label = e.xp + ' XP'; }
+  return '<span class="arc-xp-pill" style="' + cls + '">' + label + '</span>';
+}
+function xpV2Pop(targetEl, gain) {
+  if (!targetEl || !gain) return;
+  const el = document.createElement('div');
+  el.className = 'arc-xp-pop';
+  el.textContent = (gain > 0 ? '+' : '') + gain + ' XP';
+  if (gain < 0) el.style.color = '#DC2626';
+  targetEl.style.position = targetEl.style.position || 'relative';
+  targetEl.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.remove(); }, 1700);
+}
+// Merging two devices: keep the higher XP per question, the higher multiplier, the busiest day.
+// Answers that arrive without a ledger entry are seeded (5 if the payload predates the new rules).
+function xpV2MergeState(cur, inc, answerKeys, seed) {   // seed: number or {key: xp}
+  cur = cur || {}; inc = inc || {};
+  if (!cur.on && !inc.on) return undefined;
+  const out = {
+    on: true,
+    at: Math.min(Number(cur.at) || Date.now(), Number(inc.at) || Date.now()),
+    mult: Math.max(Number(cur.mult) || XP_MULT_MIN, Number(inc.mult) || XP_MULT_MIN),
+    lastDay: String(cur.lastDay || '') > String(inc.lastDay || '') ? cur.lastDay : inc.lastDay,
+    q: {}, days: {},
+    pen: Math.max(Number(cur.pen) || 0, Number(inc.pen) || 0),
+    gamesLegacy: Math.max(Number(cur.gamesLegacy) || 0, Number(inc.gamesLegacy) || 0),
+    gamesOk0: Math.min(Number(cur.gamesOk0) || 0, Number(inc.gamesOk0) || 0),
+    gamesBad0: Math.min(Number(cur.gamesBad0) || 0, Number(inc.gamesBad0) || 0)
+  };
+  if (!out.lastDay) out.lastDay = todayKey();
+  [cur.q || {}, inc.q || {}].forEach(src => {
+    Object.keys(src).forEach(k => {
+      const a = out.q[k], b = src[k] || {};
+      if (!a) { out.q[k] = Object.assign({}, b); return; }
+      const keep = (Number(b.xp) || 0) > (Number(a.xp) || 0) ? b : a;
+      out.q[k] = Object.assign({}, a, b, { xp: Math.max(Number(a.xp) || 0, Number(b.xp) || 0), last: keep.last, grade: keep.grade, revealed: !!(a.revealed && b.revealed) });
+    });
+  });
+  [cur.days || {}, inc.days || {}].forEach(src => {
+    Object.keys(src).forEach(k => { out.days[k] = Math.max(Number(out.days[k]) || 0, Number(src[k]) || 0); });
+  });
+  const seedOf = (k) => (seed && typeof seed === 'object') ? (Number(seed[k]) || 0) : (Number(seed) || 0);
+  (answerKeys || []).forEach(k => {
+    if (!out.q[k]) out.q[k] = { xp: seedOf(k), at: Date.now(), seeded: true };
+  });
+  return out;
+}
+function xpV2StatusChips() {
+  const mult = xpV2Mult();
+  const today = xpV2DailyXp();
+  return '<span class="text-xs font-bold px-2 py-0.5 rounded-full font-arabic" style="background:rgba(16,185,129,0.14); color:#047857;">اليوم: <span dir="ltr">' + today + ' XP</span></span>'
+    + '<span class="text-xs font-bold px-2 py-0.5 rounded-full font-arabic" style="background:rgba(99,61,139,0.12); color:var(--arcana);">المضاعف <span dir="ltr">×' + mult.toFixed(1) + '</span></span>';
+}
+
 function computeRpgStats() {
   let xp = getStudyMinutes();   // 1 XP per study minute (old saves: 25 per session)
-  xp += Object.keys(state.qbankAnswers || {}).length * 5;
+  xp += xpV2QuestionTotal();   // XP v2 ledger: 3/4 first try, 1 retry, 0 wrong, -2 regression (old answers kept their 5)
   Object.values(state.lectures).forEach(st => {
     if (st.w) xp += 20;
     if (st.s) xp += 10;
@@ -2680,6 +2932,8 @@ function refreshRpgBarInPlace() {
   if (fill) fill.style.width = rpg.pct + '%';
   const xp = document.getElementById('rpgXpTxt');
   if (xp) xp.textContent = `${rpg.xp}${rpg.next ? ' / ' + rpg.next.xp : ''} XP`;
+  const chips = document.getElementById('rpgXpChips');
+  if (chips) chips.innerHTML = xpV2StatusChips();
 }
 
 function showTimerXpReward(points) {
@@ -4086,6 +4340,7 @@ function renderDashboard() {
               <span id="rpgLevelTxt" class="font-extrabold text-sm sm:text-base max-w-full truncate" style="color:var(--arcana);">Lv.${rpg.cur.lvl} · ${rpg.cur.en}</span>
               <span id="rpgLevelAr" class="font-arabic text-xs font-bold px-2 py-0.5 rounded-full inline-block max-w-[9rem] align-middle truncate" style="background:rgba(194,155,82,0.2); color:#9A732E;">${rpg.cur.ar}</span>
               <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background:rgba(234,88,12,0.15); color:#C2410C;">🔥 ${streak}-day streak</span>
+              <span id="rpgXpChips" class="inline-flex flex-wrap items-center gap-1.5">${xpV2StatusChips()}</span>
               <button id="rpgLevelsBtn" class="text-xs font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 font-arabic" style="background:rgba(99,61,139,0.10); color:var(--arcana); border:1px solid rgba(99,61,139,0.35);" title="كل المية مستوى"><span dir="rtl">📜 المستويات</span></button>
             </div>
             <div class="flex items-center gap-2 mt-1.5">
@@ -5632,6 +5887,8 @@ function renderAiBankView() {
             const pKey = `${lec.id}_M${it.n}`;
             const chosen = prog[pKey];
             const isAnswered = !!chosen;
+            const isRevealed = !!(state.aiBankRevealed && state.aiBankRevealed[pKey]);
+            const _hard = xpV2Hard(it);
             const opts = Object.entries(it.o || {});
             const fcId = `ai_${pKey}`;
             const isSavedFc = (state.savedFlashcards || []).some(c => c.id === fcId);
@@ -5643,7 +5900,8 @@ function renderAiBankView() {
                     <span class="text-[11px] font-bold" style="color:var(--muted);">Section ${escapeAiHtml(it.s)} · ${escapeAiHtml(it.st)}</span>
                   </div>
                   <div class="flex items-center gap-2">
-                    ${isAnswered ? `<span class="text-xs font-extrabold ${chosen===it.a?'text-emerald-600':'text-red-600'}">${chosen===it.a?'✅ Correct':'❌ Answer: '+it.a}</span>` : ''}
+                    ${xpV2PillHTML('ai:' + pKey)}
+                    ${isAnswered ? `<span class="text-xs font-extrabold ${chosen===it.a?'text-emerald-600':'text-red-600'}">${chosen===it.a?'✅ Correct':'❌ Answer: '+it.a}</span>` : (isRevealed ? `<span class="text-xs font-extrabold" style="color:var(--muted);">👁 Answer: ${it.a} · 0 XP</span>` : `<button class="aibank-reveal px-2 py-0.5 rounded-lg border text-[11px] font-bold font-arabic" data-pkey="${pKey}" style="border-color:var(--border);color:var(--muted);">👁 أظهر (0 XP)</button>`)}
                     <button class="aibank-save-fc px-2 py-0.5 rounded-lg text-[11px] font-bold border" data-fcid="${fcId}" data-mod="${mod.name}" data-lec="${escapeAiHtml(lec.code + ' ' + lec.title)}" data-front="${escapeAiHtml(it.q)}" data-back="${escapeAiHtml('Answer: ' + it.a + ' — ' + (it.o[it.a]||'') + '\n' + it.e)}" style="${isSavedFc?'background:var(--arcana);color:#fff;border-color:var(--arcana);':'border-color:var(--border);'}">${isSavedFc ? '✓ Saved' : '+ Flashcard'}</button>
                   </div>
                 </div>
@@ -5652,7 +5910,7 @@ function renderAiBankView() {
                   ${opts.map(([letter, txt]) => {
                     let style = 'border-color:var(--border);';
                     let badgeStyle = 'background:var(--bg); color:var(--text);';
-                    if (isAnswered) {
+                    if (isAnswered || isRevealed) {
                       if (letter === it.a) {
                         style = 'border-color:#16A34A; background:rgba(22,163,74,0.12);';
                         badgeStyle = 'background:#16A34A; color:#fff;';
@@ -5662,13 +5920,13 @@ function renderAiBankView() {
                       }
                     }
                     return `
-                      <button class="aibank-opt-btn w-full text-left px-3 py-2 rounded-xl border text-xs sm:text-sm flex items-start gap-2.5 transition" data-pkey="${pKey}" data-letter="${letter}" data-correct="${it.a}" style="${style}">
+                      <button class="aibank-opt-btn w-full text-left px-3 py-2 rounded-xl border text-xs sm:text-sm flex items-start gap-2.5 transition" data-pkey="${pKey}" data-letter="${letter}" data-correct="${it.a}" data-hard="${_hard ? 1 : 0}" style="${style}" ${(isAnswered||isRevealed)?'disabled':''}>
                         <span class="w-6 h-6 rounded-lg shrink-0 flex items-center justify-center font-extrabold text-xs" style="${badgeStyle}">${letter}</span>
                         <span class="leading-snug">${escapeAiHtml(txt)}</span>
                       </button>`;
                   }).join('')}
                 </div>
-                ${isAnswered ? `
+                ${(isAnswered || isRevealed) ? `
                   <div class="mt-3 p-3 rounded-xl text-xs sm:text-sm leading-relaxed border" style="background:var(--arcana-soft); border-color:var(--border);">
                     <strong style="color:var(--arcana);">Explanation (${it.a}):</strong> ${escapeAiHtml(it.e)}
                   </div>` : ''}
@@ -5687,14 +5945,38 @@ function renderAiBankView() {
                   </div>
                   <div class="flex items-center gap-1.5">
                     <button class="aibank-save-fc px-2 py-0.5 rounded-lg text-[11px] font-bold border" data-fcid="${fcId}" data-mod="${mod.name}" data-lec="${escapeAiHtml(lec.code + ' ' + lec.title)}" data-front="${escapeAiHtml(it.q)}" data-back="${escapeAiHtml(it.a)}" style="${isSavedFc?'background:var(--arcana);color:#fff;border-color:var(--arcana);':'border-color:var(--border);'}">${isSavedFc ? '✓ Saved' : '+ Flashcard'}</button>
-                    <button class="aibank-saq-master px-2.5 py-0.5 rounded-lg text-xs font-bold border" data-pkey="${pKey}" style="${mastered?'background:#16A34A;color:#fff;border-color:#16A34A;':'border-color:var(--border);'}">${mastered ? '✅ Mastered' : 'Mark Mastered'}</button>
+                    ${xpV2PillHTML('ai:' + pKey)}
                   </div>
                 </div>
                 <div class="text-sm sm:text-[15px] font-semibold leading-relaxed mb-3">${escapeAiHtml(it.q)}</div>
-                <details class="rounded-xl border p-3 text-xs sm:text-sm" style="border-color:var(--border); background:var(--bg);">
-                  <summary class="cursor-pointer font-bold" style="color:var(--arcana);">Show Model Answer</summary>
-                  <div class="mt-2 leading-relaxed whitespace-pre-line">${escapeAiHtml(it.a)}</div>
-                </details>
+                ${(() => {
+                  const sq = (state.aiBankSaq || {})[pKey] || {};
+                  if (!sq.shown) return `
+                    <textarea class="aibank-saq-attempt w-full rounded-xl border p-3 text-xs sm:text-sm font-arabic" data-pkey="${pKey}" rows="4" placeholder="اكتب محاولتك هنا الأول… بعدها افتح الإجابة وقَيّم نفسك" style="border-color:var(--border); background:var(--bg); color:var(--text); resize:vertical;"></textarea>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                      <button class="aibank-saq-show px-3.5 py-2 rounded-xl text-white text-xs font-bold font-arabic" data-pkey="${pKey}" style="background:var(--arcana);">حاولت — أظهر الإجابة</button>
+                      <button class="aibank-saq-skip px-3 py-2 rounded-xl border text-[11px] font-bold font-arabic" data-pkey="${pKey}" style="border-color:var(--border);color:var(--muted);">أظهر بدون محاولة (0 XP)</button>
+                    </div>`;
+                  return `
+                    <div class="rounded-xl border p-3 text-xs sm:text-sm" style="border-color:var(--border); background:var(--bg);">
+                      <div class="font-bold mb-1 font-arabic" style="color:var(--arcana);">Model Answer</div>
+                      <div class="leading-relaxed whitespace-pre-line">${escapeAiHtml(it.a)}</div>
+                    </div>
+                    ${!sq.attempted ? `
+                      <div class="mt-2 text-[11px] font-bold font-arabic" style="color:#B45309;">كشفت الإجابة قبل المحاولة — السؤال ده 0 XP.</div>
+                    ` : (sq.grade ? `
+                      <div class="mt-2 text-[11px] font-bold font-arabic" style="color:var(--muted);">تقييمك: ${sq.grade === 'knew' ? 'كنت عارفها' : sq.grade === 'part' ? 'عرفت جزء' : 'مش عارفها'}${mastered ? ' · ✅ Mastered' : ''}</div>
+                    ` : `
+                      <div class="mt-2">
+                        <div class="text-[11px] font-bold font-arabic mb-1" style="color:var(--muted);">قَيّم نفسك بصراحة:</div>
+                        <div class="flex flex-wrap gap-1.5">
+                          <button class="aibank-saq-grade px-3 py-1.5 rounded-lg text-white text-[11px] font-bold font-arabic" data-pkey="${pKey}" data-grade="knew" style="background:#059669;">عرفت الإجابة (3 XP)</button>
+                          <button class="aibank-saq-grade px-3 py-1.5 rounded-lg text-white text-[11px] font-bold font-arabic" data-pkey="${pKey}" data-grade="part" style="background:#D97706;">عرفت جزء (1 XP)</button>
+                          <button class="aibank-saq-grade px-3 py-1.5 rounded-lg border text-[11px] font-bold font-arabic" data-pkey="${pKey}" data-grade="dont" style="border-color:var(--border);color:var(--muted);">مش عارفها (0 XP)</button>
+                        </div>
+                      </div>`)}
+                  `;
+                })()}
               </div>`;
           }
         }).join('')}
@@ -5734,18 +6016,55 @@ function bindAiBankEvents() {
       if (state.aiBankProgress[key]) return;
       state.aiBankProgress[key] = letter;
       recordStudyDay();
+      const xr = xpV2AnswerMcq('ai:' + key, { st: btn.dataset.hard === '1' ? 'advanced' : '' }, letter === corr);
       saveState();
       if (letter === corr) playCorrectSound(); else playWrongSound();
       renderApp();
+      xpV2Pop(btn.closest('.card') || btn.parentElement, xr.gain);
     });
   });
-  document.querySelectorAll('.aibank-saq-master').forEach(btn => {
+  document.querySelectorAll('.aibank-reveal').forEach(btn => {
     btn.addEventListener('click', () => {
       const key = btn.dataset.pkey;
-      state.aiBankProgress[key] = !state.aiBankProgress[key];
-      recordStudyDay();
-      saveState();
-      renderApp();
+      if (!state.aiBankRevealed) state.aiBankRevealed = {};
+      state.aiBankRevealed[key] = true;
+      xpV2Reveal('ai:' + key);
+      saveState(); renderApp();
+    });
+  });
+  document.querySelectorAll('.aibank-saq-show').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.pkey;
+      const box = document.querySelector('.aibank-saq-attempt[data-pkey="' + key + '"]');
+      const txt = box ? String(box.value || '').trim() : '';
+      const attempted = txt.length >= 5;
+      if (!state.aiBankSaq) state.aiBankSaq = {};
+      state.aiBankSaq[key] = { shown: true, attempted: attempted, attemptLen: txt.length };
+      if (!attempted) xpV2Reveal('ai:' + key);
+      recordStudyDay(); saveState(); renderApp();
+    });
+  });
+  document.querySelectorAll('.aibank-saq-skip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.pkey;
+      if (!state.aiBankSaq) state.aiBankSaq = {};
+      state.aiBankSaq[key] = { shown: true, attempted: false };
+      xpV2Reveal('ai:' + key);
+      recordStudyDay(); saveState(); renderApp();
+    });
+  });
+  document.querySelectorAll('.aibank-saq-grade').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.pkey, grade = btn.dataset.grade;
+      if (!state.aiBankSaq) state.aiBankSaq = {};
+      const sq = state.aiBankSaq[key] || { shown: true, attempted: true };
+      sq.grade = grade;
+      state.aiBankSaq[key] = sq;
+      if (grade === 'knew') state.aiBankProgress[key] = true;
+      else if (grade === 'dont') state.aiBankProgress[key] = false;
+      const xr = xpV2SelfGrade('ai:' + key, { st: 'advanced' }, grade);
+      recordStudyDay(); saveState(); renderApp();
+      xpV2Pop(btn.closest('.card') || btn.parentElement, xr.gain);
     });
   });
   document.querySelectorAll('.aibank-save-fc').forEach(btn => {
@@ -6674,6 +6993,25 @@ function mergeProgressState(cur, inc, profileMode) {
   out.studyDays = Array.from(daySet).sort();
 
   out.quranDoneSurahs = Object.assign({}, inc.quranDoneSurahs || {}, cur.quranDoneSurahs || {});
+  {
+    // A payload with the ledger in it copies XP exactly. A payload without one (a QR code carries
+    // answers only) seeds each answer with what that answer was worth: 5 for the old rate, 3 for the new.
+    const right = inc.xpV2 ? 3 : 5;
+    const seed = {};
+    const ansKeys = [];
+    Object.keys(out.qbankAnswers || {}).forEach(k => {
+      ansKeys.push(k);
+      seed[k] = ((out.qbankAnswers[k] || {}).correct === true) ? right : 0;
+    });
+    const ai = out.aiBankProgress || {};
+    Object.keys(ai).forEach(k => {
+      if (typeof ai[k] === 'boolean') return;      // a mastered SAQ has no answer to score
+      ansKeys.push('ai:' + k);
+      seed['ai:' + k] = right;
+    });
+    const merged = xpV2MergeState(cur.xpV2, inc.xpV2, ansKeys, seed);
+    if (merged) out.xpV2 = merged;
+  }
   out.quranListenSec = Math.max(Number(cur.quranListenSec) || 0, Number(inc.quranListenSec) || 0);
   // studyMinutes is optional: when neither side has it, leave it out so getStudyMinutes()
   // keeps falling back to focusSessions * 25 instead of being pinned to 0 (which would drop XP).
@@ -8092,6 +8430,7 @@ function renderQBankView() {
               <span class="px-2 py-0.5 rounded-md text-[11px] font-bold text-white" style="background:${QBANK_META[q._subj].color};">${isMcq ? 'MCQ' : 'SAQ'}</span>
               <span class="text-xs font-semibold" style="color:var(--muted);">${escapeHtml(q._chTitle)}</span>
               ${q.tier ? `<span class="text-[10px] px-1.5 py-0.5 rounded border font-bold" style="border-color:var(--border);">${escapeHtml(q.tier)}</span>` : ''}
+              ${xpV2PillHTML(q._uid)}
             </div>
             <div class="flex items-center gap-1.5">
               ${ansState ? `<button class="qb-retry-btn px-2 py-1 rounded-lg text-xs font-bold border" data-idx="${idx}" style="border-color:var(--border);color:var(--muted);" title="Clear answer and retry this question">↺ Retry</button>` : ''}
@@ -8115,15 +8454,36 @@ function renderQBankView() {
                 </button>`;
               }).join('')}
             </div>
+            ${!ansState ? `<div class="mt-2 text-left"><button class="qb-mcq-reveal px-3 py-1.5 rounded-lg border text-[11px] font-bold font-arabic" data-qidx="${idx}" style="border-color:var(--border);color:var(--muted);">👁 أظهر الإجابة (0 XP)</button></div>` : ''}
           ` : `
             <div>
               ${!ansState ? `
-                <button class="qb-saq-reveal px-3.5 py-2 rounded-xl text-white text-xs font-bold" data-qidx="${idx}" style="background:var(--arcana);">Reveal Model Answer</button>
+                <textarea class="qb-saq-attempt w-full rounded-xl border p-3 text-xs sm:text-sm font-arabic" data-qidx="${idx}" rows="4" placeholder="اكتب محاولتك هنا الأول… بعدها افتح الإجابة وقَيّم نفسك" style="border-color:var(--border); background:var(--bg); color:var(--text); resize:vertical;"></textarea>
+                <div class="flex flex-wrap gap-2 mt-2">
+                  <button class="qb-saq-reveal px-3.5 py-2 rounded-xl text-white text-xs font-bold font-arabic" data-qidx="${idx}" style="background:var(--arcana);">حاولت — أظهر الإجابة</button>
+                  <button class="qb-saq-skip px-3 py-2 rounded-xl border text-[11px] font-bold font-arabic" data-qidx="${idx}" style="border-color:var(--border);color:var(--muted);">أظهر الإجابة بدون محاولة (0 XP)</button>
+                </div>
               ` : `
                 <div class="p-3 rounded-xl border text-xs sm:text-sm whitespace-pre-line" style="border-color:var(--border); background:var(--arcana-soft);">
                   <div class="font-extrabold mb-1" style="color:var(--arcana);">Model Answer:</div>
                   ${escapeHtml(q.answer || q.model_answer || '')}
                 </div>
+                ${ansState.attempted ? `
+                  ${ansState.grade ? `
+                    <div class="mt-2 text-[11px] font-bold font-arabic" style="color:var(--muted);">تقييمك: ${ansState.grade === 'knew' ? 'كنت عارفها' : ansState.grade === 'part' ? 'عرفت جزء' : 'مش عارفها'}</div>
+                  ` : `
+                    <div class="mt-2">
+                      <div class="text-[11px] font-bold font-arabic mb-1" style="color:var(--muted);">قَيّم نفسك بصراحة:</div>
+                      <div class="flex flex-wrap gap-1.5">
+                        <button class="qb-saq-grade px-3 py-1.5 rounded-lg text-white text-[11px] font-bold font-arabic" data-qidx="${idx}" data-grade="knew" style="background:#059669;">عرفت الإجابة (3 XP)</button>
+                        <button class="qb-saq-grade px-3 py-1.5 rounded-lg text-white text-[11px] font-bold font-arabic" data-qidx="${idx}" data-grade="part" style="background:#D97706;">عرفت جزء (1 XP)</button>
+                        <button class="qb-saq-grade px-3 py-1.5 rounded-lg border text-[11px] font-bold font-arabic" data-qidx="${idx}" data-grade="dont" style="border-color:var(--border);color:var(--muted);">مش عارفها (0 XP)</button>
+                      </div>
+                    </div>
+                  `}
+                ` : `
+                  <div class="mt-2 text-[11px] font-bold font-arabic" style="color:#B45309;">كشفت الإجابة قبل المحاولة — السؤال ده 0 XP.</div>
+                `}
               `}
             </div>
           `}
@@ -8191,18 +8551,57 @@ function bindQBankEvents() {
       const oIdx = Number(btn.dataset.oidx);
       const isCorrect = oIdx === q.answer_index;
       state.qbankAnswers[q._uid] = { chosen: oIdx, correct: isCorrect, ts: Date.now() };
-      recordStudyDay(); saveState(); checkLevelUp();
+      recordStudyDay(); saveState();
+      const xr = xpV2AnswerMcq(q._uid, q, isCorrect);
+      checkLevelUp();
       if (isCorrect) playSoftChime();
       renderApp();
+      xpV2Pop(document.getElementById('qb-card-' + (Number(btn.dataset.qidx) + 1)) || btn.parentElement, xr.gain);
     });
   });
   document.querySelectorAll('.qb-saq-reveal').forEach(btn => {
     btn.addEventListener('click', () => {
       const q = (window.__QB_RENDERED_ITEMS__ || [])[Number(btn.dataset.qidx)];
       if (!q) return;
-      state.qbankAnswers[q._uid] = { revealed: true, ts: Date.now() };
+      const box = document.querySelector('.qb-saq-attempt[data-qidx="' + btn.dataset.qidx + '"]');
+      const txt = box ? String(box.value || '').trim() : '';
+      const attempted = txt.length >= 5;
+      state.qbankAnswers[q._uid] = { revealed: true, attempted: attempted, attemptLen: txt.length, ts: Date.now() };
+      recordStudyDay(); saveState();
+      if (!attempted) xpV2Reveal(q._uid);   // no attempt, no XP
+      checkLevelUp();
+      renderApp();
+    });
+  });
+  document.querySelectorAll('.qb-saq-skip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = (window.__QB_RENDERED_ITEMS__ || [])[Number(btn.dataset.qidx)];
+      if (!q) return;
+      state.qbankAnswers[q._uid] = { revealed: true, attempted: false, ts: Date.now() };
+      xpV2Reveal(q._uid);
       recordStudyDay(); saveState(); checkLevelUp();
       renderApp();
+    });
+  });
+  document.querySelectorAll('.qb-saq-grade').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = (window.__QB_RENDERED_ITEMS__ || [])[Number(btn.dataset.qidx)];
+      if (!q) return;
+      const a = state.qbankAnswers[q._uid] || { revealed: true, attempted: true };
+      a.grade = btn.dataset.grade; a.gradedAt = Date.now();
+      state.qbankAnswers[q._uid] = a;
+      const xr = xpV2SelfGrade(q._uid, q, btn.dataset.grade);
+      saveState(); checkLevelUp(); renderApp();
+      xpV2Pop(document.getElementById('qb-card-' + (Number(btn.dataset.qidx) + 1)) || btn.parentElement, xr.gain);
+    });
+  });
+  document.querySelectorAll('.qb-mcq-reveal').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = (window.__QB_RENDERED_ITEMS__ || [])[Number(btn.dataset.qidx)];
+      if (!q) return;
+      state.qbankAnswers[q._uid] = { revealed: true, ts: Date.now() };
+      xpV2Reveal(q._uid);
+      saveState(); renderApp();
     });
   });
   document.querySelectorAll('.qb-save-fc-btn').forEach(btn => {
